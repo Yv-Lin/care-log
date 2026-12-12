@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家人照護紀錄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tender, calm, practical — a bedside notebook the whole family shares
+   IDEA: the nurse's shift log clipped to the bed: big task keys on top, a ruled time log below
+   PICTURE: the grid of large task buttons, each showing "last done X ago"
+   COLOUR and TYPE: white paper, deep ink-blue, one warm coral accent; Noto Sans TC, tabular times
+   LAYOUT: one column, buttons first, today summary, then timeline grouped by day */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121821);--panel:light-dark(#f3f5f8,#1b2430);--ink:light-dark(#18263a,#e8edf4);--mute:light-dark(#5d6b7e,#9aa8ba);--line:light-dark(#dfe4eb,#2a3544);--acc:light-dark(#e0603f,#ff8a68);--deep:light-dark(#1f4e79,#7fb3e6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) 120px}
+h1{font-size:clamp(26px,5vw,34px);line-height:1.1;margin:0;font-weight:700}
+h2{font-size:19px;margin:28px 0 10px;font-weight:700}
+.tnum{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.sub{color:var(--mute);font-size:14px;margin-top:4px}
+.me{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.me b{color:var(--ink);font-weight:500}
+.me button{height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.status{font-size:13px;color:var(--mute);margin:-6px 0 12px}
+.status.err{color:var(--acc)}
+.gate{background:var(--panel);border-radius:16px;padding:28px 20px;text-align:center}
+.gate p{margin:0 0 16px;color:var(--mute)}
+.gate button,.seed{height:54px;padding:0 24px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-size:18px;font-weight:700}
+.seed{margin-top:10px}
+</style>
+<header class="top">
+  <div><h1>家人照護紀錄</h1><div class="sub" id="today"></div></div>
+  <div class="me" id="me"></div>
+</header>
+<div class="status" id="status">連線中…</div>
+<div class="gate" id="gate" hidden><p>請用家人的 Google 帳號登入後使用</p><button id="login">用 Google 登入</button></div>
+<div id="main" hidden>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.key{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:96px;padding:14px 14px 12px;border:0;border-radius:16px;background:var(--c);color:#fff;text-align:left;box-shadow:0 2px 0 rgba(0,0,0,.12) inset,0 1px 2px rgba(0,0,0,.1);transition:transform .12s}
+.key:active{transform:scale(.97)}
+.key b{font-size:20px;line-height:1.2}
+.key span{font-size:13px;opacity:.92}
+.key em{position:absolute;top:10px;right:12px;font-style:normal;font-size:13px;background:rgba(255,255,255,.25);border-radius:99px;padding:0 8px}
+.add{background:transparent;color:var(--mute);border:2px dashed var(--line);box-shadow:none;align-items:center;justify-content:center}
+.add b{font-size:16px;font-weight:500}
+.empty{color:var(--mute);padding:14px;background:var(--panel);border-radius:12px;grid-column:1/-1}
+</style>
+<section aria-label="照護項目">
+  <div class="grid" id="keys"></div>
+</section>
+
+<style>
+.bar{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.chip{flex:none;height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.day{margin:18px 0 6px;font-size:14px;font-weight:700;color:var(--mute);position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:1}
+.row{display:grid;grid-template-columns:4.2em 12px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.row time{font-size:20px;font-weight:700;line-height:1.3}
+.dot{width:12px;height:12px;border-radius:50%;margin-top:8px;background:var(--c)}
+.row .t{font-weight:700;font-size:17px}
+.row .m{font-size:14px;color:var(--mute)}
+.row .n{font-size:15px;margin-top:2px;overflow-wrap:anywhere}
+.del{border:0;background:none;color:var(--mute);width:44px;height:44px;border-radius:10px;font-size:20px}
+.del:hover{background:var(--panel);color:var(--acc)}
+.more{display:block;margin:16px auto;height:44px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+</style>
+<section aria-label="紀錄">
+  <h2>完整紀錄</h2>
+  <div class="bar" id="filters"></div>
+  <div id="log"></div>
+</section>
+</div>
+
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;background:rgba(10,18,30,.45);z-index:10}
+.sheet.on{display:flex}
+.card{width:min(560px,100%);background:var(--bg);border-radius:20px 20px 0 0;padding:20px max(5vw,18px) calc(22px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+@media(min-width:600px){.sheet{align-items:center}.card{border-radius:20px}}
+.card h3{margin:0 0 4px;font-size:24px;display:flex;align-items:center;gap:10px}
+.card h3 i{width:16px;height:16px;border-radius:50%;background:var(--c)}
+.fld{display:block;margin-top:14px;font-size:14px;color:var(--mute)}
+.fld input,.fld select{display:block;width:100%;height:48px;margin-top:4px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
+.big{display:block;width:100%;height:58px;margin-top:18px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-size:19px;font-weight:700}
+.alt{display:block;width:100%;height:50px;margin-top:10px;border:1px solid var(--ink);border-radius:14px;background:var(--bg);font-size:17px;font-weight:500}
+.ghost{display:block;margin:12px auto 0;border:0;background:none;color:var(--mute);height:44px;padding:0 16px}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.sw button{width:40px;height:40px;border-radius:50%;border:3px solid transparent;background:var(--c)}
+.sw button[aria-pressed=true]{border-color:var(--ink)}
+.tlist .tr{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.tlist .tr i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+.tlist .tr span{flex:1}
+.lab{margin-top:16px;font-size:14px;color:var(--mute)}
+.pres,.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.pre{min-height:52px;padding:6px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);text-align:left;line-height:1.3}
+.pre b{display:block;font-size:16px}.pre small{font-size:13px;color:var(--mute)}
+.pre[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 2px var(--c) inset}
+.opt{min-height:56px;min-width:calc(50% - 4px);flex:1 1 calc(50% - 4px);padding:6px 12px 6px 40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);text-align:left;position:relative;line-height:1.3}
+.opt::before{content:"";position:absolute;left:12px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:6px;border:2px solid var(--mute)}
+.opt[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--bg))}
+.opt[aria-pressed=true]::before{background:var(--c);border-color:var(--c);box-shadow:inset 0 0 0 3px var(--bg)}
+.opt b{display:block;font-size:17px}.opt small{font-size:12px;color:var(--mute)}
+.hint{font-size:14px;color:var(--acc);min-height:1.2em;margin-top:6px}
+.savep{margin-top:6px;font-size:14px;color:var(--mute)}.savep summary{min-height:40px;display:flex;align-items:center;cursor:pointer}
+.inl{display:flex;gap:8px}.inl input{flex:1;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px}
+.inl button{height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--ink);color:var(--bg)}
+.tr .ob{height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.oed{background:var(--panel);border-radius:12px;padding:12px;margin:8px 0}
+.oed h4{margin:0 0 6px;font-size:15px}
+.tag{display:inline-flex;align-items:center;gap:2px;padding-left:12px;border-radius:99px;background:var(--bg);border:1px solid var(--line);margin:0 6px 6px 0;font-size:15px}
+.tag button{border:0;background:none;width:36px;height:36px;color:var(--mute);font-size:18px}
+.row .it{font-weight:500}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:14px;display:none;align-items:center;gap:12px;z-index:20;max-width:92vw}
+.toast.on{display:flex}
+.toast button{border:0;background:transparent;color:var(--acc);font-weight:700;height:40px;padding:0 10px}
+</style>
+
+<div class="sheet" id="logSheet" role="dialog" aria-modal="true" aria-labelledby="lsTitle">
+  <div class="card">
+    <h3 id="lsTitle"><i></i><span></span></h3>
+    <div class="sub" id="lsLast"></div>
+    <div id="lsOpt" hidden>
+      <div class="lab" id="lsPreLab">常用組合（點一下自動勾選）</div>
+      <div class="pres" id="lsPre"></div>
+      <div class="lab" id="lsOptLab">請選擇（可複選）</div>
+      <div class="opts" id="lsOpts"></div>
+      <div class="hint" id="lsHint"></div>
+      <details class="savep"><summary>把目前勾選存成常用組合</summary>
+        <div class="inl"><input id="lsPreName" maxlength="12" placeholder="例如：早餐後、睡前"><button id="lsPreBtn">儲存</button></div>
+      </details>
+    </div>
+    <button class="big" id="lsNow">以現在時間送出</button>
+    <label class="fld">或指定時間<input type="datetime-local" id="lsAt"></label>
+    <label class="fld">備註（可不填）<input id="lsNote" maxlength="120" placeholder="例如：吃了半碗粥、尿量多"></label>
+    <button class="alt" id="lsAtBtn">以指定時間送出</button>
+    <button class="ghost" data-close>取消</button>
+  </div>
+</div>
+
+<div class="sheet" id="taskSheet" role="dialog" aria-modal="true" aria-labelledby="tsTitle">
+  <div class="card">
+    <h3 id="tsTitle">管理照護項目</h3>
+    <div class="tlist" id="tList"></div>
+    <label class="fld">新增項目名稱<input id="tName" maxlength="12" placeholder="例如：翻身、量血壓、吃藥"></label>
+    <div class="fld">顏色<div class="sw" id="tColors"></div></div>
+    <button class="big" id="tAdd">新增</button>
+    <button class="ghost" data-close>完成</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn">復原</button></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, limit as qLimit, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+/* ====== 1. 貼上你自己的 Firebase 設定（專案設定 → 你的應用程式 → firebaseConfig）====== */
+const firebaseConfig = {
+  apiKey: "AIzaSyBs9edIMLkms2vBDK8sAvYtdd8WQikV41U",
+  authDomain: "care-log-990f6.firebaseapp.com",
+  projectId: "care-log-990f6",
+  storageBucket: "care-log-990f6.firebasestorage.app",
+  messagingSenderId: "17197802309",
+  appId: "1:17197802309:web:7b7d2289b50063f2cd942c",
+  measurementId: "G-JHHJ6D8WSY"
+};
+
+/* ====== 2. 第一次使用時，按「建立預設項目」會寫入這些項目 ====== */
+const DEFAULT_TASKS = [
+  { id: "diaper", name: "換尿布", color: "#2f6fa8", order: 1 },
+  { id: "meal",   name: "吃飯",   color: "#e0603f", order: 2 },
+  { id: "water",  name: "喝水",   color: "#2a9d8f", order: 3 },
+  { id: "ensure", name: "管灌安素", color: "#3f8f4f", order: 3.5, options: ["60ml"] },
+  { id: "med",    name: "吃藥",   color: "#8a5cc2", order: 4, options: ["胃藥", "標靶", "降腦壓", "類固醇"] },
+  { id: "turn",   name: "翻身",   color: "#d4932a", order: 5 },
+  { id: "bp",     name: "量血壓", color: "#c2477a", order: 6 }
+];
+
+const COLORS = ['#2f6fa8','#e0603f','#2a9d8f','#8a5cc2','#d4932a','#c2477a','#4b5d74','#3f8f4f'];
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const fs = getFirestore(app);
+
+/* ---------- 小工具 ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const hm = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); };
+const WK = '日一二三四五六';
+const dayLabel = t => { const d = new Date(t), k = dayKey(t), n = Date.now(); const lab = k === dayKey(n) ? '今天' : k === dayKey(n - 864e5) ? '昨天' : ''; return (lab ? lab + ' · ' : '') + (d.getMonth()+1) + '月' + d.getDate() + '日 星期' + WK[d.getDay()]; };
+const ago = t => { const m = Math.round((Date.now() - t) / 6e4); if (m < 1) return '剛剛'; if (m < 60) return m + ' 分鐘前'; const h = Math.floor(m / 60); if (h < 24) return h + ' 小時' + (m % 60 ? ' ' + m % 60 + ' 分' : '') + '前'; return Math.floor(h / 24) + ' 天前'; };
+const localInput = t => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + 'T' + hm(t); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const status = (t, err) => { const s = $('#status'); s.textContent = t; s.className = 'status' + (err ? ' err' : ''); };
+const showToday = () => { const d = new Date(); $('#today').textContent = (d.getMonth()+1) + '月' + d.getDate() + '日 星期' + WK[d.getDay()]; };
+showToday();
+
+/* ---------- 狀態 ---------- */
+let me = null, tasks = [], logs = [], filter = 'all', limit = 200, cur = null, pick = COLORS[0];
+let undoId = null, toastT = 0, sel = new Set(), editing = null, unsubs = [];
+
+const opts = t => Array.isArray(t && t.options) ? t.options : [];
+const presets = t => Array.isArray(t && t.presets) ? t.presets : [];
+const lastOf = id => logs.find(l => l.taskId === id);
+const todayCount = id => { const k = dayKey(Date.now()); return logs.filter(l => l.taskId === id && dayKey(l.at) === k).length; };
+const lastItem = (tid, name) => logs.find(l => l.taskId === tid && Array.isArray(l.items) && l.items.includes(name));
+const denied = e => e && e.code === 'permission-denied';
+const failMsg = (what, e) => status(denied(e) ? '沒有權限：這個 Google 帳號不在家人名單內。' : what + '失敗，請檢查網路後再試。', true);
+
+/* ---------- 畫面 ---------- */
+function renderKeys() {
+  const items = tasks.map(t => { const l = lastOf(t.id), c = todayCount(t.id);
+    return `<button class="key" data-task="${esc(t.id)}" style="--c:${esc(t.color || COLORS[0])}"><b>${esc(t.name)}</b><span>${l ? '上次 ' + esc(hm(l.at)) + ' · ' + esc(ago(l.at)) : '今天尚未記錄'}</span>${c ? `<em>今日 ${c} 次</em>` : ''}</button>`; }).join('');
+  $('#keys').innerHTML = (tasks.length ? items : '<div class="empty">還沒有照護項目。<br><button class="seed" id="seed">建立預設項目</button></div>')
+    + '<button class="key add" id="manage"><b>＋ 新增／管理項目</b></button>';
+}
+function renderFilters() {
+  const f = [{ id: 'all', name: '全部' }].concat(tasks);
+  $('#filters').innerHTML = f.map(t => `<button class="chip" data-f="${esc(t.id)}" aria-pressed="${filter === t.id}">${esc(t.name)}</button>`).join('');
+}
+function renderLog() {
+  const list = logs.filter(l => filter === 'all' || l.taskId === filter);
+  if (!list.length) { $('#log').innerHTML = '<div class="empty">' + (logs.length ? '這個項目還沒有紀錄。' : '還沒有任何紀錄。按上方的按鈕開始記錄。') + '</div>'; return; }
+  let out = '', last = '';
+  for (const l of list.slice(0, limit)) {
+    const k = dayKey(l.at); if (k !== last) { out += `<div class="day">${esc(dayLabel(l.at))}</div>`; last = k; }
+    const t = tasks.find(x => x.id === l.taskId);
+    const items = Array.isArray(l.items) && l.items.length ? '<span class="it">：' + esc(l.items.join('、')) + '</span>' : '';
+    out += `<div class="row"><time class="tnum">${esc(hm(l.at))}</time><i class="dot" style="--c:${esc((t && t.color) || '#888')}"></i><div><div class="t">${esc(l.task)}${items}</div><div class="m">${esc(l.who || '家人')} 記錄${l.created && Math.abs(l.created - l.at) > 5 * 6e4 ? ' · 補登' : ''}</div>${l.note ? `<div class="n">${esc(l.note)}</div>` : ''}</div><button class="del" data-del="${esc(l.id)}" aria-label="刪除這筆紀錄">×</button></div>`;
+  }
+  if (list.length > limit) out += '<button class="more" id="more">顯示更多</button>';
+  $('#log').innerHTML = out;
+}
+function renderAll() {
+  renderKeys(); renderFilters(); renderLog();
+  if ($('#taskSheet').classList.contains('on')) renderTaskList();
+  if (cur && $('#logSheet').classList.contains('on')) { const t = tasks.find(x => x.id === cur.id); if (t) { cur = t; $('#lsOpt').hidden = !opts(cur).length; renderOpts(); } }
+}
+
+/* ---------- 彈出視窗 ---------- */
+const openSheet = id => $('#' + id).classList.add('on');
+const closeSheet = () => document.querySelectorAll('.sheet.on').forEach(s => s.classList.remove('on'));
+document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s || e.target.hasAttribute('data-close')) closeSheet(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+function openLog(id) {
+  cur = tasks.find(t => t.id === id); if (!cur) return;
+  $('#logSheet .card').style.setProperty('--c', cur.color || COLORS[0]);
+  $('#lsTitle span').textContent = cur.name;
+  const l = lastOf(cur.id);
+  $('#lsLast').textContent = l ? '上次：' + dayLabel(l.at) + ' ' + hm(l.at) + '（' + ago(l.at) + '）' : '尚無紀錄';
+  $('#lsAt').value = localInput(Date.now()); $('#lsNote').value = '';
+  sel = new Set(); $('#lsHint').textContent = ''; $('#lsPreName').value = '';
+  $('#lsOpt').hidden = !opts(cur).length;
+  $('#lsOptLab').textContent = /藥/.test(cur.name) ? '這次吃了哪些？（可複選）' : '這次的內容？（點選一項，必要時可複選）';
+  renderOpts(); openSheet('logSheet');
+}
+function renderOpts() {
+  if (!cur) return; const ps = presets(cur);
+  $('#lsPreLab').hidden = !ps.length;
+  $('#lsPre').innerHTML = ps.map((p, i) => { const on = p.items.length === sel.size && p.items.every(x => sel.has(x));
+    return `<button class="pre" data-pre="${i}" aria-pressed="${on}"><b>${esc(p.name)}</b><small>${esc(p.items.join('、'))}</small></button>`; }).join('');
+  $('#lsOpts').innerHTML = opts(cur).map(o => { const l = lastItem(cur.id, o);
+    const when = l ? '上次 ' + (dayKey(l.at) === dayKey(Date.now()) ? '今天' : dayLabel(l.at).split(' · ').pop()) + ' ' + hm(l.at) : '尚未記錄';
+    return `<button class="opt" data-opt="${esc(o)}" aria-pressed="${sel.has(o)}"><b>${esc(o)}</b><small>${esc(when)}</small></button>`; }).join('');
+}
+$('#lsPre').addEventListener('click', e => { const b = e.target.closest('[data-pre]'); if (!b) return; const p = presets(cur)[+b.dataset.pre]; if (p) { sel = new Set(p.items.filter(x => opts(cur).includes(x))); $('#lsHint').textContent = ''; renderOpts(); } });
+$('#lsOpts').addEventListener('click', e => { const b = e.target.closest('[data-opt]'); if (!b) return; const o = b.dataset.opt; sel.has(o) ? sel.delete(o) : sel.add(o); $('#lsHint').textContent = ''; renderOpts(); });
+
+/* ---------- 寫入資料 ---------- */
+const taskData = (t, extra) => Object.assign({ name: t.name, color: t.color, order: t.order || 0, options: opts(t), presets: presets(t) }, extra);
+async function saveTask(t, extra) { try { await setDoc(doc(fs, 'tasks', t.id), taskData(t, extra)); return true; } catch (e) { failMsg('儲存', e); return false; } }
+
+$('#lsPreBtn').addEventListener('click', async () => {
+  const n = $('#lsPreName').value.trim();
+  if (!sel.size) { $('#lsHint').textContent = '請先勾選要放進組合的項目'; return; }
+  if (!n) { $('#lsPreName').focus(); return; }
+  const items = opts(cur).filter(o => sel.has(o));
+  const ps = presets(cur).filter(p => p.name !== n).concat([{ name: n, items }]);
+  if (await saveTask(cur, { presets: ps })) { cur = Object.assign({}, cur, { presets: ps }); $('#lsPreName').value = ''; $('.savep').open = false; renderOpts(); }
+});
+
+async function save(at) {
+  if (!me) return;
+  if (!isFinite(at)) { $('#lsAt').focus(); return; }
+  const hasOpt = opts(cur).length;
+  if (hasOpt && !sel.size) { $('#lsHint').textContent = '請先選擇內容' + (presets(cur).length ? '，或點常用組合' : ''); return; }
+  const id = uid();
+  const rec = { taskId: cur.id, task: cur.name, at, created: Date.now(), note: $('#lsNote').value.trim(), who: me.displayName || me.email, by: me.uid };
+  if (hasOpt) rec.items = opts(cur).filter(o => sel.has(o));
+  closeSheet();
+  try { await setDoc(doc(fs, 'logs', id), rec); undoId = id; showToast('已記錄「' + cur.name + (rec.items ? '：' + rec.items.join('、') : '') + '」 ' + hm(at)); }
+  catch (e) { failMsg('送出', e); }
+}
+$('#lsNow').addEventListener('click', () => save(Date.now()));
+$('#lsAtBtn').addEventListener('click', () => { const v = $('#lsAt').value; save(v ? new Date(v).getTime() : NaN); });
+
+function showToast(m) { $('#toastMsg').textContent = m; $('#toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').classList.remove('on'); undoId = null; }, 6000); }
+$('#toastBtn').addEventListener('click', async () => { if (undoId) { try { await deleteDoc(doc(fs, 'logs', undoId)); } catch (e) {} } undoId = null; $('#toast').classList.remove('on'); });
+
+let pendingDel = null;
+$('#log').addEventListener('click', async e => {
+  const b = e.target.closest('[data-del]');
+  if (b) { const id = b.dataset.del;
+    if (pendingDel !== id) { pendingDel = id; b.textContent = '刪?'; b.style.width = 'auto'; b.style.color = 'var(--acc)'; setTimeout(() => { if (pendingDel === id) { pendingDel = null; renderLog(); } }, 3000); return; }
+    pendingDel = null; try { await deleteDoc(doc(fs, 'logs', id)); } catch (err) { failMsg('刪除', err); } return; }
+  if (e.target.id === 'more') { limit += 200; renderLog(); }
+});
+$('#keys').addEventListener('click', async e => {
+  const k = e.target.closest('[data-task]'); if (k) return openLog(k.dataset.task);
+  if (e.target.id === 'seed') {
+    try { const b = writeBatch(fs); for (const t of DEFAULT_TASKS) { const { id, ...d } = t; b.set(doc(fs, 'tasks', id), taskData(d, {})); } await b.commit(); }
+    catch (err) { failMsg('建立項目', err); } return; }
+  if (e.target.closest('#manage')) { renderTaskList(); renderSw(); openSheet('taskSheet'); }
+});
+$('#filters').addEventListener('click', e => { const c = e.target.closest('[data-f]'); if (!c) return; filter = c.dataset.f; limit = 200; renderFilters(); renderLog(); });
+
+/* ---------- 管理項目 ---------- */
+function renderSw() { $('#tColors').innerHTML = COLORS.map(c => `<button style="--c:${c}" data-c="${c}" aria-label="顏色 ${c}" aria-pressed="${c === pick}"></button>`).join(''); }
+$('#tColors').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { pick = b.dataset.c; renderSw(); } });
+function renderTaskList() {
+  $('#tList').innerHTML = tasks.map(t => {
+    const o = opts(t), ps = presets(t);
+    let h = `<div class="tr"><i style="--c:${esc(t.color)}"></i><span>${esc(t.name)}${o.length ? '<br><small class="sub">' + o.length + ' 個選項・' + ps.length + ' 個組合</small>' : ''}</span><button class="ob" data-oed="${esc(t.id)}">${editing === t.id ? '收起' : '選項'}</button><button class="del" data-tdel="${esc(t.id)}" aria-label="刪除項目 ${esc(t.name)}">×</button></div>`;
+    if (editing === t.id) h += `<div class="oed"><h4>可選擇的選項（例如藥名、份量）</h4><div>${o.map((x, i) => `<span class="tag">${esc(x)}<button data-orm="${i}" aria-label="移除 ${esc(x)}">×</button></span>`).join('') || '<span class="sub">尚無選項，沒有選項時按下就直接記錄</span>'}</div>
+      <div class="inl"><input id="oNew" maxlength="12" placeholder="新增選項，例如：胃藥"><button id="oAdd">加入</button></div>
+      <h4 style="margin-top:12px">常用組合</h4><div>${ps.map((p, i) => `<span class="tag">${esc(p.name)}：${esc(p.items.join('、'))}<button data-prm="${i}" aria-label="刪除組合 ${esc(p.name)}">×</button></span>`).join('') || '<span class="sub">記錄時勾選後，可「存成常用組合」</span>'}</div></div>`;
+    return h; }).join('') || '<div class="sub">尚無項目</div>';
+}
+$('#tList').addEventListener('click', async e => {
+  const ob = e.target.closest('[data-oed]'); if (ob) { editing = editing === ob.dataset.oed ? null : ob.dataset.oed; renderTaskList(); return; }
+  const t = tasks.find(x => x.id === editing);
+  if (t && e.target.id === 'oAdd') { const v = $('#oNew').value.trim(); if (!v || opts(t).includes(v)) { $('#oNew').focus(); return; } await saveTask(t, { options: opts(t).concat([v]) }); return; }
+  const or = e.target.closest('[data-orm]'); if (t && or) { const name = opts(t)[+or.dataset.orm]; await saveTask(t, { options: opts(t).filter(x => x !== name), presets: presets(t).map(p => ({ name: p.name, items: p.items.filter(x => x !== name) })).filter(p => p.items.length) }); return; }
+  const pr = e.target.closest('[data-prm]'); if (t && pr) { const i = +pr.dataset.prm; await saveTask(t, { presets: presets(t).filter((_, j) => j !== i) }); return; }
+  const b = e.target.closest('[data-tdel]'); if (!b) return;
+  if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '刪?'; b.style.color = 'var(--acc)'; return; }
+  try { await deleteDoc(doc(fs, 'tasks', b.dataset.tdel)); } catch (err) { failMsg('刪除', err); }
+});
+$('#tAdd').addEventListener('click', async () => {
+  const n = $('#tName').value.trim(); if (!n) { $('#tName').focus(); return; }
+  const order = tasks.reduce((m, t) => Math.max(m, t.order || 0), 0) + 1;
+  try { await setDoc(doc(fs, 'tasks', uid()), { name: n, color: pick, order, options: [], presets: [] }); $('#tName').value = ''; pick = COLORS[(COLORS.indexOf(pick) + 1) % COLORS.length]; renderSw(); }
+  catch (err) { failMsg('新增', err); }
+});
+
+/* ---------- 登入與即時同步 ---------- */
+$('#login').addEventListener('click', async () => {
+  const p = new GoogleAuthProvider();
+  try { await signInWithPopup(auth, p); }
+  catch (e) { if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') await signInWithRedirect(auth, p); else status('登入失敗：' + e.code + '（若在 LINE 裡開啟，請改用 Chrome 或 Safari）', true); }
+});
+$('#me').addEventListener('click', e => { if (e.target.id === 'logout') signOut(auth); });
+
+onAuthStateChanged(auth, u => {
+  unsubs.forEach(f => f()); unsubs = []; tasks = []; logs = [];
+  me = u;
+  $('#gate').hidden = !!u; $('#main').hidden = !u;
+  $('#me').innerHTML = u ? `<b>${esc(u.displayName || u.email)}</b><button id="logout">登出</button>` : '';
+  if (!u) { status(''); return; }
+  status('連線中…');
+  let got = 0; const ready = () => { if (++got === 2) status('已同步 · 全家看到的是同一份紀錄'); };
+  unsubs.push(onSnapshot(collection(fs, 'tasks'), s => {
+    tasks = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0)); ready(); renderAll();
+  }, e => failMsg('讀取項目', e)));
+  unsubs.push(onSnapshot(query(collection(fs, 'logs'), orderBy('at', 'desc'), qLimit(2000)), s => {
+    logs = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(l => isFinite(l.at)); ready(); renderAll();
+  }, e => failMsg('讀取紀錄', e)));
+});
+
+setInterval(() => { showToday(); if (me) renderKeys(); }, 60000);
+</script>
+</body>
+</html>
