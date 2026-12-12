@@ -229,6 +229,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
   <div class="card">
     <h3 id="tsTitle">管理照護項目</h3>
     <div class="tlist" id="tList"></div>
+    <div class="hint" id="tMsg" role="status"></div>
     <label class="fld">新增項目名稱<input id="tName" maxlength="12" placeholder="例如：翻身、量血壓、吃藥"></label>
     <div class="fld">顏色<div class="sw" id="tColors"></div></div>
     <button class="big" id="tAdd">新增</button>
@@ -286,12 +287,12 @@ const DEFAULT_TASKS = [
 
 /* ====== 3. 用藥規則（依醫囑調整數字即可）====== */
 const MED_RULES = [
-  { med: "止瀉", stoolTask: "大便", stoolItem: "腹瀉", minPerDay: 3, everyHours: 8, gapMinutes: 90 }
+  { med: "止瀉", stoolTask: "大便|便便|排便", stoolItem: "腹瀉", minPerDay: 3, everyHours: 8, gapMinutes: 90 }
 ];
 
 /* ====== 4. 管理者：只有這些 Gmail 看得到「新增／管理項目」（全部小寫）======
    真正的權限由 Firestore 規則的 isAdmin() 決定，兩邊名單要一致 */
-const ADMIN_EMAILS = ['yvonne09722@gmail.com'];
+const ADMIN_EMAILS = ['your.name@gmail.com'];
 
 const COLORS = ['#2f6fa8','#e0603f','#2a9d8f','#8a5cc2','#d4932a','#c2477a','#4b5d74','#3f8f4f'];
 
@@ -407,7 +408,12 @@ $('#tbSend').addEventListener('click', async () => {
 });
 const lastItem = (tid, name) => logs.find(l => l.taskId === tid && Array.isArray(l.items) && l.items.includes(name));
 const denied = e => e && e.code === 'permission-denied';
-const failMsg = (what, e) => status(denied(e) ? '沒有權限：這個 Google 帳號不在家人名單內。' : what + '失敗，請檢查網路後再試。', true);
+const failMsg = (what, e) => {
+  const m = denied(e) ? '沒有權限：' + (/項目|儲存|新增|刪除/.test(what) ? '只有管理者可以修改項目，請確認 Firestore 規則的管理者名單。' : '這個 Google 帳號不在家人名單內。') : what + '失敗，請檢查網路後再試。';
+  status(m, true);
+  const h = document.querySelector('.sheet.on:not(.cf) .hint'); if (h) h.textContent = m;
+};
+const tMsg = (m, err) => { const el = $('#tMsg'); el.textContent = m; el.style.color = err ? 'var(--acc)' : 'var(--deep)'; };
 
 /* ---------- 畫面 ---------- */
 function renderKeys() {
@@ -489,14 +495,14 @@ const shortWhen = t => { const k = dayKey(t), n = Date.now(); const d = new Date
   return (k === dayKey(n) ? '' : k === dayKey(n - 864e5) ? '昨天 ' : (d.getMonth() + 1) + '/' + d.getDate() + ' ') + hm(t); };
 const rulesFor = t => MED_RULES.filter(R => opts(t).includes(R.med));
 function ruleStatus(R, at) {
-  const st = tasks.find(t => (t.name || '').includes(R.stoolTask));
+  const st = tasks.find(t => new RegExp(R.stoolTask).test(t.name || ''));
   const day = dayKey(at);
   const cnt = st ? logs.filter(l => l.taskId === st.id && hasItem(l, R.stoolItem) && dayKey(l.at) === day && l.at <= at).length : 0;
   const lastR = logs.find(l => l.taskId === cur.id && hasItem(l, R.med) && l.at <= at);
   const lastO = logs.find(l => l.taskId === cur.id && Array.isArray(l.items) && l.items.some(x => x !== R.med) && l.at <= at);
   const nextR = lastR ? lastR.at + R.everyHours * 36e5 : 0, nextO = lastO ? lastO.at + R.gapMinutes * 6e4 : 0;
   const lines = [
-    { ok: cnt >= R.minPerDay, txt: `今日${R.stoolItem} ${cnt} 次（需 ${R.minPerDay} 次以上）` + (st ? '' : `・找不到「${R.stoolTask}」項目`) },
+    { ok: cnt >= R.minPerDay, txt: `今日${R.stoolItem} ${cnt} 次（需 ${R.minPerDay} 次以上）` + (st ? '' : `・找不到「${R.stoolTask.split('|')[0]}」項目`) },
     { ok: at >= nextR, txt: lastR ? `上次${R.med} ${shortWhen(lastR.at)}，每 ${R.everyHours} 小時一次` + (at < nextR ? `，${shortWhen(nextR)} 後才可再用` : '') : `近期沒有${R.med}紀錄` },
     { ok: at >= nextO, txt: lastO ? `上次其他藥 ${shortWhen(lastO.at)}（${lastO.items.filter(x => x !== R.med).join('、')}），需間隔 ${R.gapMinutes} 分` + (at < nextO ? `，${shortWhen(nextO)} 後` : '') : '近期沒有其他用藥紀錄' }
   ];
@@ -605,13 +611,23 @@ $('#keys').addEventListener('click', async e => {
   if (e.target.id === 'seed') {
     try { const b = writeBatch(fs); for (const t of DEFAULT_TASKS) { const { id, ...d } = t; b.set(doc(fs, 'tasks', id), taskData(d, {})); } await b.commit(); }
     catch (err) { failMsg('建立項目', err); } return; }
-  if (e.target.closest('#manage')) { renderTaskList(); renderSw(); openSheet('taskSheet'); }
+  if (e.target.closest('#manage')) { tMsg(''); renderTaskList(); renderSw(); openSheet('taskSheet'); }
 });
 $('#filters').addEventListener('click', e => { if (e.target.id === 'sortBtn') { asc = !asc; renderFilters(); renderLog(); return; } const c = e.target.closest('[data-f]'); if (!c) return; filter = c.dataset.f; limit = 200; renderFilters(); renderLog(); });
 
 /* ---------- 管理項目 ---------- */
 function renderSw() { $('#tColors').innerHTML = COLORS.map(c => `<button style="--c:${c}" data-c="${c}" aria-label="顏色 ${c}" aria-pressed="${c === pick}"></button>`).join(''); }
 $('#tColors').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { pick = b.dataset.c; renderSw(); } });
+let focusNew = false;
+async function addOption() {
+  const t = tasks.find(x => x.id === editing), inp = $('#oNew'); if (!t || !inp) return;
+  const v = inp.value.trim();
+  if (!v) { tMsg('請先輸入選項名稱', true); inp.focus(); return; }
+  if (opts(t).includes(v)) { tMsg('「' + v + '」已經有了', true); inp.focus(); return; }
+  if (await saveTask(t, { options: opts(t).concat([v]) })) { tMsg('已加入「' + v + '」，可以繼續輸入下一個'); focusNew = true; renderTaskList(); }
+}
+$('#tList').addEventListener('keydown', e => { if (e.target.id === 'oNew' && e.key === 'Enter') { e.preventDefault(); addOption(); } });
+$('#tName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#tAdd').click(); } });
 function renderTaskList() {
   $('#tList').innerHTML = tasks.map(t => {
     const o = opts(t), ps = presets(t);
@@ -620,11 +636,12 @@ function renderTaskList() {
       <div class="inl"><input id="oNew" maxlength="12" placeholder="新增選項，例如：胃藥"><button id="oAdd">加入</button></div>
       <h4 style="margin-top:12px">常用組合</h4><div>${ps.map((p, i) => `<span class="tag">${esc(p.name)}：${esc(p.items.join('、'))}<button data-prm="${i}" aria-label="刪除組合 ${esc(p.name)}">×</button></span>`).join('') || '<span class="sub">記錄時勾選後，可「存成常用組合」</span>'}</div></div>`;
     return h; }).join('') || '<div class="sub">尚無項目</div>';
+  if (focusNew && $('#oNew')) { $('#oNew').focus(); focusNew = false; }
 }
 $('#tList').addEventListener('click', async e => {
   const ob = e.target.closest('[data-oed]'); if (ob) { editing = editing === ob.dataset.oed ? null : ob.dataset.oed; renderTaskList(); return; }
   const t = tasks.find(x => x.id === editing);
-  if (t && e.target.id === 'oAdd') { const v = $('#oNew').value.trim(); if (!v || opts(t).includes(v)) { $('#oNew').focus(); return; } await saveTask(t, { options: opts(t).concat([v]) }); return; }
+  if (t && e.target.id === 'oAdd') { await addOption(); return; }
   const or = e.target.closest('[data-orm]'); if (t && or) { const name = opts(t)[+or.dataset.orm]; await saveTask(t, { options: opts(t).filter(x => x !== name), presets: presets(t).map(p => ({ name: p.name, items: p.items.filter(x => x !== name) })).filter(p => p.items.length) }); return; }
   const pr = e.target.closest('[data-prm]'); if (t && pr) { const i = +pr.dataset.prm; await saveTask(t, { presets: presets(t).filter((_, j) => j !== i) }); return; }
   const b = e.target.closest('[data-tdel]'); if (!b) return;
