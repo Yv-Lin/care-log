@@ -236,6 +236,25 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
   </div>
 </div>
 
+<style>
+.sheet.cf{z-index:30;align-items:center}
+.cf .card{border-radius:20px;margin:16px;width:min(440px,calc(100% - 32px))}
+.cfbody{background:var(--panel);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:15px}
+.cfbody b{display:block;font-size:17px}
+.cfbody .sub{margin-top:2px}
+.cfwarn{margin-top:10px;font-size:14px;color:var(--mute)}
+.cfb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.cfb .alt,.cfb .big{margin-top:0;height:54px}
+.big.danger{background:#c62828}
+</style>
+<div class="sheet cf" id="cfSheet" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle">
+  <div class="card">
+    <h3 id="cfTitle">確定要刪除嗎？</h3>
+    <div class="cfbody" id="cfBody"></div>
+    <div class="cfwarn" id="cfWarn"></div>
+    <div class="cfb"><button class="alt" id="cfNo">取消</button><button class="big danger" id="cfOk">確定刪除</button></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn">復原</button></div>
 
 <script type="module">
@@ -270,6 +289,10 @@ const MED_RULES = [
   { med: "止瀉", stoolTask: "大便", stoolItem: "腹瀉", minPerDay: 3, everyHours: 8, gapMinutes: 90 }
 ];
 
+/* ====== 4. 管理者：只有這些 Gmail 看得到「新增／管理項目」（全部小寫）======
+   真正的權限由 Firestore 規則的 isAdmin() 決定，兩邊名單要一致 */
+const ADMIN_EMAILS = ['your.name@gmail.com'];
+
 const COLORS = ['#2f6fa8','#e0603f','#2a9d8f','#8a5cc2','#d4932a','#c2477a','#4b5d74','#3f8f4f'];
 
 const app = initializeApp(firebaseConfig);
@@ -293,8 +316,9 @@ showToday();
 
 /* ---------- 狀態 ---------- */
 let me = null, tasks = [], logs = [], filter = 'all', limit = 200, cur = null, pick = COLORS[0];
-let asc = false, undoId = null, toastT = 0, sel = new Set(), editing = null, unsubs = [];
+let asc = false, undoId = null, undoRestore = null, cfResolve = null, toastT = 0, sel = new Set(), editing = null, unsubs = [];
 
+const isAdmin = () => !!(me && me.email && ADMIN_EMAILS.map(x => x.toLowerCase()).includes(me.email.toLowerCase()));
 const opts = t => Array.isArray(t && t.options) ? t.options : [];
 const presets = t => Array.isArray(t && t.presets) ? t.presets : [];
 const lastOf = id => logs.find(l => l.taskId === id && l.kind !== 'check');
@@ -377,7 +401,7 @@ $('#tbSend').addEventListener('click', async () => {
   if (tb.res === 'ok') { rec.kind = 'feed'; if (opts(cur).length) rec.items = opts(cur).filter(o => sel.has(o)); }
   else { rec.kind = 'check'; rec.waitMin = tb.wm; }
   const id = uid(); closeSheet();
-  try { await setDoc(doc(fs, 'logs', id), rec); undoId = id;
+  try { await setDoc(doc(fs, 'logs', id), rec); undoId = id; undoRestore = null;
     showToast(tb.res === 'ok' ? '已記錄灌食 ' + hm(at) : '已記錄暫停，' + hm(at + tb.wm * 6e4) + ' 再確認'); }
   catch (e) { failMsg('送出', e); }
 });
@@ -391,8 +415,9 @@ function renderKeys() {
     const line = s ? (s.left > 0 ? '等待中・' + hm(s.due) + ' 再確認' : '已到時間，可再反抽確認')
       : l ? '上次 ' + hm(l.at) + ' · ' + ago(l.at) : '今天尚未記錄';
     return `<button class="key${s ? ' waiting' : ''}" data-task="${esc(t.id)}" style="--c:${esc(t.color || COLORS[0])}"><b>${esc(t.name)}</b><span>${esc(line)}</span>${c ? `<em>今日 ${c} 次</em>` : ''}</button>`; }).join('');
-  $('#keys').innerHTML = (tasks.length ? items : '<div class="empty">還沒有照護項目。<br><button class="seed" id="seed">建立預設項目</button></div>')
-    + '<button class="key add" id="manage"><b>＋ 新增／管理項目</b></button>';
+  const admin = isAdmin();
+  $('#keys').innerHTML = (tasks.length ? items : '<div class="empty">還沒有照護項目。' + (admin ? '<br><button class="seed" id="seed">建立預設項目</button>' : '請管理者先建立項目。') + '</div>')
+    + (admin ? '<button class="key add" id="manage"><b>＋ 新增／管理項目</b></button>' : '');
 }
 function renderFilters() {
   const f = [{ id: 'all', name: '全部' }].concat(tasks);
@@ -431,8 +456,8 @@ function renderAll() {
 /* ---------- 彈出視窗 ---------- */
 const openSheet = id => $('#' + id).classList.add('on');
 const closeSheet = () => document.querySelectorAll('.sheet.on').forEach(s => s.classList.remove('on'));
-document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s || e.target.hasAttribute('data-close')) closeSheet(); }));
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+document.querySelectorAll('.sheet:not(.cf)').forEach(s => s.addEventListener('click', e => { if (e.target === s || e.target.hasAttribute('data-close')) closeSheet(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#cfSheet').classList.contains('on')) cfDone(false); else closeSheet(); } });
 
 function openLog(id) {
   cur = tasks.find(t => t.id === id); if (!cur) return;
@@ -538,21 +563,41 @@ async function save(at) {
   const rec = { taskId: cur.id, task: cur.name, at, created: Date.now(), note: $('#lsNote').value.trim(), who: me.displayName || me.email, by: me.uid };
   if (hasOpt) rec.items = opts(cur).filter(o => sel.has(o));
   closeSheet();
-  try { await setDoc(doc(fs, 'logs', id), rec); undoId = id; showToast('已記錄「' + cur.name + (rec.items ? '：' + rec.items.join('、') : '') + '」 ' + hm(at)); }
+  try { await setDoc(doc(fs, 'logs', id), rec); undoId = id; undoRestore = null; showToast('已記錄「' + cur.name + (rec.items ? '：' + rec.items.join('、') : '') + '」 ' + hm(at)); }
   catch (e) { failMsg('送出', e); }
 }
 $('#lsNow').addEventListener('click', () => save(Date.now()));
 $('#lsAtBtn').addEventListener('click', () => { const v = $('#lsAt').value; save(v ? new Date(v).getTime() : NaN); });
 
-function showToast(m) { $('#toastMsg').textContent = m; $('#toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').classList.remove('on'); undoId = null; }, 6000); }
-$('#toastBtn').addEventListener('click', async () => { if (undoId) { try { await deleteDoc(doc(fs, 'logs', undoId)); } catch (e) {} } undoId = null; $('#toast').classList.remove('on'); });
+function showToast(m) { $('#toastMsg').textContent = m; $('#toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').classList.remove('on'); undoId = null; undoRestore = null; }, 8000); }
+$('#toastBtn').addEventListener('click', async () => {
+  try { if (undoRestore) await undoRestore(); else if (undoId) await deleteDoc(doc(fs, 'logs', undoId)); } catch (e) { failMsg('復原', e); }
+  undoId = null; undoRestore = null; $('#toast').classList.remove('on'); });
 
-let pendingDel = null;
+/* ---------- 刪除前確認 ---------- */
+function askConfirm(title, bodyHtml, warn, okText) {
+  $('#cfTitle').textContent = title; $('#cfBody').innerHTML = bodyHtml; $('#cfWarn').textContent = warn || '';
+  $('#cfOk').textContent = okText || '確定刪除';
+  $('#cfSheet').classList.add('on'); $('#cfNo').focus();
+  return new Promise(r => { cfResolve = r; });
+}
+function cfDone(v) { $('#cfSheet').classList.remove('on'); const r = cfResolve; cfResolve = null; if (r) r(v); }
+$('#cfOk').addEventListener('click', () => cfDone(true));
+$('#cfNo').addEventListener('click', () => cfDone(false));
+$('#cfSheet').addEventListener('click', e => { if (e.target.id === 'cfSheet') cfDone(false); });
+const strip = o => { const { id, ...d } = o; return d; };
+
 $('#log').addEventListener('click', async e => {
   const b = e.target.closest('[data-del]');
-  if (b) { const id = b.dataset.del;
-    if (pendingDel !== id) { pendingDel = id; b.textContent = '刪?'; b.style.width = 'auto'; b.style.color = 'var(--acc)'; setTimeout(() => { if (pendingDel === id) { pendingDel = null; renderLog(); } }, 3000); return; }
-    pendingDel = null; try { await deleteDoc(doc(fs, 'logs', id)); } catch (err) { failMsg('刪除', err); } return; }
+  if (b) { const l = logs.find(x => x.id === b.dataset.del); if (!l) return;
+    const items = Array.isArray(l.items) && l.items.length ? '：' + l.items.join('、') : (l.kind === 'check' ? '：暫停（反抽有殘留）' : '');
+    const ok = await askConfirm('確定要刪除這筆紀錄嗎？',
+      `<b>${esc(hm(l.at))}　${esc(l.task)}${esc(items)}</b><div class="sub">${esc(dayLabel(l.at))}・${esc(l.who || '家人')} 記錄</div>${l.note ? `<div class="sub">備註：${esc(l.note)}</div>` : ''}`,
+      '刪除後全家都會看不到這筆紀錄。若誤刪，可在 8 秒內按「復原」。');
+    if (!ok) return;
+    const data = strip(l), id = l.id;
+    try { await deleteDoc(doc(fs, 'logs', id)); undoId = null; undoRestore = () => setDoc(doc(fs, 'logs', id), data); showToast('已刪除「' + l.task + '」' + hm(l.at) + ' 的紀錄'); }
+    catch (err) { failMsg('刪除', err); } return; }
   if (e.target.id === 'more') { limit += 200; renderLog(); }
 });
 $('#keys').addEventListener('click', async e => {
@@ -583,8 +628,15 @@ $('#tList').addEventListener('click', async e => {
   const or = e.target.closest('[data-orm]'); if (t && or) { const name = opts(t)[+or.dataset.orm]; await saveTask(t, { options: opts(t).filter(x => x !== name), presets: presets(t).map(p => ({ name: p.name, items: p.items.filter(x => x !== name) })).filter(p => p.items.length) }); return; }
   const pr = e.target.closest('[data-prm]'); if (t && pr) { const i = +pr.dataset.prm; await saveTask(t, { presets: presets(t).filter((_, j) => j !== i) }); return; }
   const b = e.target.closest('[data-tdel]'); if (!b) return;
-  if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '刪?'; b.style.color = 'var(--acc)'; return; }
-  try { await deleteDoc(doc(fs, 'tasks', b.dataset.tdel)); } catch (err) { failMsg('刪除', err); }
+  const tk = tasks.find(x => x.id === b.dataset.tdel); if (!tk) return;
+  const n = logs.filter(l => l.taskId === tk.id).length;
+  const ok = await askConfirm('確定要刪除這個項目嗎？',
+    `<b>${esc(tk.name)}</b>${opts(tk).length ? `<div class="sub">選項：${esc(opts(tk).join('、'))}</div>` : ''}`,
+    `刪除後首頁的「${tk.name}」按鈕會消失，選項和常用組合也會一起刪除。以前的 ${n} 筆紀錄會保留。`, '確定刪除項目');
+  if (!ok) return;
+  const data = strip(tk), id = tk.id;
+  try { await deleteDoc(doc(fs, 'tasks', id)); undoId = null; undoRestore = () => setDoc(doc(fs, 'tasks', id), data); showToast('已刪除項目「' + tk.name + '」'); }
+  catch (err) { failMsg('刪除', err); }
 });
 $('#tAdd').addEventListener('click', async () => {
   const n = $('#tName').value.trim(); if (!n) { $('#tName').focus(); return; }
@@ -604,6 +656,7 @@ $('#me').addEventListener('click', e => { if (e.target.id === 'logout') signOut(
 onAuthStateChanged(auth, u => {
   unsubs.forEach(f => f()); unsubs = []; tasks = []; logs = [];
   me = u;
+  document.querySelectorAll('.savep').forEach(d => { d.hidden = !isAdmin(); });
   $('#gate').hidden = !!u; $('#main').hidden = !u;
   $('#me').innerHTML = u ? `<b>${esc(u.displayName || u.email)}</b><button id="logout">登出</button>` : '';
   if (!u) { status(''); return; }
