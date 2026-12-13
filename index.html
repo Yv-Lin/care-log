@@ -64,7 +64,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 .key:active{transform:scale(.97)}
 .key b{font-size:20px;line-height:1.2}
 .key span{font-size:13px;opacity:.92}
-.key em{position:absolute;top:10px;right:12px;font-style:normal;font-size:13px;background:rgba(255,255,255,.25);border-radius:99px;padding:0 8px}
+.key em{margin-top:4px;font-style:normal;font-size:13px;background:rgba(255,255,255,.25);border-radius:99px;padding:0 8px}
 .add{background:transparent;color:var(--mute);border:2px dashed var(--line);box-shadow:none;align-items:center;justify-content:center}
 .add b{font-size:16px;font-weight:500}
 .empty{color:var(--mute);padding:14px;background:var(--panel);border-radius:12px;grid-column:1/-1}
@@ -274,6 +274,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 .bpr label{font-size:15px;font-weight:700;line-height:1.2}.bpr label small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
 .bpr button{height:56px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-size:26px}
 .bpr input{height:64px;width:100%;text-align:center;font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
+.bpr input::placeholder{font-size:16px;font-weight:400;color:var(--mute)}
 .bpr input:focus{border-color:var(--deep);outline:none}
 .bpsum{text-align:center;margin-top:12px;font-size:17px;font-weight:700;color:var(--lv)}
 .bpsum small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
@@ -286,14 +287,15 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
     <div class="bpr"><label for="bpSys">收縮壓<small>上面的數字</small></label><button data-b="sys" data-s="-1" aria-label="收縮壓減 1">−</button><input id="bpSys" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"><button data-b="sys" data-s="1" aria-label="收縮壓加 1">＋</button></div>
     <div class="bpr"><label for="bpDia">舒張壓<small>下面的數字</small></label><button data-b="dia" data-s="-1" aria-label="舒張壓減 1">−</button><input id="bpDia" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"><button data-b="dia" data-s="1" aria-label="舒張壓加 1">＋</button></div>
     <div class="bpr"><label for="bpPul">脈搏<small>心跳，可不填</small></label><button data-b="pul" data-s="-1" aria-label="脈搏減 1">−</button><input id="bpPul" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"><button data-b="pul" data-s="1" aria-label="脈搏加 1">＋</button></div>
+    <div class="bpr"><label for="bpSpo">血氧<small>SpO₂ %，可不填</small></label><button data-b="spo" data-s="-1" aria-label="血氧減 1">−</button><input id="bpSpo" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"><button data-b="spo" data-s="1" aria-label="血氧加 1">＋</button></div>
     <div class="bpsum" id="bpSum"></div>
     <div class="lab">量測位置</div>
     <div class="qty" id="bpArm"></div>
-    <div class="lab" id="bpRecLab">最近血壓</div>
+    <div class="lab" id="bpRecLab">最近紀錄</div>
     <div class="spark" id="bpSparkBox"><svg id="bpSpark" aria-label="最近血壓變化"></svg></div>
     <div class="trec" id="bpRecent"></div>
     <label class="fld">時間（補登才需要改）<input type="datetime-local" id="bpAt"></label>
-    <label class="fld">備註（可不填）<input id="bpNote" maxlength="120" placeholder="例如：剛吃完降壓藥、躺著量"></label>
+    <label class="fld">備註（可不填）<input id="bpNote" maxlength="120" placeholder="例如：剛吃完降壓藥、有戴氧氣"></label>
     <div class="hint" id="bpHint"></div>
     <button class="big" id="bpSend">記錄血壓</button>
     <button class="ghost" data-close>取消</button>
@@ -351,24 +353,14 @@ const firebaseConfig = {
 
 /* ====== 2. 第一次使用時，按「建立預設項目」會寫入這些項目 ====== */
 const DEFAULT_TASKS = [
-  { id: "diaper", name: "換尿布",   color: "#2f6fa8", order: 10 },
-  { id: "water",  name: "喝水",     color: "#2a9d8f", order: 20 },
-  { id: "ensure", name: "管灌安素", color: "#3f8f4f", order: 30, options: ["60ml"] },
-  { id: "med",    name: "用藥",     color: "#8a5cc2", order: 40, options: ["胃藥", "標靶", "降腦壓", "類固醇", "軟便", "止瀉", "化痰"] },
-  { id: "poop",   name: "便便",     color: "#4b5d74", order: 50, options: ["軟便", "便秘", "腹瀉"] },
-  { id: "turn",   name: "翻身",     color: "#d4932a", order: 60 },
-  { id: "temp",   name: "量體溫",   color: "#e0603f", order: 70 },
-  { id: "bp",     name: "量血壓",   color: "#c2477a", order: 80 }
+  { id: "diaper", name: "換尿布", color: "#2f6fa8", order: 1 },
+  { id: "meal",   name: "吃飯",   color: "#e0603f", order: 2 },
+  { id: "water",  name: "喝水",   color: "#2a9d8f", order: 3 },
+  { id: "ensure", name: "管灌安素", color: "#3f8f4f", order: 3.5, options: ["60ml"] },
+  { id: "med",    name: "吃藥",   color: "#8a5cc2", order: 4, options: ["胃藥", "標靶", "降腦壓", "類固醇"] },
+  { id: "turn",   name: "翻身",   color: "#d4932a", order: 5 },
+  { id: "bp",     name: "量血壓", color: "#c2477a", order: 6 }
 ];
-// const DEFAULT_TASKS = [
-//   { id: "diaper", name: "換尿布", color: "#2f6fa8", order: 1 },
-//   { id: "meal",   name: "吃飯",   color: "#e0603f", order: 2 },
-//   { id: "water",  name: "喝水",   color: "#2a9d8f", order: 3 },
-//   { id: "ensure", name: "管灌安素", color: "#3f8f4f", order: 3.5, options: ["60ml"] },
-//   { id: "med",    name: "吃藥",   color: "#8a5cc2", order: 4, options: ["胃藥", "標靶", "降腦壓", "類固醇"] },
-//   { id: "turn",   name: "翻身",   color: "#d4932a", order: 5 },
-//   { id: "bp",     name: "量血壓", color: "#c2477a", order: 6 }
-// ];
 
 /* ====== 3. 用藥規則（依醫囑調整數字即可）====== */
 const MED_RULES = [
@@ -377,7 +369,7 @@ const MED_RULES = [
 
 /* ====== 4. 管理者：只有這些 Gmail 看得到「新增／管理項目」（全部小寫）======
    真正的權限由 Firestore 規則的 isAdmin() 決定，兩邊名單要一致 */
-const ADMIN_EMAILS = ['yvonne09722@gmail.com'];
+const ADMIN_EMAILS = ['your.name@gmail.com'];
 
 /* ====== 5. 體溫判斷（參考值，可依醫囑調整）====== */
 const TEMP_LEVELS = [
@@ -395,6 +387,11 @@ function bpLevel(sys, dia) {
   if (sys >= 130 || dia >= 80)  return { label: "偏高", color: "#c27a12" };
   if (sys < 90 || dia < 60)     return { label: "偏低", color: "#2a7fa8", alert: true };
   return { label: "正常", color: "#2f6fa8" };
+}
+function spo2Level(v) {
+  if (v < 90) return { label: "血氧過低・請聯絡醫護", color: "#8e0000", alert: true };
+  if (v < 95) return { label: "血氧偏低", color: "#c27a12", alert: true };
+  return { label: "血氧正常", color: "#2f6fa8" };
 }
 const pulseLabel = p => !p ? "" : p < 60 ? "偏慢" : p > 100 ? "偏快" : "正常";
 const BP_ARMS = ["左手", "右手"];
@@ -434,7 +431,7 @@ const todayCount = id => { const k = dayKey(Date.now()); return logs.filter(l =>
 const isTemp = t => !!t && (t.flow === 'temp' || /體溫|量溫|發燒/.test(t.name || ''));
 const tempLevel = v => TEMP_LEVELS.find(x => v < x.below) || TEMP_LEVELS[TEMP_LEVELS.length - 1];
 const fmtT = v => (Math.round(v * 10) / 10).toFixed(1);
-const isBP = t => !!t && (t.flow === 'bp' || /血壓/.test(t.name || ''));
+const isBP = t => !!t && (t.flow === 'bp' || /血壓|血氧|生命徵象/.test(t.name || ''));
 const isTube = t => !!t && (t.flow === 'tube' || /管灌|鼻胃/.test(t.name || ''));
 function tubeState(t) {
   const l = logs.find(x => x.taskId === t.id);
@@ -528,7 +525,8 @@ const tMsg = (m, err) => { const el = $('#tMsg'); el.textContent = m; el.style.c
 function renderKeys() {
   const items = tasks.map(t => { const l = lastOf(t.id), c = todayCount(t.id), s = isTube(t) ? tubeState(t) : null;
     const tv = l && l.kind === 'temp' && isFinite(l.value) ? fmtT(l.value) + '°C' + (tempLevel(l.value).label !== '正常' ? ' ' + tempLevel(l.value).label : '') + ' · ' : '';
-    const bv = l && l.kind === 'bp' ? l.sys + '/' + l.dia + (bpLevel(l.sys, l.dia).label !== '正常' ? ' ' + bpLevel(l.sys, l.dia).label.split('・')[0] : '') + ' · ' : '';
+    const bv = l && l.kind === 'bp' ? (isFinite(l.sys) ? l.sys + '/' + l.dia + (bpLevel(l.sys, l.dia).label !== '正常' ? ' ' + bpLevel(l.sys, l.dia).label.split('・')[0] : '') + ' · ' : '')
+      + (isFinite(l.spo2) ? '血氧 ' + l.spo2 + '%' + (l.spo2 < 95 ? ' 偏低' : '') + ' · ' : '') : '';
     const line = s ? (s.left > 0 ? '等待中・' + hm(s.due) + ' 再確認' : '已到時間，可再反抽確認')
       : l ? '上次 ' + tv + bv + hm(l.at) + ' · ' + ago(l.at) : '今天尚未記錄';
     return `<button class="key${s ? ' waiting' : ''}" data-task="${esc(t.id)}" style="--c:${esc(t.color || COLORS[0])}"><b>${esc(t.name)}</b><span>${esc(line)}</span>${c ? `<em>今日 ${c} 次</em>` : ''}</button>`; }).join('');
@@ -555,10 +553,11 @@ function renderLog() {
     if (l.kind === 'check' && l.check === 'wait') {
       title = esc(l.task) + '<span class="it">：暫停</span>';
       sub2 = `<span class="badge wt">反抽有殘留</span>等 ${esc(l.waitMin || 30)} 分，${esc(hm(l.at + (l.waitMin || 30) * 6e4))} 再確認${res}`;
-    } else if (l.kind === 'bp' && isFinite(l.sys)) {
-      const lv = bpLevel(l.sys, l.dia);
-      title = esc(l.task) + `<span class="it">：${esc(l.sys)}/${esc(l.dia)}</span>`;
-      sub2 = `<span class="badge lv" style="--lv:${lv.color}">${esc(lv.label)}</span>` + (l.pulse ? `脈搏 ${esc(l.pulse)}${pulseLabel(l.pulse) !== '正常' ? '（' + esc(pulseLabel(l.pulse)) + '）' : ''}` : '') + (l.arm ? (l.pulse ? '・' : '') + esc(l.arm) : '');
+    } else if (l.kind === 'bp' && (isFinite(l.sys) || isFinite(l.spo2))) {
+      const hasBP = isFinite(l.sys), lv = hasBP ? bpLevel(l.sys, l.dia) : null, so = isFinite(l.spo2) ? spo2Level(l.spo2) : null;
+      title = esc(l.task) + '<span class="it">：' + [hasBP ? esc(l.sys) + '/' + esc(l.dia) : '', so ? '血氧 ' + esc(l.spo2) + '%' : ''].filter(Boolean).join('・') + '</span>';
+      const extra = [l.pulse ? `脈搏 ${esc(l.pulse)}${pulseLabel(l.pulse) !== '正常' ? '（' + esc(pulseLabel(l.pulse)) + '）' : ''}` : '', l.arm && hasBP ? esc(l.arm) : ''].filter(Boolean).join('・');
+      sub2 = (lv ? `<span class="badge lv" style="--lv:${lv.color}">${esc(lv.label)}</span>` : '') + (so ? `<span class="badge lv" style="--lv:${so.color}">${esc(so.label)}</span>` : '') + extra;
     } else if (l.kind === 'temp' && isFinite(l.value)) {
       const lv = tempLevel(l.value);
       title = esc(l.task) + `<span class="it">：${esc(fmtT(l.value))}°C</span>`;
@@ -568,7 +567,7 @@ function renderLog() {
       sub2 = `<span class="badge ok">反抽正常</span>${res ? res.slice(1) : '無殘留'}${w != null ? `・等待 ${w} 分後灌食` : ''}`;
     }
     const fever = l.kind === 'temp' && isFinite(l.value) && l.value >= TEMP_LEVELS[2].below;
-    const bphi = l.kind === 'bp' && isFinite(l.sys) && bpLevel(l.sys, l.dia).alert;
+    const bphi = l.kind === 'bp' && ((isFinite(l.sys) && bpLevel(l.sys, l.dia).alert) || (isFinite(l.spo2) && spo2Level(l.spo2).alert));
     out += `<div class="row${l.kind === 'check' ? ' wrow' : ''}${fever ? ' fever' : ''}${bphi ? ' bphi' : ''}"><time class="tnum">${esc(hm(l.at))}</time><i class="dot" style="--c:${esc((t && t.color) || '#888')}"></i><div><div class="t">${title}</div>${sub2 ? `<div class="sub2">${sub2}</div>` : ''}<div class="m">${esc(l.who || '家人')} 記錄${l.created && Math.abs(l.created - l.at) > 5 * 6e4 ? ' · 補登' : ''}</div>${l.note ? `<div class="n">${esc(l.note)}</div>` : ''}</div><button class="del" data-del="${esc(l.id)}" aria-label="刪除這筆紀錄">×</button></div>`;
   }
   if (logs.filter(l => filter === 'all' || l.taskId === filter).length > limit) out += '<button class="more" id="more">顯示更早的紀錄</button>';
@@ -670,35 +669,42 @@ $('#lsOpts').addEventListener('click', e => { const b = e.target.closest('[data-
 
 /* ---------- 量血壓 ---------- */
 let bp = { arm: '', atInit: '' };
-const bpLogs = id => logs.filter(l => l.taskId === id && l.kind === 'bp' && isFinite(l.sys));
+const bpLogs = id => logs.filter(l => l.taskId === id && l.kind === 'bp' && (isFinite(l.sys) || isFinite(l.spo2)));
 const bpNum = id => { const v = parseInt($('#' + id).value, 10); return isFinite(v) ? v : null; };
 function openBP(id) {
   cur = tasks.find(t => t.id === id); if (!cur) return;
-  const last = bpLogs(cur.id)[0];
+  const recs = bpLogs(cur.id), last = recs.find(l => isFinite(l.sys)), lastS = recs.find(l => isFinite(l.spo2));
   let arm = ''; try { arm = localStorage.getItem('care-bp-arm') || ''; } catch (e) {}
   bp = { arm: arm || (last && last.arm) || BP_ARMS[0], atInit: localInput(Date.now()) };
   $('#bpSheet .card').style.setProperty('--c', cur.color || COLORS[0]);
   $('#bpTitle span').textContent = cur.name;
-  $('#bpLast').textContent = last ? '上次：' + last.sys + '/' + last.dia + (last.pulse ? '，脈搏 ' + last.pulse : '') + '（' + shortWhen(last.at) + '，' + ago(last.at) + '）・數字先帶入上次的值' : '尚無血壓紀錄，點數字欄位直接輸入';
-  $('#bpSys').value = last ? last.sys : ''; $('#bpDia').value = last ? last.dia : ''; $('#bpPul').value = last && last.pulse ? last.pulse : '';
+  const r0 = recs[0];
+  $('#bpLast').textContent = r0 ? '上次：' + [isFinite(r0.sys) ? r0.sys + '/' + r0.dia : '', r0.pulse ? '脈搏 ' + r0.pulse : '', isFinite(r0.spo2) ? '血氧 ' + r0.spo2 + '%' : ''].filter(Boolean).join('，') + '（' + shortWhen(r0.at) + '，' + ago(r0.at) + '）・數字先帶入上次的值' : '尚無紀錄，點數字欄位直接輸入';
+  $('#bpSys').value = last ? last.sys : ''; $('#bpDia').value = last ? last.dia : ''; const lastP = recs.find(l => l.pulse);
+  $('#bpPul').value = ''; $('#bpPul').placeholder = lastP ? '上次' + lastP.pulse : '';
+  $('#bpSpo').value = ''; $('#bpSpo').placeholder = lastS ? '上次' + lastS.spo2 : '';
   $('#bpAt').value = bp.atInit; $('#bpNote').value = ''; $('#bpHint').textContent = '';
   renderBP(); openSheet('bpSheet'); requestAnimationFrame(drawBPSpark);
 }
 function renderBP() {
-  const s = bpNum('bpSys'), d = bpNum('bpDia'), p = bpNum('bpPul'), card = $('#bpSheet .card');
-  if (s && d) {
-    const lv = bpLevel(s, d); card.style.setProperty('--lv', lv.color);
-    $('#bpSum').innerHTML = `${esc(s)}/${esc(d)} mmHg・${esc(lv.label)}` + (p ? `<small>脈搏 ${esc(p)} 次/分・${esc(pulseLabel(p))}</small>` : '');
-    $('#bpSend').textContent = '記錄血壓 ' + s + '/' + d + (p ? '，脈搏 ' + p : '');
-  } else { card.style.setProperty('--lv', 'var(--mute)'); $('#bpSum').textContent = '請輸入收縮壓和舒張壓'; $('#bpSend').textContent = '記錄血壓'; }
+  const s = bpNum('bpSys'), d = bpNum('bpDia'), p = bpNum('bpPul'), o = bpNum('bpSpo'), card = $('#bpSheet .card');
+  const so = o ? spo2Level(o) : null, parts = [];
+  if (s && d) { const lv = bpLevel(s, d); card.style.setProperty('--lv', so && so.alert && !lv.alert ? so.color : lv.color); parts.push(`${esc(s)}/${esc(d)} mmHg・${esc(lv.label)}`); }
+  else if (so) card.style.setProperty('--lv', so.color);
+  else card.style.setProperty('--lv', 'var(--mute)');
+  const small = [p ? `脈搏 ${esc(p)} 次/分・${esc(pulseLabel(p))}` : '', so ? `血氧 ${esc(o)}%・${esc(so.label.replace('血氧', ''))}` : ''].filter(Boolean).join('　');
+  $('#bpSum').innerHTML = (parts[0] || (so ? '' : '請輸入血壓或血氧')) + (small ? `<small>${small}</small>` : '');
+  $('#bpSend').textContent = '記錄' + [s && d ? ' ' + s + '/' + d : '', p ? ' 脈搏 ' + p : '', o ? ' 血氧 ' + o + '%' : ''].filter(Boolean).join('，') || '記錄';
+  if (!(s && d) && !o) $('#bpSend').textContent = '記錄血壓・血氧';
   $('#bpArm').innerHTML = BP_ARMS.map(x => `<button data-arm="${esc(x)}" aria-pressed="${x === bp.arm}">${esc(x)}</button>`).join('');
   const rec = bpLogs(cur.id).slice(0, 5);
-  $('#bpRecLab').hidden = $('#bpSparkBox').hidden = !rec.length;
-  $('#bpRecent').innerHTML = rec.map(l => { const x = bpLevel(l.sys, l.dia);
-    return `<div><span>${esc(shortWhen(l.at))}</span><b class="tnum" style="color:${x.color}">${esc(l.sys)}/${esc(l.dia)}</b><span>${esc(x.label)}${l.pulse ? '・脈搏 ' + esc(l.pulse) : ''}</span></div>`; }).join('');
+  $('#bpRecLab').hidden = !rec.length; $('#bpSparkBox').hidden = !rec.some(l => isFinite(l.sys));
+  $('#bpRecent').innerHTML = rec.map(l => { const x = isFinite(l.sys) ? bpLevel(l.sys, l.dia) : null;
+    const hb = isFinite(l.sys), so = isFinite(l.spo2) ? spo2Level(l.spo2) : null;
+    return `<div><span>${esc(shortWhen(l.at))}</span><b class="tnum" style="color:${hb ? x.color : so.color}">${hb ? esc(l.sys) + '/' + esc(l.dia) : '—'}</b><span>${[hb ? esc(x.label) : '', l.pulse ? '脈搏 ' + esc(l.pulse) : '', so ? '<b style="color:' + so.color + '">血氧 ' + esc(l.spo2) + '%</b>' : ''].filter(Boolean).join('・')}</span></div>`; }).join('');
 }
 function drawBPSpark() {
-  const svg = $('#bpSpark'), pts = bpLogs(cur ? cur.id : '').slice(0, 12).reverse();
+  const svg = $('#bpSpark'), pts = bpLogs(cur ? cur.id : '').filter(l => isFinite(l.sys)).slice(0, 12).reverse();
   if (!pts.length || !svg.clientWidth) { svg.innerHTML = ''; return; }
   const W = svg.clientWidth, H = svg.clientHeight, pad = 14;
   const all = pts.flatMap(p => [p.sys, p.dia]), lo = Math.min(55, ...all) - 5, hi = Math.max(150, ...all) + 5;
@@ -713,11 +719,11 @@ function drawBPSpark() {
 }
 $('#bpSheet').addEventListener('click', e => {
   const b = e.target.closest('[data-b]'); if (b) {
-    const id = { sys: 'bpSys', dia: 'bpDia', pul: 'bpPul' }[b.dataset.b], base = { sys: 120, dia: 80, pul: 75 }[b.dataset.b];
-    const v = bpNum(id); $('#' + id).value = Math.max(0, (v == null ? base : v) + +b.dataset.s); $('#bpHint').textContent = ''; return renderBP(); }
+    const id = { sys: 'bpSys', dia: 'bpDia', pul: 'bpPul', spo: 'bpSpo' }[b.dataset.b], base = { sys: 120, dia: 80, pul: 75, spo: 97 }[b.dataset.b];
+    const v = bpNum(id); $('#' + id).value = Math.min(b.dataset.b === 'spo' ? 100 : 300, Math.max(0, (v == null ? base : v) + +b.dataset.s)); $('#bpHint').textContent = ''; return renderBP(); }
   const a = e.target.closest('[data-arm]'); if (a) { bp.arm = a.dataset.arm; try { localStorage.setItem('care-bp-arm', bp.arm); } catch (er) {} return renderBP(); }
 });
-['bpSys', 'bpDia', 'bpPul'].forEach((id, i, arr) => {
+['bpSys', 'bpDia', 'bpPul', 'bpSpo'].forEach((id, i, arr) => {
   const el = $('#' + id);
   el.addEventListener('focus', () => el.select());
   el.addEventListener('input', () => { el.value = el.value.replace(/[^0-9]/g, '').slice(0, 3); $('#bpHint').textContent = '';
@@ -726,18 +732,22 @@ $('#bpSheet').addEventListener('click', e => {
 });
 $('#bpSend').addEventListener('click', async () => {
   if (!me || !cur) return;
-  const s = bpNum('bpSys'), d = bpNum('bpDia'), p = bpNum('bpPul');
-  const err = !s || !d ? '請輸入收縮壓和舒張壓' : s < 50 || s > 260 ? '收縮壓數字看起來不對（50～260）' : d < 30 || d > 160 ? '舒張壓數字看起來不對（30～160）'
+  const s = bpNum('bpSys'), d = bpNum('bpDia'), p = bpNum('bpPul'), o = bpNum('bpSpo');
+  const hasBP = s != null || d != null;
+  const err = !hasBP && o == null ? '請輸入血壓或血氧' : o != null && (o < 50 || o > 100) ? '血氧數字看起來不對（50～100）' : !hasBP ? ''
+    : !s || !d ? '血壓要同時填收縮壓和舒張壓' : s < 50 || s > 260 ? '收縮壓數字看起來不對（50～260）' : d < 30 || d > 160 ? '舒張壓數字看起來不對（30～160）'
     : s <= d ? '收縮壓（上）應該比舒張壓（下）大，請確認有沒有填反' : p != null && (p < 30 || p > 220) ? '脈搏數字看起來不對（30～220）' : '';
   if (err) { $('#bpHint').textContent = err; return; }
   const v = $('#bpAt').value, at = v === bp.atInit ? Date.now() : new Date(v).getTime();
   if (!isFinite(at)) { $('#bpAt').focus(); return; }
-  const lv = bpLevel(s, d);
-  const rec = { taskId: cur.id, task: cur.name, at, created: Date.now(), kind: 'bp', sys: s, dia: d, arm: bp.arm, items: [s + '/' + d],
+  const rec = { taskId: cur.id, task: cur.name, at, created: Date.now(), kind: 'bp', items: [],
     note: $('#bpNote').value.trim(), who: me.displayName || me.email, by: me.uid };
+  if (hasBP) { rec.sys = s; rec.dia = d; rec.arm = bp.arm; rec.items.push(s + '/' + d); }
   if (p != null) rec.pulse = p;
+  if (o != null) { rec.spo2 = o; rec.items.push('血氧 ' + o + '%'); }
+  const msg = [hasBP ? s + '/' + d + '（' + bpLevel(s, d).label + '）' : '', o != null ? '血氧 ' + o + '%（' + spo2Level(o).label.replace('血氧', '') + '）' : ''].filter(Boolean).join('，');
   const id = uid(); closeSheet();
-  try { await setDoc(doc(fs, 'logs', id), rec); undoId = id; undoRestore = null; showToast('已記錄血壓 ' + s + '/' + d + '（' + lv.label + '）'); }
+  try { await setDoc(doc(fs, 'logs', id), rec); undoId = id; undoRestore = null; showToast('已記錄 ' + msg); }
   catch (e2) { failMsg('送出', e2); }
 });
 
