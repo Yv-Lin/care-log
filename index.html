@@ -51,6 +51,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 <div id="main" hidden>
 <style>
 .wbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;margin-bottom:12px;border-radius:14px;background:color-mix(in srgb,#d4932a 16%,var(--bg));border:2px solid #d4932a}
+.wbar.rest{background:color-mix(in srgb,#2f6fa8 12%,var(--bg));border-color:#2f6fa8}
 .wbar.due{background:color-mix(in srgb,var(--acc) 14%,var(--bg));border-color:var(--acc)}
 .wbar b{font-size:17px}.wbar .tnum{font-size:22px;font-weight:700}
 .wbar button{margin-left:auto;height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-size:15px}
@@ -164,6 +165,8 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
         <div class="inl"><input id="lsPreName" maxlength="12" placeholder="例如：早餐後、睡前"><button id="lsPreBtn">儲存</button></div>
       </details>
     </div>
+    <div class="rule" id="lsRest" hidden></div>
+    <div class="hint" id="lsRestHint"></div>
     <button class="big" id="lsNow">以現在時間送出</button>
     <label class="fld">或指定時間<input type="datetime-local" id="lsAt"></label>
     <label class="fld">備註（可不填）<input id="lsNote" maxlength="120" placeholder="例如：吃了半碗粥、尿量多"></label>
@@ -212,6 +215,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
     <div class="step" id="tbFeed" hidden><div class="sn">2</div><div>
       <b>灌食份量</b>
       <div class="opts" id="tbOpts"></div>
+      <div class="sub" id="tbRestNote"></div>
       <div class="hint" id="tbHint"></div>
     </div></div>
     <div class="step" id="tbWait" hidden><div class="sn">2</div><div>
@@ -359,7 +363,7 @@ const DEFAULT_TASKS = [
   { id: "ensure", name: "管灌安素", color: "#3f8f4f", order: 3.5, options: ["60ml"] },
   { id: "med",    name: "吃藥",   color: "#8a5cc2", order: 4, options: ["胃藥", "標靶", "降腦壓", "類固醇"] },
   { id: "turn",   name: "翻身",   color: "#d4932a", order: 5 },
-  { id: "bp",     name: "血氧/血壓", color: "#c2477a", order: 6 }
+  { id: "bp",     name: "量血壓", color: "#c2477a", order: 6 }
 ];
 
 /* ====== 3. 用藥規則（依醫囑調整數字即可）====== */
@@ -395,6 +399,9 @@ function spo2Level(v) {
 }
 const pulseLabel = p => !p ? "" : p < 60 ? "偏慢" : p > 100 ? "偏快" : "正常";
 const BP_ARMS = ["左手", "右手"];
+
+/* ====== 7. 灌食後休息：灌食完多久內不能翻身／移動 ====== */
+const FEED_REST = { minutes: 60, blocks: "翻身|移動|拍背" };
 
 const COLORS = ['#2f6fa8','#e0603f','#2a9d8f','#8a5cc2','#d4932a','#c2477a','#4b5d74','#3f8f4f'];
 
@@ -439,6 +446,13 @@ function tubeState(t) {
   const due = l.at + (l.waitMin || 30) * 6e4;
   return { log: l, due, left: Math.ceil((due - Date.now()) / 6e4) };
 }
+const isRestBlocked = t => !!t && new RegExp(FEED_REST.blocks).test(t.name || '');
+function restAt(at) {
+  const f = logs.find(l => l.kind === 'feed' && l.at <= at && at - l.at < FEED_REST.minutes * 6e4);
+  if (!f) return null;
+  const end = f.at + FEED_REST.minutes * 6e4;
+  return { log: f, end, left: Math.ceil((end - at) / 6e4) };
+}
 function waitedBefore(i) {
   const f = logs[i];
   for (let j = i + 1; j < logs.length; j++) {
@@ -455,7 +469,10 @@ function renderWaitBars() {
     return s.left > 0
       ? `<div class="wbar"><div><b>${esc(t.name)}：等待中</b><div class="sub">${esc(hm(s.log.at))} 反抽有殘留${res}，${esc(hm(s.due))} 再確認</div></div><span class="tnum">剩 ${s.left} 分</span><button data-tube="${esc(t.id)}">提早確認</button></div>`
       : `<div class="wbar due"><div><b>${esc(t.name)}：已到時間</b><div class="sub">${esc(hm(s.due))} 起可以再反抽確認</div></div><button data-tube="${esc(t.id)}">現在反抽確認</button></div>`;
-  }).join('');
+  }).join('') + (() => {
+    const r = restAt(Date.now()); if (!r) return '';
+    return `<div class="wbar rest"><div><b>灌食後休息中・請勿翻身移動</b><div class="sub">${esc(hm(r.log.at))} 灌食，${esc(hm(r.end))} 後才可以翻身</div></div><span class="tnum">剩 ${r.left} 分</span></div>`;
+  })();
 }
 $('#waitBars').addEventListener('click', e => { const b = e.target.closest('[data-tube]'); if (b) openTube(b.dataset.tube); });
 
@@ -481,6 +498,7 @@ function renderTube() {
   $('#tbOpts').innerHTML = opts(cur).map(o => `<button class="opt" data-opt="${esc(o)}" aria-pressed="${sel.has(o)}"><b>${esc(o)}</b><small>&nbsp;</small></button>`).join('')
     || '<div class="sub">此項目沒有份量選項，可在備註寫份量</div>';
   $('#tbWm').textContent = tb.wm + ' 分';
+  $('#tbRestNote').textContent = '灌食後 ' + FEED_REST.minutes + ' 分鐘內請勿翻身移動，送出後會自動提醒全家';
   const base = $('#tbAt').value === tb.atInit ? Date.now() : new Date($('#tbAt').value).getTime();
   $('#tbDue').textContent = isFinite(base) ? '約 ' + hm(base + tb.wm * 6e4) + ' 再反抽確認' : '';
   const btn = $('#tbSend');
@@ -509,7 +527,7 @@ $('#tbSend').addEventListener('click', async () => {
   else { rec.kind = 'check'; rec.waitMin = tb.wm; }
   const id = uid(); closeSheet();
   try { await setDoc(doc(fs, 'logs', id), rec); undoId = id; undoRestore = null;
-    showToast(tb.res === 'ok' ? '已記錄灌食 ' + hm(at) : '已記錄暫停，' + hm(at + tb.wm * 6e4) + ' 再確認'); }
+    showToast(tb.res === 'ok' ? '已記錄灌食 ' + hm(at) + '・' + hm(at + FEED_REST.minutes * 6e4) + ' 前請勿翻身' : '已記錄暫停，' + hm(at + tb.wm * 6e4) + ' 再確認'); }
   catch (e) { failMsg('送出', e); }
 });
 const lastItem = (tid, name) => logs.find(l => l.taskId === tid && Array.isArray(l.items) && l.items.includes(name));
@@ -527,9 +545,10 @@ function renderKeys() {
     const tv = l && l.kind === 'temp' && isFinite(l.value) ? fmtT(l.value) + '°C' + (tempLevel(l.value).label !== '正常' ? ' ' + tempLevel(l.value).label : '') + ' · ' : '';
     const bv = l && l.kind === 'bp' ? (isFinite(l.sys) ? l.sys + '/' + l.dia + (bpLevel(l.sys, l.dia).label !== '正常' ? ' ' + bpLevel(l.sys, l.dia).label.split('・')[0] : '') + ' · ' : '')
       + (isFinite(l.spo2) ? '血氧 ' + l.spo2 + '%' + (l.spo2 < 95 ? ' 偏低' : '') + ' · ' : '') : '';
-    const line = s ? (s.left > 0 ? '等待中・' + hm(s.due) + ' 再確認' : '已到時間，可再反抽確認')
+    const rr = isRestBlocked(t) ? restAt(Date.now()) : null;
+    const line = rr ? '灌食後休息・' + hm(rr.end) + ' 後才可' + t.name : s ? (s.left > 0 ? '等待中・' + hm(s.due) + ' 再確認' : '已到時間，可再反抽確認')
       : l ? '上次 ' + tv + bv + hm(l.at) + ' · ' + ago(l.at) : '今天尚未記錄';
-    return `<button class="key${s ? ' waiting' : ''}" data-task="${esc(t.id)}" style="--c:${esc(t.color || COLORS[0])}"><b>${esc(t.name)}</b><span>${esc(line)}</span>${c ? `<em>今日 ${c} 次</em>` : ''}</button>`; }).join('');
+    return `<button class="key${s || rr ? ' waiting' : ''}" data-task="${esc(t.id)}" style="--c:${esc(t.color || COLORS[0])}"><b>${esc(t.name)}</b><span>${esc(line)}</span>${c ? `<em>今日 ${c} 次</em>` : ''}</button>`; }).join('');
   const admin = isAdmin();
   $('#keys').innerHTML = (tasks.length ? items : '<div class="empty">還沒有照護項目。' + (admin ? '<br><button class="seed" id="seed">建立預設項目</button>' : '請管理者先建立項目。') + '</div>')
     + (admin ? '<button class="key add" id="manage"><b>＋ 新增／管理項目</b></button>' : '');
@@ -576,7 +595,7 @@ function renderLog() {
 function renderAll() {
   renderWaitBars(); renderKeys(); renderFilters(); renderLog();
   if ($('#taskSheet').classList.contains('on')) renderTaskList();
-  if (cur && $('#logSheet').classList.contains('on')) { const t = tasks.find(x => x.id === cur.id); if (t) { cur = t; $('#lsOpt').hidden = !opts(cur).length; renderOpts(); } }
+  if (cur && $('#logSheet').classList.contains('on')) { const t = tasks.find(x => x.id === cur.id); if (t) { cur = t; $('#lsOpt').hidden = !opts(cur).length; renderOpts(); renderRest(); } }
 }
 
 /* ---------- 彈出視窗 ---------- */
@@ -595,7 +614,8 @@ function openLog(id) {
   const l = lastOf(cur.id);
   $('#lsLast').textContent = l ? '上次：' + dayLabel(l.at) + ' ' + hm(l.at) + '（' + ago(l.at) + '）' : '尚無紀錄';
   $('#lsAt').value = localInput(Date.now()); $('#lsNote').value = '';
-  sel = new Set(); $('#lsHint').textContent = ''; $('#lsPreName').value = ''; setConfirm(false);
+  sel = new Set(); $('#lsHint').textContent = ''; $('#lsRestHint').textContent = ''; $('#lsPreName').value = ''; setConfirm(false);
+  renderRest();
   $('#lsOpt').hidden = !opts(cur).length;
   $('#lsOptLab').textContent = /藥/.test(cur.name) ? '這次吃了哪些？（可複選）' : '這次的內容？（點選一項，必要時可複選）';
   renderOpts(); openSheet('logSheet');
@@ -610,6 +630,15 @@ function renderOpts() {
     return `<button class="opt" data-opt="${esc(o)}" aria-pressed="${sel.has(o)}"><b>${esc(o)}</b><small>${esc(when)}</small></button>`; }).join('');
   renderRule();
 }
+
+function renderRest() {
+  const box = $('#lsRest'), r = cur && isRestBlocked(cur) ? restAt(Date.now()) : null;
+  if (!r) { box.hidden = true; return; }
+  box.innerHTML = `<b>灌食後需休息 ${FEED_REST.minutes} 分鐘</b><div class="ln no"><i>!</i><span>${esc(hm(r.log.at))} ${esc(r.log.task)}，${esc(hm(r.end))} 前請勿${esc(cur.name)}或移動</span></div><div class="res no">還要等 ${r.left} 分鐘</div>`;
+  box.hidden = false;
+}
+const restWarnings = at => { const r = cur && isRestBlocked(cur) ? restAt(at) : null;
+  return r ? [`${hm(r.log.at)} 剛灌食，${hm(r.end)} 前不建議${cur.name}（還差 ${r.left} 分鐘）`] : []; };
 
 /* ---------- 用藥規則檢查 ---------- */
 const hasItem = (l, x) => Array.isArray(l.items) && l.items.includes(x);
@@ -830,8 +859,9 @@ async function save(at) {
   if (!isFinite(at)) { $('#lsAt').focus(); return; }
   const hasOpt = opts(cur).length;
   if (hasOpt && !sel.size) { $('#lsHint').textContent = '請先選擇內容' + (presets(cur).length ? '，或點常用組合' : ''); return; }
-  if (!confirmed) { const w = ruleWarnings(at);
-    if (w.length) { $('#lsHint').innerHTML = w.map(x => `<div>注意：${esc(x)}</div>`).join('') + '<div>確定已經用了，請再按一次記錄。</div>'; setConfirm(true); return; } }
+  if (!confirmed) { const w = ruleWarnings(at).concat(restWarnings(at));
+    if (w.length) { const html = w.map(x => `<div>注意：${esc(x)}</div>`).join('') + '<div>確定已經做了，請再按一次記錄。</div>';
+      $($('#lsOpt').hidden ? '#lsRestHint' : '#lsHint').innerHTML = html; setConfirm(true); return; } }
   const id = uid();
   const rec = { taskId: cur.id, task: cur.name, at, created: Date.now(), note: $('#lsNote').value.trim(), who: me.displayName || me.email, by: me.uid };
   if (hasOpt) rec.items = opts(cur).filter(o => sel.has(o));
