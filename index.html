@@ -351,14 +351,24 @@ const firebaseConfig = {
 
 /* ====== 2. 第一次使用時，按「建立預設項目」會寫入這些項目 ====== */
 const DEFAULT_TASKS = [
-  { id: "diaper", name: "換尿布", color: "#2f6fa8", order: 1 },
-  { id: "meal",   name: "吃飯",   color: "#e0603f", order: 2 },
-  { id: "water",  name: "喝水",   color: "#2a9d8f", order: 3 },
-  { id: "ensure", name: "管灌安素", color: "#3f8f4f", order: 3.5, options: ["60ml"] },
-  { id: "med",    name: "吃藥",   color: "#8a5cc2", order: 4, options: ["胃藥", "標靶", "降腦壓", "類固醇"] },
-  { id: "turn",   name: "翻身",   color: "#d4932a", order: 5 },
-  { id: "bp",     name: "量血壓", color: "#c2477a", order: 6 }
+  { id: "diaper", name: "換尿布",   color: "#2f6fa8", order: 10 },
+  { id: "water",  name: "喝水",     color: "#2a9d8f", order: 20 },
+  { id: "ensure", name: "管灌安素", color: "#3f8f4f", order: 30, options: ["60ml"] },
+  { id: "med",    name: "用藥",     color: "#8a5cc2", order: 40, options: ["胃藥", "標靶", "降腦壓", "類固醇", "軟便", "止瀉", "化痰"] },
+  { id: "poop",   name: "便便",     color: "#4b5d74", order: 50, options: ["軟便", "便秘", "腹瀉"] },
+  { id: "turn",   name: "翻身",     color: "#d4932a", order: 60 },
+  { id: "temp",   name: "量體溫",   color: "#e0603f", order: 70 },
+  { id: "bp",     name: "量血壓",   color: "#c2477a", order: 80 }
 ];
+// const DEFAULT_TASKS = [
+//   { id: "diaper", name: "換尿布", color: "#2f6fa8", order: 1 },
+//   { id: "meal",   name: "吃飯",   color: "#e0603f", order: 2 },
+//   { id: "water",  name: "喝水",   color: "#2a9d8f", order: 3 },
+//   { id: "ensure", name: "管灌安素", color: "#3f8f4f", order: 3.5, options: ["60ml"] },
+//   { id: "med",    name: "吃藥",   color: "#8a5cc2", order: 4, options: ["胃藥", "標靶", "降腦壓", "類固醇"] },
+//   { id: "turn",   name: "翻身",   color: "#d4932a", order: 5 },
+//   { id: "bp",     name: "量血壓", color: "#c2477a", order: 6 }
+// ];
 
 /* ====== 3. 用藥規則（依醫囑調整數字即可）====== */
 const MED_RULES = [
