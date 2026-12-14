@@ -426,6 +426,7 @@ const MED_RULES = [
    請在 Firebase 後台修改：Firestore → config → admin → emails（陣列，全部小寫，可填多個）
    只有名單內的人看得到「新增／管理項目」和「轉出 Excel」，Excel 也會寄到這些信箱；Firestore 規則的 isAdmin() 用同一份名單
    訪客名單：Firestore → config → guest → emails（格式相同）。訪客可以看和新增紀錄，只能刪除自己記的
+   刪除紀錄：管理者不限；家人和訪客只能刪「今天輸入」的（今天補登昨天的也算），隔天起就鎖住
    真正的限制由 Firestore 規則決定，網頁只負責隱藏不能用的按鈕 */
 
 /* ====== 5. 體溫判斷（參考值，可依醫囑調整）====== */
@@ -485,7 +486,9 @@ let asc = false, undoId = null, undoRestore = null, cfResolve = null, toastT = 0
 
 let adminEmails = []; /* 登入後才從 Firestore 讀取 */
 let family = false;   /* 只有家人讀得到 config/admin，讀不到就當作訪客 */
-const canDelete = l => family || (!!me && l.by === me.uid);
+/* 台灣時間今天 00:00，算法要和 Firestore 規則的 isToday() 一致 */
+const todayStart = () => { const n = Date.now(); return n - (n + 8 * 36e5) % 864e5; };
+const canDelete = l => isAdmin() || ((family || (!!me && l.by === me.uid)) && l.created >= todayStart());
 const isAdmin = () => !!(me && me.email && adminEmails.includes(me.email.toLowerCase()));
 const showRoleParts = () => { document.querySelectorAll('.savep').forEach(d => { d.hidden = !isAdmin(); }); $('#xlOpen').hidden = !isAdmin(); };
 const opts = t => Array.isArray(t && t.options) ? t.options : [];
@@ -987,7 +990,8 @@ const strip = o => { const { id, ...d } = o; return d; };
 
 $('#log').addEventListener('click', async e => {
   const b = e.target.closest('[data-del]');
-  if (b) { const l = logs.find(x => x.id === b.dataset.del); if (!l || !canDelete(l)) return;
+  if (b) { const l = logs.find(x => x.id === b.dataset.del); if (!l) return;
+    if (!canDelete(l)) { renderLog(); return; } /* 過了午夜，畫面上的 × 已經失效 */
     const items = Array.isArray(l.items) && l.items.length ? '：' + l.items.join('、') : (l.kind === 'check' ? '：暫停（反抽有殘留）' : '');
     const ok = await askConfirm('確定要刪除這筆紀錄嗎？',
       `<b>${esc(hm(l.at))}　${esc(l.task)}${esc(items)}</b><div class="sub">${esc(dayLabel(l.at))}・${esc(l.who || '家人')} 記錄</div>${l.note ? `<div class="sub">備註：${esc(l.note)}</div>` : ''}`,
@@ -995,7 +999,7 @@ $('#log').addEventListener('click', async e => {
     if (!ok) return;
     const data = strip(l), id = l.id;
     try { await deleteDoc(doc(fs, 'logs', id)); undoId = null; undoRestore = () => setDoc(doc(fs, 'logs', id), data); showToast('已刪除「' + l.task + '」' + hm(l.at) + ' 的紀錄'); }
-    catch (err) { failMsg('刪除', err); } return; }
+    catch (err) { denied(err) ? status('這筆紀錄不能刪除，需要的話請找管理者處理。', true) : failMsg('刪除', err); } return; }
   if (e.target.id === 'more') { limit += 200; renderLog(); }
 });
 $('#keys').addEventListener('click', async e => {
