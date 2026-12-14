@@ -87,10 +87,12 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 .row .n{font-size:15px;margin-top:2px;overflow-wrap:anywhere}
 .del{border:0;background:none;color:var(--mute);width:44px;height:44px;border-radius:10px;font-size:20px}
 .del:hover{background:var(--panel);color:var(--acc)}
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 10px}.lhead h2{margin:0}
+.lhead button{flex:none;height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:15px;font-weight:500}
 .more{display:block;margin:16px auto;height:44px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
 </style>
 <section aria-label="紀錄">
-  <h2>完整紀錄</h2>
+  <div class="lhead"><h2>完整紀錄</h2><button id="xlOpen">轉出 Excel</button></div>
   <div class="bar" id="filters"></div>
   <div id="log"></div>
 </section>
@@ -168,9 +170,8 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
     <div class="rule" id="lsRest" hidden></div>
     <div class="hint" id="lsRestHint"></div>
     <button class="big" id="lsNow">以現在時間送出</button>
-    <label class="fld">或指定時間<input type="datetime-local" id="lsAt"></label>
     <label class="fld">備註（可不填）<input id="lsNote" maxlength="120" placeholder="例如：吃了半碗粥、尿量多"></label>
-    <button class="alt" id="lsAtBtn">以指定時間送出</button>
+    <button class="alt" id="lsAtBtn" aria-haspopup="dialog">以指定時間送出</button>
     <button class="ghost" data-close>取消</button>
   </div>
 </div>
@@ -306,6 +307,28 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
   </div>
 </div>
 
+<style>
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rule .kv{display:flex;gap:10px;padding:2px 0}.rule .kv span:first-child{flex:none;color:var(--mute)}.rule .kv span:last-child{overflow-wrap:anywhere}
+.alt:disabled{color:var(--mute);border-color:var(--line)}
+</style>
+<div class="sheet" id="xlSheet" role="dialog" aria-modal="true" aria-labelledby="xlTitle">
+  <div class="card">
+    <h3 id="xlTitle">轉出 Excel</h3>
+    <div class="lab">期間</div>
+    <div class="qty" id="xlQuick"></div>
+    <div class="two">
+      <label class="fld">開始日期<input type="date" id="xlFrom"></label>
+      <label class="fld">結束日期<input type="date" id="xlTo"></label>
+    </div>
+    <div class="rule" id="xlInfo"></div>
+    <div class="hint" id="xlHint" role="status"></div>
+    <button class="big" id="xlMail">寄給管理者</button>
+    <button class="alt" id="xlDown">只下載 Excel</button>
+    <button class="ghost" data-close>關閉</button>
+  </div>
+</div>
+
 <div class="sheet" id="taskSheet" role="dialog" aria-modal="true" aria-labelledby="tsTitle">
   <div class="card">
     <h3 id="tsTitle">管理照護項目</h3>
@@ -337,12 +360,40 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
     <div class="cfb"><button class="alt" id="cfNo">取消</button><button class="big danger" id="cfOk">確定刪除</button></div>
   </div>
 </div>
+<style>
+.tbig input{position:relative;width:100%;height:64px;text-align:center;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;border:2px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);padding:0 6px}
+.tbig input:focus{border-color:var(--deep);outline:none}
+/* 整格都可以點開時間選擇器 */
+.tbig input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+.tbig input::-webkit-datetime-edit{text-align:center}
+.tbig .st{font-size:17px}
+#tmSheet .cfb{grid-template-columns:auto minmax(0,1fr)}#tmSheet .cfb .alt{padding:0 20px}#tmSheet .cfb .big{font-size:18px;padding:0 8px}
+#tmDays button,#tmAgo button{flex:1 1 0;padding:0 4px;white-space:nowrap}
+</style>
+<div class="sheet cf" id="tmSheet" role="dialog" aria-modal="true" aria-labelledby="tmTitle">
+  <div class="card">
+    <h3 id="tmTitle"><i></i><span></span></h3>
+    <div class="sub">選擇實際的日期和時間</div>
+    <div class="lab">日期</div>
+    <div class="qty" id="tmDays"></div>
+    <label class="fld">其他日期<input type="date" id="tmDate"></label>
+    <div class="lab">時間</div>
+    <div class="qty" id="tmAgo"></div>
+    <div class="tbig">
+      <button class="st" data-tm="-5" aria-label="早 5 分鐘">−5 分</button>
+      <input type="time" id="tmTime" aria-label="時間">
+      <button class="st" data-tm="5" aria-label="晚 5 分鐘">＋5 分</button>
+    </div>
+    <div class="hint" id="tmHint" role="status"></div>
+    <div class="cfb"><button class="alt" id="tmBack">返回</button><button class="big" id="tmOk"></button></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn">復原</button></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, limit as qLimit, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, reauthenticateWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, limit as qLimit, writeBatch, where, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 /* ====== 1. 貼上你自己的 Firebase 設定（專案設定 → 你的應用程式 → firebaseConfig）====== */
 const firebaseConfig = {
@@ -371,9 +422,9 @@ const MED_RULES = [
   { med: "止瀉", stoolTask: "大便|便便|排便", stoolItem: "腹瀉", minPerDay: 3, everyHours: 8, gapMinutes: 90 }
 ];
 
-/* ====== 4. 管理者：只有這些 Gmail 看得到「新增／管理項目」（全部小寫）======
-   真正的權限由 Firestore 規則的 isAdmin() 決定，兩邊名單要一致 */
-const ADMIN_EMAILS = ['yvonne09722@gmail.com'];
+/* ====== 4. 管理者名單不寫在網頁裡（網頁原始碼是公開的）======
+   請在 Firebase 後台修改：Firestore → config → admin → emails（陣列，全部小寫，可填多個）
+   名單內的人看得到「新增／管理項目」，「轉出 Excel」也會寄到這些信箱；Firestore 規則的 isAdmin() 用同一份名單 */
 
 /* ====== 5. 體溫判斷（參考值，可依醫囑調整）====== */
 const TEMP_LEVELS = [
@@ -426,9 +477,13 @@ showToday();
 
 /* ---------- 狀態 ---------- */
 let me = null, tasks = [], logs = [], filter = 'all', limit = 200, cur = null, pick = COLORS[0];
+const LOG_MAX = 2000;
+let logsAll = false; /* true = 資料庫所有紀錄都已載入 */
 let asc = false, undoId = null, undoRestore = null, cfResolve = null, toastT = 0, sel = new Set(), editing = null, unsubs = [];
 
-const isAdmin = () => !!(me && me.email && ADMIN_EMAILS.map(x => x.toLowerCase()).includes(me.email.toLowerCase()));
+let adminEmails = []; /* 登入後才從 Firestore 讀取 */
+const isAdmin = () => !!(me && me.email && adminEmails.includes(me.email.toLowerCase()));
+const showAdminParts = () => document.querySelectorAll('.savep').forEach(d => { d.hidden = !isAdmin(); });
 const opts = t => Array.isArray(t && t.options) ? t.options : [];
 const presets = t => Array.isArray(t && t.presets) ? t.presets : [];
 const lastOf = id => logs.find(l => l.taskId === id && l.kind !== 'check');
@@ -558,6 +613,8 @@ function renderFilters() {
   $('#filters').innerHTML = f.map(t => `<button class="chip" data-f="${esc(t.id)}" aria-pressed="${filter === t.id}">${esc(t.name)}</button>`).join('')
     + `<button class="chip" id="sortBtn" aria-pressed="false">${asc ? '依時間順序 ↓' : '最新在上 ↑'}</button>`;
 }
+const isFever = l => l.kind === 'temp' && isFinite(l.value) && l.value >= TEMP_LEVELS[2].below;
+const isBPAlert = l => l.kind === 'bp' && ((isFinite(l.sys) && bpLevel(l.sys, l.dia).alert) || (isFinite(l.spo2) && spo2Level(l.spo2).alert));
 function renderLog() {
   let list = logs.filter(l => filter === 'all' || l.taskId === filter).slice(0, limit);
   if (asc) list = list.slice().reverse();
@@ -585,8 +642,7 @@ function renderLog() {
       const w = waitedBefore(logs.indexOf(l));
       sub2 = `<span class="badge ok">反抽正常</span>${res ? res.slice(1) : '無殘留'}${w != null ? `・等待 ${w} 分後灌食` : ''}`;
     }
-    const fever = l.kind === 'temp' && isFinite(l.value) && l.value >= TEMP_LEVELS[2].below;
-    const bphi = l.kind === 'bp' && ((isFinite(l.sys) && bpLevel(l.sys, l.dia).alert) || (isFinite(l.spo2) && spo2Level(l.spo2).alert));
+    const fever = isFever(l), bphi = isBPAlert(l);
     out += `<div class="row${l.kind === 'check' ? ' wrow' : ''}${fever ? ' fever' : ''}${bphi ? ' bphi' : ''}"><time class="tnum">${esc(hm(l.at))}</time><i class="dot" style="--c:${esc((t && t.color) || '#888')}"></i><div><div class="t">${title}</div>${sub2 ? `<div class="sub2">${sub2}</div>` : ''}<div class="m">${esc(l.who || '家人')} 記錄${l.created && Math.abs(l.created - l.at) > 5 * 6e4 ? ' · 補登' : ''}</div>${l.note ? `<div class="n">${esc(l.note)}</div>` : ''}</div><button class="del" data-del="${esc(l.id)}" aria-label="刪除這筆紀錄">×</button></div>`;
   }
   if (logs.filter(l => filter === 'all' || l.taskId === filter).length > limit) out += '<button class="more" id="more">顯示更早的紀錄</button>';
@@ -595,6 +651,7 @@ function renderLog() {
 function renderAll() {
   renderWaitBars(); renderKeys(); renderFilters(); renderLog();
   if ($('#taskSheet').classList.contains('on')) renderTaskList();
+  if ($('#xlSheet').classList.contains('on')) renderExport();
   if (cur && $('#logSheet').classList.contains('on')) { const t = tasks.find(x => x.id === cur.id); if (t) { cur = t; $('#lsOpt').hidden = !opts(cur).length; renderOpts(); renderRest(); } }
 }
 
@@ -602,7 +659,7 @@ function renderAll() {
 const openSheet = id => $('#' + id).classList.add('on');
 const closeSheet = () => document.querySelectorAll('.sheet.on').forEach(s => s.classList.remove('on'));
 document.querySelectorAll('.sheet:not(.cf)').forEach(s => s.addEventListener('click', e => { if (e.target === s || e.target.hasAttribute('data-close')) closeSheet(); }));
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#cfSheet').classList.contains('on')) cfDone(false); else closeSheet(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#cfSheet').classList.contains('on')) cfDone(false); else if ($('#tmSheet').classList.contains('on')) closeTime(); else closeSheet(); } });
 
 function openLog(id) {
   cur = tasks.find(t => t.id === id); if (!cur) return;
@@ -613,7 +670,7 @@ function openLog(id) {
   $('#lsTitle span').textContent = cur.name;
   const l = lastOf(cur.id);
   $('#lsLast').textContent = l ? '上次：' + dayLabel(l.at) + ' ' + hm(l.at) + '（' + ago(l.at) + '）' : '尚無紀錄';
-  $('#lsAt').value = localInput(Date.now()); $('#lsNote').value = '';
+  $('#lsNote').value = '';
   sel = new Set(); $('#lsHint').textContent = ''; $('#lsRestHint').textContent = ''; $('#lsPreName').value = ''; setConfirm(false);
   renderRest();
   $('#lsOpt').hidden = !opts(cur).length;
@@ -691,7 +748,6 @@ let confirmed = false;
 function setConfirm(on) {
   confirmed = on;
   $('#lsNow').textContent = on ? '仍要以現在時間記錄' : '以現在時間送出';
-  $('#lsAtBtn').textContent = on ? '仍要以指定時間記錄' : '以指定時間送出';
 }
 $('#lsPre').addEventListener('click', e => { const b = e.target.closest('[data-pre]'); if (!b) return; const p = presets(cur)[+b.dataset.pre]; if (p) { sel = new Set(p.items.filter(x => opts(cur).includes(x))); $('#lsHint').textContent = ''; setConfirm(false); renderOpts(); } });
 $('#lsOpts').addEventListener('click', e => { const b = e.target.closest('[data-opt]'); if (!b) return; const o = b.dataset.opt; sel.has(o) ? sel.delete(o) : sel.add(o); $('#lsHint').textContent = ''; setConfirm(false); renderOpts(); });
@@ -854,14 +910,18 @@ $('#lsPreBtn').addEventListener('click', async () => {
   if (await saveTask(cur, { presets: ps })) { cur = Object.assign({}, cur, { presets: ps }); $('#lsPreName').value = ''; $('.savep').open = false; renderOpts(); }
 });
 
+function needPick() {
+  if (!opts(cur).length || sel.size) return false;
+  $('#lsHint').textContent = '請先選擇內容' + (presets(cur).length ? '，或點常用組合' : ''); $('#lsHint').scrollIntoView({ block: 'center' });
+  return true;
+}
 async function save(at) {
-  if (!me) return;
-  if (!isFinite(at)) { $('#lsAt').focus(); return; }
-  const hasOpt = opts(cur).length;
-  if (hasOpt && !sel.size) { $('#lsHint').textContent = '請先選擇內容' + (presets(cur).length ? '，或點常用組合' : ''); return; }
+  if (!me || needPick()) return;
+  const hasOpt = opts(cur).length, picking = $('#tmSheet').classList.contains('on');
   if (!confirmed) { const w = ruleWarnings(at).concat(restWarnings(at));
+    if (at > Date.now() + 6e4) w.unshift(`${shortWhen(at)} 還沒到，請確認日期和時間`);
     if (w.length) { const html = w.map(x => `<div>注意：${esc(x)}</div>`).join('') + '<div>確定已經做了，請再按一次記錄。</div>';
-      $($('#lsOpt').hidden ? '#lsRestHint' : '#lsHint').innerHTML = html; setConfirm(true); return; } }
+      $(picking ? '#tmHint' : $('#lsOpt').hidden ? '#lsRestHint' : '#lsHint').innerHTML = html; setConfirm(true); if (picking) renderTime(); return; } }
   const id = uid();
   const rec = { taskId: cur.id, task: cur.name, at, created: Date.now(), note: $('#lsNote').value.trim(), who: me.displayName || me.email, by: me.uid };
   if (hasOpt) rec.items = opts(cur).filter(o => sel.has(o));
@@ -870,7 +930,38 @@ async function save(at) {
   catch (e) { failMsg('送出', e); }
 }
 $('#lsNow').addEventListener('click', () => save(Date.now()));
-$('#lsAtBtn').addEventListener('click', () => { const v = $('#lsAt').value; save(v ? new Date(v).getTime() : NaN); });
+
+/* ---------- 指定日期時間 ---------- */
+let tmAt = 0;
+const TM_DAYS = ['今天', '昨天', '前天'], TM_AGO = [[10, '10 分前'], [30, '30 分前'], [60, '1 小時前'], [120, '2 小時前']];
+const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return dayKey(d); };
+function openTime() {
+  if (!cur || needPick()) return;
+  $('#tmSheet .card').style.setProperty('--c', cur.color || COLORS[0]);
+  $('#tmTitle span').textContent = cur.name + (sel.size ? '：' + opts(cur).filter(o => sel.has(o)).join('、') : '');
+  $('#lsHint').textContent = ''; $('#lsRestHint').textContent = '';
+  setTime(Date.now()); openSheet('tmSheet');
+}
+const closeTime = () => { $('#tmSheet').classList.remove('on'); setConfirm(false); };
+/* 改了時間，先前的提醒就要重新判斷 */
+function setTime(at) { if (isFinite(at)) tmAt = Math.floor(at / 6e4) * 6e4; $('#tmHint').textContent = ''; setConfirm(false); renderTime(); }
+function renderTime() {
+  const day = dayKey(tmAt), put = (id, v) => { if ($(id).value !== v) $(id).value = v; };
+  $('#tmDays').innerHTML = TM_DAYS.map((x, i) => `<button data-day="${i}" aria-pressed="${day === daysAgo(i)}">${x}</button>`).join('');
+  $('#tmAgo').innerHTML = TM_AGO.map(([m, x]) => `<button data-ago="${m}">${x}</button>`).join('');
+  put('#tmDate', day); put('#tmTime', hm(tmAt));
+  $('#tmOk').textContent = (confirmed ? '仍要記錄 ' : '送出 ') + (day === daysAgo(0) ? '今天 ' : '') + shortWhen(tmAt);
+}
+const joinTime = (day, time) => new Date(day + 'T' + time).getTime();
+$('#lsAtBtn').addEventListener('click', openTime);
+$('#tmSheet').addEventListener('click', e => {
+  if (e.target.id === 'tmSheet' || e.target.id === 'tmBack') return closeTime();
+  if (e.target.id === 'tmOk') return save(tmAt);
+  const d = e.target.closest('[data-day]'); if (d) return setTime(joinTime(daysAgo(+d.dataset.day), hm(tmAt)));
+  const a = e.target.closest('[data-ago]'); if (a) return setTime(Date.now() - a.dataset.ago * 6e4);
+  const s = e.target.closest('[data-tm]'); if (s) return setTime(tmAt + s.dataset.tm * 6e4);
+});
+['tmDate', 'tmTime'].forEach(id => $('#' + id).addEventListener('change', () => setTime(joinTime($('#tmDate').value, $('#tmTime').value))));
 
 function showToast(m) { $('#toastMsg').textContent = m; $('#toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').classList.remove('on'); undoId = null; undoRestore = null; }, 8000); }
 $('#toastBtn').addEventListener('click', async () => {
@@ -959,6 +1050,199 @@ $('#tAdd').addEventListener('click', async () => {
   catch (err) { failMsg('新增', err); }
 });
 
+/* ---------- 轉出 Excel 並寄給管理者 ----------
+   用登入者自己的 Gmail 寄出，需先在 Google Cloud 的同一個專案啟用 Gmail API。
+   只要求「寄信」權限（gmail.send），不能讀取信件；授權只留在記憶體，關閉網頁就消失 */
+const EXCEL_LIB = { src: 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js', integrity: 'sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz' };
+const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const XL_RANGES = [['today', '今天', 1], ['week', '近 7 天', 7], ['month', '近 30 天', 30], ['all', '全部', 0]];
+let mailAuth = null, xlBusy = false, xlQuick = 'week', excelLib = null;
+
+const xlMsg = (m, ok) => { const h = $('#xlHint'); h.textContent = m; h.style.color = ok ? 'var(--deep)' : 'var(--acc)';
+  if (m && !xlBusy && !$('#xlSheet').classList.contains('on')) status(m, !ok); };
+const userMsg = m => Object.assign(new Error(m), { shown: true });
+
+function setRange(id) {
+  const r = XL_RANGES.find(x => x[0] === id), d = new Date(); if (!r) return;
+  xlQuick = id;
+  $('#xlTo').value = r[2] ? dayKey(d) : '';
+  d.setDate(d.getDate() - (r[2] - 1));
+  $('#xlFrom').value = r[2] ? dayKey(d) : '';
+}
+/* 起訖時間（含結束日整天）；沒填代表不限 */
+function xlRange() {
+  const f = $('#xlFrom').value, t = $('#xlTo').value;
+  const from = f ? new Date(f + 'T00:00').getTime() : 0, to = t ? new Date(t + 'T23:59:59.999').getTime() : Number.MAX_SAFE_INTEGER;
+  return { from, to, ok: from <= to };
+}
+const loadedRange = r => logs.filter(l => l.at >= r.from && l.at <= r.to);
+const rangeLoaded = r => logsAll || (logs.length > 0 && r.from > logs[logs.length - 1].at);
+
+function renderExport() {
+  $('#xlQuick').innerHTML = XL_RANGES.map(([id, name]) => `<button data-xr="${id}" aria-pressed="${id === xlQuick}">${name}</button>`).join('');
+  const r = xlRange(), n = r.ok ? loadedRange(r).length : 0, part = r.ok && !rangeLoaded(r);
+  $('#xlInfo').innerHTML = `<b>${!r.ok ? '結束日期不能早於開始日期' : part ? '共 ' + n + ' 筆以上（更早的紀錄會一併轉出）' : n ? '共 ' + n + ' 筆紀錄' : '這段期間沒有紀錄'}</b>`
+    + `<div class="kv"><span>寄件者</span><span>${esc(me ? me.email : '')}</span></div>`
+    + `<div class="kv"><span>收件者</span><span>${adminEmails.length ? esc(adminEmails.join('、')) : '讀不到管理者信箱，請管理者檢查 Firestore 的 config/admin'}</span></div>`;
+  const none = xlBusy || !r.ok || (!n && !part);
+  $('#xlMail').disabled = none || !adminEmails.length; $('#xlDown').disabled = none;
+}
+
+function loadExcel() {
+  return excelLib || (excelLib = new Promise((ok, no) => {
+    const s = Object.assign(document.createElement('script'), { src: EXCEL_LIB.src, integrity: EXCEL_LIB.integrity, crossOrigin: 'anonymous' });
+    s.onload = () => ok(window.ExcelJS);
+    s.onerror = () => { excelLib = null; s.remove(); no(userMsg('Excel 元件載入失敗，請檢查網路後再試。')); };
+    document.head.append(s);
+  }));
+}
+
+async function exportLogs() {
+  const r = xlRange();
+  let list = loadedRange(r);
+  if (!rangeLoaded(r)) {
+    const s = await getDocs(query(collection(fs, 'logs'), where('at', '>=', r.from), where('at', '<=', r.to), orderBy('at', 'desc')));
+    list = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(l => isFinite(l.at));
+  }
+  if (!list.length) throw userMsg('這段期間沒有紀錄。');
+  return list.sort((a, b) => a.at - b.at);
+}
+
+function logContent(l) {
+  if (l.kind === 'check' && l.check === 'wait') return `暫停（反抽有殘留，等 ${l.waitMin || 30} 分，${hm(l.at + (l.waitMin || 30) * 6e4)} 再確認）`;
+  const extra = l.kind === 'temp' ? l.site : l.kind === 'bp' ? (isFinite(l.sys) ? l.arm : '') : l.check === 'ok' ? '反抽正常' : '';
+  const main = Array.isArray(l.items) ? l.items.join('、') : '';
+  return main && extra ? `${main}（${extra}）` : main || extra || '';
+}
+function logLevel(l) {
+  if (l.kind === 'temp' && isFinite(l.value)) return tempLevel(l.value).label;
+  if (l.kind !== 'bp') return '';
+  return [isFinite(l.sys) ? bpLevel(l.sys, l.dia).label : '', l.pulse && pulseLabel(l.pulse) !== '正常' ? '脈搏' + pulseLabel(l.pulse) : '', isFinite(l.spo2) ? spo2Level(l.spo2).label : ''].filter(Boolean).join('、');
+}
+const num = v => v != null && isFinite(v) ? +v : null;
+
+async function buildExcel(list) {
+  const ExcelJS = await loadExcel();
+  const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('照護紀錄', { views: [{ state: 'frozen', ySplit: 1 }] });
+  ws.columns = [
+    { header: '日期', key: 'day', width: 12, style: { numFmt: 'yyyy/mm/dd' } },
+    { header: '時間', key: 'time', width: 8, style: { numFmt: 'hh:mm' } },
+    { header: '項目', key: 'task', width: 12 },
+    { header: '內容', key: 'content', width: 34 },
+    { header: '判讀', key: 'level', width: 20 },
+    { header: '體溫 °C', key: 'temp', width: 9, style: { numFmt: '0.0' } },
+    { header: '收縮壓', key: 'sys', width: 8 },
+    { header: '舒張壓', key: 'dia', width: 8 },
+    { header: '脈搏', key: 'pulse', width: 7 },
+    { header: '血氧 %', key: 'spo2', width: 8 },
+    { header: '反抽量 ml', key: 'residual', width: 11 },
+    { header: '備註', key: 'note', width: 32 },
+    { header: '記錄者', key: 'who', width: 14 },
+    { header: '補登', key: 'late', width: 7 }
+  ];
+  for (const l of list) {
+    const d = new Date(l.at), bp = l.kind === 'bp';
+    const row = ws.addRow({
+      /* Excel 沒有時區，用 UTC 存當地日期，時間存成一天的比例 */
+      day: new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), time: (d.getHours() * 60 + d.getMinutes()) / 1440,
+      task: l.task || '', content: logContent(l), level: logLevel(l),
+      temp: l.kind === 'temp' ? num(l.value) : null, sys: bp ? num(l.sys) : null, dia: bp ? num(l.dia) : null, pulse: bp ? num(l.pulse) : null, spo2: bp ? num(l.spo2) : null,
+      residual: num(l.residual), note: l.note || '', who: l.who || '家人', late: l.created && Math.abs(l.created - l.at) > 5 * 6e4 ? '補登' : ''
+    });
+    row.alignment = { vertical: 'top', wrapText: true };
+    if (isFever(l) || isBPAlert(l)) row.getCell('level').font = { bold: true, color: { argb: 'FFC62828' } };
+  }
+  const head = ws.getRow(1);
+  head.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  head.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F4E79' } };
+  ws.autoFilter = { from: 'A1', to: { row: 1, column: ws.columnCount } };
+  Object.assign(ws.pageSetup, { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '1:1' });
+  const span = [$('#xlFrom').value || dayKey(list[0].at), $('#xlTo').value || dayKey(list[list.length - 1].at)];
+  return { bytes: new Uint8Array(await wb.xlsx.writeBuffer()), count: list.length, span, name: `照護紀錄_${span.join('_')}.xlsx` };
+}
+
+/* 必須直接在按鈕點擊時呼叫，否則瀏覽器會擋授權視窗 */
+async function authorizeMail() {
+  if (mailAuth && mailAuth.until > Date.now()) return mailAuth.token;
+  const p = new GoogleAuthProvider();
+  p.addScope('https://www.googleapis.com/auth/gmail.send');
+  p.setCustomParameters({ login_hint: me.email });
+  const c = GoogleAuthProvider.credentialFromResult(await reauthenticateWithPopup(me, p));
+  if (!c || !c.accessToken) throw userMsg('沒有取得寄信授權，請再試一次。');
+  mailAuth = { token: c.accessToken, until: Date.now() + 50 * 6e4 };
+  return mailAuth.token;
+}
+
+const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
+const b64Text = s => b64(new TextEncoder().encode(s));
+const mimeWord = s => s.match(/.{1,14}/gu).map(x => '=?UTF-8?B?' + b64Text(x) + '?=').join('\r\n ');
+const lines76 = s => s.replace(/.{76}/g, '$&\r\n');
+function buildMail(x) {
+  const cut = 'care_' + uid(), span = x.span[0] === x.span[1] ? x.span[0] : x.span.join(' ～ ');
+  const text = `您好，\r\n\r\n附件是家人照護紀錄（${span}），共 ${x.count} 筆。\r\n\r\n由 ${me.displayName || me.email} 從「家人照護紀錄」轉出。\r\n`;
+  return [
+    'To: ' + adminEmails.join(', '),
+    'Subject: ' + mimeWord(`家人照護紀錄 ${span}（${x.count} 筆）`),
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/mixed; boundary="${cut}"`, '',
+    '--' + cut, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', lines76(b64Text(text)),
+    '--' + cut, `Content-Type: ${XLSX_TYPE}`, 'Content-Transfer-Encoding: base64',
+    `Content-Disposition: attachment;\r\n filename*=UTF-8''${encodeURIComponent(x.name)}`, '', lines76(b64(x.bytes)),
+    '--' + cut + '--', ''
+  ].join('\r\n');
+}
+async function sendMail(token, x) {
+  const raw = b64Text(buildMail(x)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw })
+  });
+  if (res.ok) return;
+  const body = await res.text(); console.error('Gmail', res.status, body);
+  if (res.status === 401 || /insufficient/i.test(body)) mailAuth = null;
+  throw userMsg(/SERVICE_DISABLED|accessNotConfigured/.test(body) ? '還沒有啟用 Gmail API，請管理者到 Google Cloud 啟用後再試。'
+    : /insufficient/i.test(body) ? '沒有取得寄信權限。請再按一次，並在 Google 授權畫面允許傳送電子郵件。'
+    : res.status === 401 ? '寄信授權已過期，請再按一次。'
+    : /failedPrecondition|FAILED_PRECONDITION/.test(body) ? '這個 Google 帳號沒有 Gmail 信箱，請改用「只下載 Excel」。'
+    : res.status === 429 ? '寄信次數太多，請稍後再試。'
+    : `寄送失敗（${res.status}），請稍後再試，或改用「只下載 Excel」。`);
+}
+function exportError(e) {
+  if (e && e.shown) return e.message;
+  console.error(e);
+  const c = (e && e.code) || '';
+  return /popup-closed|cancelled-popup|user-cancelled/.test(c) ? '已取消授權，信件沒有寄出。'
+    : c === 'auth/popup-blocked' ? '授權視窗被瀏覽器擋住了，請允許彈出視窗後再試。'
+    : c === 'auth/user-mismatch' ? '請選擇目前登入的帳號（' + me.email + '）來授權。'
+    : denied(e) ? '沒有權限讀取紀錄，這個 Google 帳號不在家人名單內。'
+    : '轉出失敗，請檢查網路後再試' + (c ? '（' + c + '）' : '') + '。';
+}
+async function runExport(mail) {
+  if (!me || xlBusy) return;
+  xlBusy = true; renderExport();
+  let msg, ok = false;
+  try {
+    let token; if (mail) { xlMsg('請在 Google 視窗允許寄信…', true); token = await authorizeMail(); }
+    xlMsg('正在製作 Excel…', true);
+    const x = await buildExcel(await exportLogs());
+    if (mail) { xlMsg('正在寄送…', true); await sendMail(token, x); msg = `已寄出 ${x.count} 筆紀錄給 ${adminEmails.join('、')}`; }
+    else {
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([x.bytes], { type: XLSX_TYPE })), download: x.name });
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+      msg = `已下載 ${x.count} 筆紀錄`;
+    }
+    ok = true;
+  } catch (e) { msg = exportError(e); }
+  xlBusy = false; xlMsg(msg, ok); renderExport();
+}
+$('#xlOpen').addEventListener('click', () => {
+  if (!xlBusy) { setRange('week'); xlMsg(''); }
+  renderExport(); openSheet('xlSheet'); loadExcel().catch(() => {});
+});
+$('#xlQuick').addEventListener('click', e => { const b = e.target.closest('[data-xr]'); if (b) { setRange(b.dataset.xr); xlMsg(''); renderExport(); } });
+['xlFrom', 'xlTo'].forEach(id => $('#' + id).addEventListener('change', () => { xlQuick = ''; xlMsg(''); renderExport(); }));
+$('#xlMail').addEventListener('click', () => runExport(true));
+$('#xlDown').addEventListener('click', () => runExport(false));
+
 /* ---------- 登入與即時同步 ---------- */
 $('#login').addEventListener('click', async () => {
   const p = new GoogleAuthProvider();
@@ -968,18 +1252,25 @@ $('#login').addEventListener('click', async () => {
 $('#me').addEventListener('click', e => { if (e.target.id === 'logout') signOut(auth); });
 
 onAuthStateChanged(auth, u => {
-  unsubs.forEach(f => f()); unsubs = []; tasks = []; logs = [];
+  unsubs.forEach(f => f()); unsubs = []; tasks = []; logs = []; logsAll = false; mailAuth = null; adminEmails = [];
   me = u;
-  document.querySelectorAll('.savep').forEach(d => { d.hidden = !isAdmin(); });
+  showAdminParts();
   $('#gate').hidden = !!u; $('#main').hidden = !u;
   $('#me').innerHTML = u ? `<b>${esc(u.displayName || u.email)}</b><button id="logout">登出</button>` : '';
   if (!u) { status(''); return; }
   status('連線中…');
   let got = 0; const ready = () => { if (++got === 2) status('已同步 · 全家看到的是同一份紀錄'); };
+  /* 讀不到名單時當作一般家人，其他功能照常使用 */
+  unsubs.push(onSnapshot(doc(fs, 'config', 'admin'), s => {
+    const list = s.exists() ? s.data().emails : null;
+    adminEmails = (Array.isArray(list) ? list : []).map(x => String(x).trim().toLowerCase()).filter(x => /^[^\s@,]+@[^\s@,]+$/.test(x));
+    showAdminParts(); if (got >= 2) renderAll();
+  }, e => console.error('config/admin', e)));
   unsubs.push(onSnapshot(collection(fs, 'tasks'), s => {
     tasks = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0)); ready(); renderAll();
   }, e => failMsg('讀取項目', e)));
-  unsubs.push(onSnapshot(query(collection(fs, 'logs'), orderBy('at', 'desc'), qLimit(2000)), s => {
+  unsubs.push(onSnapshot(query(collection(fs, 'logs'), orderBy('at', 'desc'), qLimit(LOG_MAX)), s => {
+    logsAll = s.size < LOG_MAX;
     logs = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(l => isFinite(l.at)).sort((a, b) => b.at - a.at); ready(); renderAll();
   }, e => failMsg('讀取紀錄', e)));
 });
