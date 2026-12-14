@@ -424,7 +424,9 @@ const MED_RULES = [
 
 /* ====== 4. 管理者名單不寫在網頁裡（網頁原始碼是公開的）======
    請在 Firebase 後台修改：Firestore → config → admin → emails（陣列，全部小寫，可填多個）
-   名單內的人看得到「新增／管理項目」，「轉出 Excel」也會寄到這些信箱；Firestore 規則的 isAdmin() 用同一份名單 */
+   只有名單內的人看得到「新增／管理項目」和「轉出 Excel」，Excel 也會寄到這些信箱；Firestore 規則的 isAdmin() 用同一份名單
+   訪客名單：Firestore → config → guest → emails（格式相同）。訪客可以看和新增紀錄，只能刪除自己記的
+   真正的限制由 Firestore 規則決定，網頁只負責隱藏不能用的按鈕 */
 
 /* ====== 5. 體溫判斷（參考值，可依醫囑調整）====== */
 const TEMP_LEVELS = [
@@ -482,8 +484,10 @@ let logsAll = false; /* true = 資料庫所有紀錄都已載入 */
 let asc = false, undoId = null, undoRestore = null, cfResolve = null, toastT = 0, sel = new Set(), editing = null, unsubs = [];
 
 let adminEmails = []; /* 登入後才從 Firestore 讀取 */
+let family = false;   /* 只有家人讀得到 config/admin，讀不到就當作訪客 */
+const canDelete = l => family || (!!me && l.by === me.uid);
 const isAdmin = () => !!(me && me.email && adminEmails.includes(me.email.toLowerCase()));
-const showAdminParts = () => document.querySelectorAll('.savep').forEach(d => { d.hidden = !isAdmin(); });
+const showRoleParts = () => { document.querySelectorAll('.savep').forEach(d => { d.hidden = !isAdmin(); }); $('#xlOpen').hidden = !isAdmin(); };
 const opts = t => Array.isArray(t && t.options) ? t.options : [];
 const presets = t => Array.isArray(t && t.presets) ? t.presets : [];
 const lastOf = id => logs.find(l => l.taskId === id && l.kind !== 'check');
@@ -643,7 +647,7 @@ function renderLog() {
       sub2 = `<span class="badge ok">反抽正常</span>${res ? res.slice(1) : '無殘留'}${w != null ? `・等待 ${w} 分後灌食` : ''}`;
     }
     const fever = isFever(l), bphi = isBPAlert(l);
-    out += `<div class="row${l.kind === 'check' ? ' wrow' : ''}${fever ? ' fever' : ''}${bphi ? ' bphi' : ''}"><time class="tnum">${esc(hm(l.at))}</time><i class="dot" style="--c:${esc((t && t.color) || '#888')}"></i><div><div class="t">${title}</div>${sub2 ? `<div class="sub2">${sub2}</div>` : ''}<div class="m">${esc(l.who || '家人')} 記錄${l.created && Math.abs(l.created - l.at) > 5 * 6e4 ? ' · 補登' : ''}</div>${l.note ? `<div class="n">${esc(l.note)}</div>` : ''}</div><button class="del" data-del="${esc(l.id)}" aria-label="刪除這筆紀錄">×</button></div>`;
+    out += `<div class="row${l.kind === 'check' ? ' wrow' : ''}${fever ? ' fever' : ''}${bphi ? ' bphi' : ''}"><time class="tnum">${esc(hm(l.at))}</time><i class="dot" style="--c:${esc((t && t.color) || '#888')}"></i><div><div class="t">${title}</div>${sub2 ? `<div class="sub2">${sub2}</div>` : ''}<div class="m">${esc(l.who || '家人')} 記錄${l.created && Math.abs(l.created - l.at) > 5 * 6e4 ? ' · 補登' : ''}</div>${l.note ? `<div class="n">${esc(l.note)}</div>` : ''}</div>${canDelete(l) ? `<button class="del" data-del="${esc(l.id)}" aria-label="刪除這筆紀錄">×</button>` : ''}</div>`;
   }
   if (logs.filter(l => filter === 'all' || l.taskId === filter).length > limit) out += '<button class="more" id="more">顯示更早的紀錄</button>';
   $('#log').innerHTML = out;
@@ -983,7 +987,7 @@ const strip = o => { const { id, ...d } = o; return d; };
 
 $('#log').addEventListener('click', async e => {
   const b = e.target.closest('[data-del]');
-  if (b) { const l = logs.find(x => x.id === b.dataset.del); if (!l) return;
+  if (b) { const l = logs.find(x => x.id === b.dataset.del); if (!l || !canDelete(l)) return;
     const items = Array.isArray(l.items) && l.items.length ? '：' + l.items.join('、') : (l.kind === 'check' ? '：暫停（反抽有殘留）' : '');
     const ok = await askConfirm('確定要刪除這筆紀錄嗎？',
       `<b>${esc(hm(l.at))}　${esc(l.task)}${esc(items)}</b><div class="sub">${esc(dayLabel(l.at))}・${esc(l.who || '家人')} 記錄</div>${l.note ? `<div class="sub">備註：${esc(l.note)}</div>` : ''}`,
@@ -1217,7 +1221,7 @@ function exportError(e) {
     : '轉出失敗，請檢查網路後再試' + (c ? '（' + c + '）' : '') + '。';
 }
 async function runExport(mail) {
-  if (!me || xlBusy) return;
+  if (!isAdmin() || xlBusy) return;
   xlBusy = true; renderExport();
   let msg, ok = false;
   try {
@@ -1252,20 +1256,20 @@ $('#login').addEventListener('click', async () => {
 $('#me').addEventListener('click', e => { if (e.target.id === 'logout') signOut(auth); });
 
 onAuthStateChanged(auth, u => {
-  unsubs.forEach(f => f()); unsubs = []; tasks = []; logs = []; logsAll = false; mailAuth = null; adminEmails = [];
+  unsubs.forEach(f => f()); unsubs = []; tasks = []; logs = []; logsAll = false; mailAuth = null; adminEmails = []; family = false;
   me = u;
-  showAdminParts();
+  showRoleParts();
   $('#gate').hidden = !!u; $('#main').hidden = !u;
   $('#me').innerHTML = u ? `<b>${esc(u.displayName || u.email)}</b><button id="logout">登出</button>` : '';
   if (!u) { status(''); return; }
   status('連線中…');
   let got = 0; const ready = () => { if (++got === 2) status('已同步 · 全家看到的是同一份紀錄'); };
-  /* 讀不到名單時當作一般家人，其他功能照常使用 */
+  const roleReady = () => { showRoleParts(); if (got >= 2) renderAll(); };
   unsubs.push(onSnapshot(doc(fs, 'config', 'admin'), s => {
     const list = s.exists() ? s.data().emails : null;
     adminEmails = (Array.isArray(list) ? list : []).map(x => String(x).trim().toLowerCase()).filter(x => /^[^\s@,]+@[^\s@,]+$/.test(x));
-    showAdminParts(); if (got >= 2) renderAll();
-  }, e => console.error('config/admin', e)));
+    family = true; roleReady();
+  }, e => { adminEmails = []; family = false; if (!denied(e)) console.error('config/admin', e); roleReady(); }));
   unsubs.push(onSnapshot(collection(fs, 'tasks'), s => {
     tasks = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0)); ready(); renderAll();
   }, e => failMsg('讀取項目', e)));
