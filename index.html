@@ -96,6 +96,30 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 .lhead button{flex:none;height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:15px;font-weight:500}
 .more{display:block;margin:16px auto;height:44px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
 </style>
+<style>
+.symrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.symbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:72px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel);text-align:left}
+.symbtn b{font-size:17px}.symbtn span{font-size:13px;color:var(--mute)}
+.visday{border-bottom:1px solid var(--line);padding:10px 0}
+.visd{font-weight:700;font-size:16px}
+.visday ul{margin:4px 0;padding-left:18px;font-size:15px}
+.visv{font-size:14px;color:var(--deep);font-weight:500}
+.visum{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.optx{margin-left:8px;padding:2px 8px;border-radius:99px;background:var(--panel);color:var(--acc);font-size:13px;font-weight:500;display:inline-block}
+@media print{
+  body *{visibility:hidden}
+  #visitSheet,#visitSheet *{visibility:visible}
+  #visitSheet{position:absolute!important;left:0;top:0;right:0;background:#fff!important;display:flex!important;align-items:flex-start}
+  #visitSheet .card{max-height:none;overflow:visible;background:#fff;color:#000;box-shadow:none;width:100%}
+  .noprint,.xrow{display:none!important}
+}
+</style>
+<section aria-label="今日狀況與回診">
+  <div class="symrow">
+    <button class="symbtn" id="symOpen"><b>🩺 今日狀況</b><span id="symToday">今天尚未記錄</span></button>
+    <button class="symbtn" id="visitOpen"><b>📋 回診摘要</b><span>查看、列印或存成 PDF</span></button>
+  </div>
+</section>
 <section aria-label="紀錄">
   <div class="lhead"><h2>完整紀錄</h2><button id="xlOpen">轉出 Excel</button></div>
   <div class="bar" id="filters"></div>
@@ -317,7 +341,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
     <div class="bpr"><label for="bpDia">舒張壓<small>下面的數字</small></label><button data-b="dia" data-s="-1" aria-label="舒張壓減 1">−</button><input id="bpDia" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"><button data-b="dia" data-s="1" aria-label="舒張壓加 1">＋</button></div>
     <div class="bpr"><label for="bpSpo">血氧<small>SpO₂ %，可不填</small></label><button data-b="spo" data-s="-1" aria-label="血氧減 1">−</button><input id="bpSpo" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"><button data-b="spo" data-s="1" aria-label="血氧加 1">＋</button></div>
     <div class="bpr"><label for="bpPul">脈搏<small>心跳，可不填</small></label><button data-b="pul" data-s="-1" aria-label="脈搏減 1">−</button><input id="bpPul" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"><button data-b="pul" data-s="1" aria-label="脈搏加 1">＋</button></div>
-     <div class="bpsum" id="bpSum"></div>
+    <div class="bpsum" id="bpSum"></div>
     <div class="lab">量測位置</div>
     <div class="qty" id="bpArm"></div>
     <div class="lab" id="bpRecLab">最近紀錄</div>
@@ -336,6 +360,31 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 .rule .kv{display:flex;gap:10px;padding:2px 0}.rule .kv span:first-child{flex:none;color:var(--mute)}.rule .kv span:last-child{overflow-wrap:anywhere}
 .alt:disabled{color:var(--mute);border-color:var(--line)}
 </style>
+<div class="sheet" id="symSheet" role="dialog" aria-modal="true" aria-labelledby="symTitle">
+  <div class="card">
+    <h3 id="symTitle">今日狀況</h3>
+    <div class="sub" id="symSub"></div>
+    <div class="lab">點選症狀（可複選，家人都可以新增）</div>
+    <div class="opts" id="symOpts"></div>
+    <div class="inl" style="margin-top:10px"><input id="symNew" maxlength="12" placeholder="新增症狀，例如：流眼淚"><button id="symAdd">新增</button></div>
+    <label class="fld">備註（可不填）<input id="symNote" maxlength="120" placeholder="例如：下午比較嚴重、吃藥後好一點"></label>
+    <div class="hint" id="symHint"></div>
+    <button class="big" id="symSave" disabled>儲存</button>
+    <div class="lab">今天已記錄</div>
+    <div class="trec" id="symRecent"></div>
+    <button class="ghost" data-close>取消</button>
+  </div>
+</div>
+<div class="sheet" id="visitSheet" role="dialog" aria-modal="true" aria-labelledby="visTitle">
+  <div class="card">
+    <h3 id="visTitle">回診摘要</h3>
+    <div class="sub" id="visSub"></div>
+    <div class="qty noprint" id="visRange"></div>
+    <div id="visBody"></div>
+    <button class="alt noprint" id="visPrint">列印 / 存成 PDF</button>
+    <button class="ghost noprint" data-close>關閉</button>
+  </div>
+</div>
 <div class="sheet" id="xlSheet" role="dialog" aria-modal="true" aria-labelledby="xlTitle">
   <div class="card">
     <h3 id="xlTitle">轉出 Excel</h3>
@@ -417,7 +466,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, reauthenticateWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, limit as qLimit, writeBatch, where, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, limit as qLimit, writeBatch, where, getDocs, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 /* ====== 1. 貼上你自己的 Firebase 設定（專案設定 → 你的應用程式 → firebaseConfig）====== */
 const firebaseConfig = {
@@ -1218,8 +1267,8 @@ async function buildExcel(list) {
     { header: '體溫 °C', key: 'temp', width: 9, style: { numFmt: '0.0' } },
     { header: '收縮壓', key: 'sys', width: 8 },
     { header: '舒張壓', key: 'dia', width: 8 },
-    { header: '血氧 %', key: 'spo2', width: 8 },
     { header: '脈搏', key: 'pulse', width: 7 },
+    { header: '血氧 %', key: 'spo2', width: 8 },
     { header: '反抽量 ml', key: 'residual', width: 11 },
     { header: '備註', key: 'note', width: 32 },
     { header: '記錄者', key: 'who', width: 14 },
@@ -1336,8 +1385,108 @@ $('#login').addEventListener('click', async () => {
 });
 $('#me').addEventListener('click', e => { if (e.target.id === 'logout') signOut(auth); });
 
+/* ---------- 今日狀況（症狀）與回診摘要 ----------
+   每天一份文件 symptoms/{yyyy-mm-dd}，entries 陣列記錄每次；自訂症狀存在 config/symptoms */
+const SYM_DEFAULT = ['咳嗽', '流鼻水', '黃鼻涕', '喉嚨痛', '發燒', '拉肚子', '嘔吐', '食慾不好', '精神不好', '睡不好', '呼吸喘', '紅疹'];
+let symDays = [], symCustom = [], symPick = new Set(), visRange = 30;
+const symList = () => [...new Set([...SYM_DEFAULT, ...symCustom])];
+const symToday = () => symDays.find(d => d.day === dayKey(Date.now()));
+const todayLabel = () => { const d = new Date(); return (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + WK[d.getDay()]; };
+
+function renderSymToday() {
+  const d = symToday(), n = d ? d.entries.length : 0;
+  $('#symToday').textContent = n ? '今天已記錄 ' + n + ' 次' : '今天尚未記錄';
+}
+function renderSymOpts() {
+  $('#symOpts').innerHTML = symList().map(s => `<button class="opt" type="button" data-sym="${esc(s)}" aria-pressed="${symPick.has(s)}"><b>${esc(s)}</b>${symCustom.includes(s) ? `<span class="optx" data-del="${esc(s)}" role="button" aria-label="刪除自訂症狀 ${esc(s)}">刪除</span>` : ''}</button>`).join('');
+  $('#symSave').disabled = !symPick.size;
+}
+function renderSymRecent() {
+  const d = symToday(), es = d ? [...d.entries].sort((a, b) => b.at - a.at) : [];
+  $('#symRecent').innerHTML = es.length ? es.map(e => `<div class="row"><time>${hm(e.at)}</time><span></span><div><div class="t">${esc(e.items.join('、'))}</div>${e.note ? `<div class="n">${esc(e.note)}</div>` : ''}<div class="m">${esc(e.who || '')}</div></div><span></span></div>`).join('') : '<div class="sub">今天還沒有記錄</div>';
+}
+function openSym() {
+  symPick = new Set(); $('#symNote').value = ''; $('#symNew').value = ''; $('#symHint').textContent = '';
+  $('#symSub').textContent = todayLabel() + ' · 點選後按儲存';
+  renderSymOpts(); renderSymRecent(); openSheet('symSheet');
+}
+$('#symOpen').addEventListener('click', openSym);
+$('#symOpts').addEventListener('click', async e => {
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    e.stopPropagation();
+    const s = del.dataset.del;
+    if (!await askConfirm('刪除自訂症狀？', `<p>「${esc(s)}」會從全家的清單移除。</p><p>已經記錄過的紀錄不會被刪除。</p>`, '')) return;
+    try {
+      await setDoc(doc(fs, 'config', 'symptoms'), { items: arrayRemove(s) }, { merge: true });
+      symCustom = symCustom.filter(x => x !== s); symPick.delete(s); renderSymOpts();
+      showToast('已刪除自訂症狀「' + s + '」');
+    } catch (err) { failMsg('刪除症狀', err); }
+    return;
+  }
+  const b = e.target.closest('[data-sym]'); if (!b) return;
+  const s = b.dataset.sym; symPick.has(s) ? symPick.delete(s) : symPick.add(s); renderSymOpts();
+});
+$('#symAdd').addEventListener('click', async () => {
+  const n = $('#symNew').value.trim(); if (!n) { $('#symNew').focus(); return; }
+  if (symList().includes(n)) { symPick.add(n); $('#symNew').value = ''; renderSymOpts(); return; }
+  try {
+    await setDoc(doc(fs, 'config', 'symptoms'), { items: arrayUnion(n) }, { merge: true });
+    symCustom.push(n); symPick.add(n); $('#symNew').value = ''; renderSymOpts();
+  } catch (err) { failMsg('新增症狀', err); }
+});
+$('#symSave').addEventListener('click', async () => {
+  if (!me || !symPick.size) return;
+  const at = Date.now(), day = dayKey(at);
+  const entry = { id: uid(), at, items: [...symPick], note: $('#symNote').value.trim(), who: me.displayName || me.email, by: me.uid };
+  try {
+    await setDoc(doc(fs, 'symptoms', day), { day, entries: arrayUnion(entry) }, { merge: true });
+    closeSheet();
+    undoId = null; undoRestore = () => setDoc(doc(fs, 'symptoms', day), { day, entries: arrayRemove(entry) }, { merge: true });
+    showToast('已記錄今日狀況：' + entry.items.join('、'));
+  } catch (err) { failMsg('儲存', err); }
+});
+
+/* 回診摘要：依期間列出每天的症狀，並附上當天的體溫、血壓、血氧、脈搏 */
+const VIS_RANGES = [[7, '近 7 天'], [30, '近 30 天'], [0, '全部']];
+function renderVisRange() {
+  $('#visRange').innerHTML = VIS_RANGES.map(([n, l]) => `<button class="chip" data-vr="${n}" aria-pressed="${visRange === n}">${l}</button>`).join('');
+}
+function visDay(d) {
+  const ls = logs.filter(l => dayKey(l.at) === d.day); // logs 是新到舊排序
+  const temps = ls.filter(l => l.kind === 'temp' && isFinite(l.value)).map(l => l.value);
+  const bp = ls.find(l => l.kind === 'bp' && isFinite(l.sys));
+  const spo = ls.filter(l => isFinite(l.spo2)).map(l => l.spo2);
+  const pul = ls.find(l => isFinite(l.pulse));
+  const vit = [
+    temps.length ? '體溫最高 ' + fmtT(Math.max(...temps)) + '°C' : '',
+    bp ? '血壓 ' + bp.sys + '/' + bp.dia : '',
+    spo.length ? '血氧最低 ' + Math.min(...spo) + '%' : '',
+    pul ? '脈搏 ' + pul.pulse : ''
+  ].filter(Boolean);
+  const [y, m, dd] = d.day.split('-');
+  const es = [...d.entries].sort((a, b) => a.at - b.at);
+  return `<div class="visday"><div class="visd">${+m}/${+dd}（${WK[new Date(+y, +m - 1, +dd).getDay()]}）</div>`
+    + `<ul>${es.map(e => `<li><span class="tnum">${hm(e.at)}</span> ${esc(e.items.join('、'))}${e.note ? '（' + esc(e.note) + '）' : ''}</li>`).join('')}</ul>`
+    + (vit.length ? `<div class="visv">${vit.map(esc).join(' · ')}</div>` : '') + '</div>';
+}
+function renderVisit() {
+  renderVisRange();
+  const cut = visRange ? dayKey(Date.now() - (visRange - 1) * 864e5) : '0000-00-00';
+  const days = symDays.filter(d => d.day >= cut).sort((a, b) => (a.day < b.day ? 1 : -1));
+  const count = {};
+  days.forEach(d => new Set(d.entries.flatMap(e => e.items)).forEach(s => { count[s] = (count[s] || 0) + 1; }));
+  const top = Object.entries(count).sort((a, b) => b[1] - a[1]);
+  $('#visSub').textContent = (visRange ? '近 ' + visRange + ' 天' : '全部紀錄') + ' · 有症狀記錄的日子 ' + days.length + ' 天 · 列印日期 ' + todayLabel();
+  $('#visBody').innerHTML = (top.length ? '<div class="visum">' + top.map(([s, n]) => `<span class="tag">${esc(s)} <b>${n} 天</b></span>`).join('') + '</div>' : '<div class="sub">這段期間沒有症狀記錄</div>')
+    + days.map(visDay).join('');
+}
+$('#visitOpen').addEventListener('click', () => { renderVisit(); openSheet('visitSheet'); });
+$('#visRange').addEventListener('click', e => { const b = e.target.closest('[data-vr]'); if (!b) return; visRange = +b.dataset.vr; renderVisit(); });
+$('#visPrint').addEventListener('click', () => window.print());
+
 onAuthStateChanged(auth, u => {
-  unsubs.forEach(f => f()); unsubs = []; tasks = []; logs = []; logsAll = false; mailAuth = null; adminEmails = []; family = false;
+  unsubs.forEach(f => f()); unsubs = []; tasks = []; logs = []; logsAll = false; mailAuth = null; adminEmails = []; family = false; symDays = []; symCustom = [];
   me = u;
   showRoleParts();
   $('#gate').hidden = !!u; $('#main').hidden = !u;
@@ -1358,6 +1507,15 @@ onAuthStateChanged(auth, u => {
     logsAll = s.size < LOG_MAX;
     logs = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(l => isFinite(l.at)).sort((a, b) => b.at - a.at); ready(); renderAll();
   }, e => failMsg('讀取紀錄', e)));
+  unsubs.push(onSnapshot(doc(fs, 'config', 'symptoms'), s => {
+    const a = s.exists() ? s.data().items : null;
+    symCustom = Array.isArray(a) ? a.map(String) : []; renderSymOpts();
+  }, e => { if (!denied(e)) console.error('config/symptoms', e); }));
+  unsubs.push(onSnapshot(query(collection(fs, 'symptoms'), orderBy('day', 'desc'), qLimit(400)), s => {
+    symDays = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => Array.isArray(d.entries));
+    renderSymToday(); if ($('#symSheet').classList.contains('on')) renderSymRecent();
+    if ($('#visitSheet').classList.contains('on')) renderVisit();
+  }, e => failMsg('讀取今日狀況', e)));
 });
 
 setInterval(() => { showToday(); if (me) { renderWaitBars(); renderKeys(); } }, 30000);
