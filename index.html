@@ -56,6 +56,11 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 .wbar b{font-size:17px}.wbar .tnum{font-size:22px;font-weight:700}
 .wbar button{margin-left:auto;height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-size:15px}
 .key.waiting{outline:3px dashed rgba(255,255,255,.85);outline-offset:-7px}
+.key.locked{filter:grayscale(.85);opacity:.55;box-shadow:none}
+.key.locked b::after{content:"　鎖定中";font-size:13px;font-weight:500}
+.wbar .wbtns{display:flex;gap:8px;margin-left:auto}.wbar .wbtns button{margin-left:0}
+.row.flash{animation:flash 2.4s ease-out}
+@keyframes flash{0%,40%{background:color-mix(in srgb,#2f6fa8 22%,transparent)}100%{background:transparent}}
 </style>
 <div id="waitBars"></div>
 
@@ -194,6 +199,10 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 .wmin button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:20px}
 .wmin output{font-size:22px;font-weight:700;min-width:3.5em;text-align:center}
 .big:disabled{background:var(--line);color:var(--mute)}
+.step.locked{opacity:.38;pointer-events:none}
+.step .lockmsg{font-size:13px;color:var(--mute);margin-top:4px}
+.step.done .sn{background:#2f6fa8}
+.badge.dp{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 .row.wrow{background:color-mix(in srgb,#d4932a 9%,transparent);border-radius:10px;padding-inline:8px;margin-inline:-8px}
 .row .sub2{font-size:14px;color:var(--ink);margin-top:2px}
 .badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;margin-right:6px;font-weight:500;vertical-align:1px}
@@ -204,8 +213,18 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
   <div class="card">
     <h3 id="tbTitle"><i></i><span></span></h3>
     <div class="sub" id="tbLast"></div>
-    <div class="step"><div class="sn">1</div><div>
-      <b>先反抽，確認胃裡的狀況</b>
+    <div class="step" id="tbStep1"><div class="sn">1</div><div>
+      <b>先檢查尿布</b>
+      <div class="sub" id="tbDpWhy"></div>
+      <div class="choice">
+        <button class="ch ok" data-dp="changed" aria-pressed="false"><b>已換好尿布</b><small>會同時記一筆「換尿布」</small></button>
+        <button class="ch ok" data-dp="clean" aria-pressed="false"><b>尿布乾淨</b><small>檢查過，不用換</small></button>
+      </div>
+      <div class="sub" id="tbDpNote"></div>
+    </div></div>
+    <div class="step" id="tbStep2"><div class="sn">2</div><div>
+      <b>反抽，確認胃裡的狀況</b>
+      <div class="lockmsg" id="tbLock2">請先完成第 1 步</div>
       <div class="choice">
         <button class="ch ok" data-res="ok" aria-pressed="false"><b>沒有殘留</b><small>可以繼續灌食</small></button>
         <button class="ch wt" data-res="wait" aria-pressed="false"><b>有未消化</b><small>先暫停，等一下再確認</small></button>
@@ -213,20 +232,20 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
       <div class="lab">抽出量（可不填）</div>
       <div class="qty" id="tbQty"></div>
     </div></div>
-    <div class="step" id="tbFeed" hidden><div class="sn">2</div><div>
+    <div class="step" id="tbFeed" hidden><div class="sn">3</div><div>
       <b>灌食份量</b>
       <div class="opts" id="tbOpts"></div>
       <div class="sub" id="tbRestNote"></div>
       <div class="hint" id="tbHint"></div>
     </div></div>
-    <div class="step" id="tbWait" hidden><div class="sn">2</div><div>
+    <div class="step" id="tbWait" hidden><div class="sn">3</div><div>
       <b>等待多久再確認</b>
       <div class="wmin"><button data-w="-5" aria-label="少 5 分鐘">−</button><output id="tbWm">30 分</output><button data-w="5" aria-label="多 5 分鐘">＋</button></div>
       <div class="sub" id="tbDue"></div>
     </div></div>
     <label class="fld">時間（補登才需要改）<input type="datetime-local" id="tbAt"></label>
     <label class="fld">備註（可不填）<input id="tbNote" maxlength="120" placeholder="例如：抽出物顏色、病人狀況"></label>
-    <button class="big" id="tbSend" disabled>請先選擇反抽結果</button>
+    <button class="big" id="tbSend" disabled>請先檢查尿布</button>
     <button class="ghost" data-close>取消</button>
   </div>
 </div>
@@ -455,7 +474,9 @@ const pulseLabel = p => !p ? "" : p < 60 ? "偏慢" : p > 100 ? "偏快" : "正�
 const BP_ARMS = ["左手", "右手"];
 
 /* ====== 7. 灌食後休息：灌食完多久內不能翻身／移動 ====== */
-const FEED_REST = { minutes: 60, blocks: "翻身|移動|拍背" };
+const FEED_REST = { minutes: 60, blocks: "翻身|移動|拍背",
+  /* 休息倒數期間「鎖住不能按」的項目（名稱含這些字）；刪除那筆灌食紀錄就會解除 */
+  locks: "管灌|鼻胃|翻身|移動|拍背|尿布" };
 
 const COLORS = ['#2f6fa8','#e0603f','#2a9d8f','#8a5cc2','#d4932a','#c2477a','#4b5d74','#3f8f4f'];
 
@@ -515,6 +536,24 @@ function restAt(at) {
   const end = f.at + FEED_REST.minutes * 6e4;
   return { log: f, end, left: Math.ceil((end - at) / 6e4) };
 }
+const isFeedLocked = t => !!t && new RegExp(FEED_REST.locks).test(t.name || '') && !!restAt(Date.now());
+/* 鎖定時點按鈕：說明原因，並帶到那筆灌食紀錄 */
+async function explainLock(t) {
+  const r = restAt(Date.now()); if (!r) return false;
+  const names = tasks.filter(x => new RegExp(FEED_REST.locks).test(x.name || '')).map(x => x.name).join('、');
+  const ok = await askConfirm('灌食後休息中，暫時不能' + t.name,
+    `<b>${esc(hm(r.log.at))} ${esc(r.log.task)}${Array.isArray(r.log.items) && r.log.items.length ? '：' + esc(r.log.items.join('、')) : ''}</b><div class="sub">${esc(r.log.who || '家人')} 記錄・${esc(hm(r.end))} 自動解除（還有 ${r.left} 分鐘）</div>`,
+    `休息期間「${names}」都會鎖住。如果這筆灌食是記錯的，請到完整紀錄刪除它，就會立刻解除。`, '前往這筆紀錄', true);
+  if (ok) goToLog(r.log.id);
+  return true;
+}
+function goToLog(id) {
+  filter = 'all'; const i = logs.findIndex(l => l.id === id); if (i >= limit) limit = i + 1;
+  renderFilters(); renderLog();
+  const row = document.querySelector(`#log .row[data-id="${CSS.escape(id)}"]`); if (!row) return;
+  row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
+}
 function waitedBefore(i) {
   const f = logs[i];
   for (let j = i + 1; j < logs.length; j++) {
@@ -533,16 +572,20 @@ function renderWaitBars() {
       : `<div class="wbar due"><div><b>${esc(t.name)}：已到時間</b><div class="sub">${esc(hm(s.due))} 起可以再反抽確認</div></div><button data-tube="${esc(t.id)}">現在反抽確認</button></div>`;
   }).join('') + (() => {
     const r = restAt(Date.now()); if (!r) return '';
-    return `<div class="wbar rest"><div><b>灌食後休息中・請勿翻身移動</b><div class="sub">${esc(hm(r.log.at))} 灌食，${esc(hm(r.end))} 後才可以翻身</div></div><span class="tnum">剩 ${r.left} 分</span></div>`;
+    return `<div class="wbar rest"><div><b>灌食後休息中・已鎖定翻身、換尿布、灌食</b><div class="sub">${esc(hm(r.log.at))} 灌食，${esc(hm(r.end))} 自動解除。記錯了？刪除那筆灌食紀錄即可解除</div></div><span class="tnum">剩 ${r.left} 分</span><div class="wbtns"><button data-golog="${esc(r.log.id)}">查看這筆紀錄</button></div></div>`;
   })();
 }
-$('#waitBars').addEventListener('click', e => { const b = e.target.closest('[data-tube]'); if (b) openTube(b.dataset.tube); });
+$('#waitBars').addEventListener('click', e => { const g = e.target.closest('[data-golog]'); if (g) return goToLog(g.dataset.golog);
+  const b = e.target.closest('[data-tube]'); if (b) openLog(b.dataset.tube); });
 
-let tb = { res: null, qty: null, wm: 30, atInit: '' };
+let tb = { dp: null, res: null, qty: null, wm: 30, atInit: '' };
+/* 尿布項目：名稱有「尿布」的第一個項目 */
+const diaperTask = () => tasks.find(t => /尿布/.test(t.name || ''));
+const lastDiaper = () => { const d = diaperTask(); return logs.find(l => (d && l.taskId === d.id) || l.diaper === 'changed'); };
 const QTY = [0, 5, 10, 20, 30, 50];
 function openTube(id) {
   cur = tasks.find(t => t.id === id); if (!cur) return;
-  tb = { res: null, qty: null, wm: 30, atInit: localInput(Date.now()) };
+  tb = { dp: null, res: null, qty: null, wm: 30, atInit: localInput(Date.now()) };
   sel = new Set(opts(cur).length === 1 ? opts(cur) : []);
   $('#tubeSheet .card').style.setProperty('--c', cur.color || COLORS[0]);
   $('#tbTitle span').textContent = cur.name;
@@ -550,13 +593,20 @@ function openTube(id) {
   $('#tbLast').textContent = (f ? '上次灌食：' + dayLabel(f.at) + ' ' + hm(f.at) + '（' + ago(f.at) + '）' : '尚無灌食紀錄')
     + (s ? '・' + hm(s.log.at) + ' 曾有殘留' : '');
   $('#tbAt').value = tb.atInit; $('#tbNote').value = ''; $('#tbQtyIn') && ($('#tbQtyIn').value = '');
-  renderTube(); openSheet('tubeSheet');
+  $('#tbDpWhy').textContent = '灌食後 ' + FEED_REST.minutes + ' 分鐘內不能翻身移動，所以要先處理好尿布';
+  const ld = lastDiaper();
+  $('#tbDpNote').textContent = ld ? '上次換尿布：' + shortWhen(ld.at) + '（' + ago(ld.at) + '）' : '';
+  renderTube(); openSheet('tubeSheet'); $('#tubeSheet .card').scrollTop = 0;
 }
 function renderTube() {
+  document.querySelectorAll('#tubeSheet [data-dp]').forEach(b => b.setAttribute('aria-pressed', b.dataset.dp === tb.dp));
   document.querySelectorAll('#tubeSheet [data-res]').forEach(b => b.setAttribute('aria-pressed', b.dataset.res === tb.res));
+  $('#tbStep1').classList.toggle('done', !!tb.dp);
+  $('#tbStep2').classList.toggle('locked', !tb.dp); $('#tbLock2').hidden = !!tb.dp;
+  $('#tbStep2').classList.toggle('done', !!tb.res);
   $('#tbQty').innerHTML = QTY.map(q => `<button data-q="${q}" aria-pressed="${tb.qty === q}">${q}</button>`).join('')
     + `<input id="tbQtyIn" type="number" inputmode="numeric" min="0" max="999" placeholder="其他" value="${tb.qty != null && !QTY.includes(tb.qty) ? tb.qty : ''}"> ml`;
-  $('#tbFeed').hidden = tb.res !== 'ok'; $('#tbWait').hidden = tb.res !== 'wait';
+  $('#tbFeed').hidden = !tb.dp || tb.res !== 'ok'; $('#tbWait').hidden = !tb.dp || tb.res !== 'wait';
   $('#tbOpts').innerHTML = opts(cur).map(o => `<button class="opt" data-opt="${esc(o)}" aria-pressed="${sel.has(o)}"><b>${esc(o)}</b><small>&nbsp;</small></button>`).join('')
     || '<div class="sub">此項目沒有份量選項，可在備註寫份量</div>';
   $('#tbWm').textContent = tb.wm + ' 分';
@@ -564,11 +614,13 @@ function renderTube() {
   const base = $('#tbAt').value === tb.atInit ? Date.now() : new Date($('#tbAt').value).getTime();
   $('#tbDue').textContent = isFinite(base) ? '約 ' + hm(base + tb.wm * 6e4) + ' 再反抽確認' : '';
   const btn = $('#tbSend');
-  if (!tb.res) { btn.disabled = true; btn.textContent = '請先選擇反抽結果'; }
-  else if (tb.res === 'ok') { btn.disabled = false; btn.textContent = '記錄：反抽正常' + (sel.size ? '＋灌食 ' + [...sel].join('、') : '＋灌食'); }
-  else { btn.disabled = false; btn.textContent = '記錄：暫停，' + (isFinite(base) ? hm(base + tb.wm * 6e4) : '') + ' 再確認'; }
+  if (!tb.dp) { btn.disabled = true; btn.textContent = '請先檢查尿布'; }
+  else if (!tb.res) { btn.disabled = true; btn.textContent = '請先選擇反抽結果'; }
+  else if (tb.res === 'ok') { btn.disabled = false; btn.textContent = '記錄：' + (tb.dp === 'changed' ? '換尿布＋' : '') + '反抽正常＋灌食' + (sel.size ? ' ' + [...sel].join('、') : ''); }
+  else { btn.disabled = false; btn.textContent = '記錄：' + (tb.dp === 'changed' ? '換尿布＋' : '') + '暫停，' + (isFinite(base) ? hm(base + tb.wm * 6e4) : '') + ' 再確認'; }
 }
 $('#tubeSheet').addEventListener('click', e => {
+  const dp = e.target.closest('[data-dp]'); if (dp) { tb.dp = dp.dataset.dp; renderTube(); $('#tbStep2').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
   const r = e.target.closest('[data-res]'); if (r) { tb.res = r.dataset.res; $('#tbHint').textContent = ''; return renderTube(); }
   const q = e.target.closest('[data-q]'); if (q) { const v = +q.dataset.q; tb.qty = tb.qty === v ? null : v; return renderTube(); }
   const w = e.target.closest('[data-w]'); if (w) { tb.wm = Math.min(180, Math.max(5, tb.wm + +w.dataset.w)); return renderTube(); }
@@ -579,17 +631,25 @@ $('#tubeSheet').addEventListener('input', e => {
   if (e.target.id === 'tbAt') renderTube();
 });
 $('#tbSend').addEventListener('click', async () => {
-  if (!me || !tb.res) return;
+  if (!me || !tb.dp || !tb.res) return;
   const v = $('#tbAt').value, at = v === tb.atInit ? Date.now() : new Date(v).getTime();
   if (!isFinite(at)) { $('#tbAt').focus(); return; }
   if (tb.res === 'ok' && opts(cur).length && !sel.size) { $('#tbHint').textContent = '請選擇灌食份量'; return; }
-  const rec = { taskId: cur.id, task: cur.name, at, created: Date.now(), note: $('#tbNote').value.trim(), who: me.displayName || me.email, by: me.uid, check: tb.res };
+  const rec = { taskId: cur.id, task: cur.name, at, created: Date.now(), note: $('#tbNote').value.trim(), who: me.displayName || me.email, by: me.uid, check: tb.res, diaper: tb.dp };
   if (tb.qty != null) rec.residual = tb.qty;
   if (tb.res === 'ok') { rec.kind = 'feed'; if (opts(cur).length) rec.items = opts(cur).filter(o => sel.has(o)); }
   else { rec.kind = 'check'; rec.waitMin = tb.wm; }
-  const id = uid(); closeSheet();
-  try { await setDoc(doc(fs, 'logs', id), rec); undoId = id; undoRestore = null;
-    showToast(tb.res === 'ok' ? '已記錄灌食 ' + hm(at) + '・' + hm(at + FEED_REST.minutes * 6e4) + ' 前請勿翻身' : '已記錄暫停，' + hm(at + tb.wm * 6e4) + ' 再確認'); }
+  const id = uid(), dt = tb.dp === 'changed' ? diaperTask() : null, did = dt ? uid() + 'd' : null;
+  const res = tb.res, wm = tb.wm, dpTxt = tb.dp === 'changed' ? '換尿布、' : '';
+  closeSheet();
+  try {
+    const b = writeBatch(fs);
+    b.set(doc(fs, 'logs', id), rec);
+    /* 換尿布另外記一筆，時間早 1 分鐘，紀錄裡會排在灌食前面 */
+    if (dt) b.set(doc(fs, 'logs', did), { taskId: dt.id, task: dt.name, at: at - 6e4, created: Date.now(), note: '灌食前更換', who: rec.who, by: me.uid });
+    await b.commit();
+    undoId = null; undoRestore = async () => { await deleteDoc(doc(fs, 'logs', id)); if (did) await deleteDoc(doc(fs, 'logs', did)); };
+    showToast(res === 'ok' ? '已記錄' + dpTxt + '灌食 ' + hm(at) + '・' + hm(at + FEED_REST.minutes * 6e4) + ' 前請勿翻身' : '已記錄' + dpTxt + '暫停，' + hm(at + wm * 6e4) + ' 再確認'); }
   catch (e) { failMsg('送出', e); }
 });
 const lastItem = (tid, name) => logs.find(l => l.taskId === tid && Array.isArray(l.items) && l.items.includes(name));
@@ -607,10 +667,10 @@ function renderKeys() {
     const tv = l && l.kind === 'temp' && isFinite(l.value) ? fmtT(l.value) + '°C' + (tempLevel(l.value).label !== '正常' ? ' ' + tempLevel(l.value).label : '') + ' · ' : '';
     const bv = l && l.kind === 'bp' ? (isFinite(l.sys) ? l.sys + '/' + l.dia + (bpLevel(l.sys, l.dia).label !== '正常' ? ' ' + bpLevel(l.sys, l.dia).label.split('・')[0] : '') + ' · ' : '')
       + (isFinite(l.spo2) ? '血氧 ' + l.spo2 + '%' + (l.spo2 < 95 ? ' 偏低' : '') + ' · ' : '') : '';
-    const rr = isRestBlocked(t) ? restAt(Date.now()) : null;
-    const line = rr ? '灌食後休息・' + hm(rr.end) + ' 後才可' + t.name : s ? (s.left > 0 ? '等待中・' + hm(s.due) + ' 再確認' : '已到時間，可再反抽確認')
+    const rr = isRestBlocked(t) || isFeedLocked(t) ? restAt(Date.now()) : null, lk = isFeedLocked(t);
+    const line = lk ? '灌食後休息・' + hm(rr.end) + ' 解除' : rr ? '灌食後休息・' + hm(rr.end) + ' 後才可' + t.name : s ? (s.left > 0 ? '等待中・' + hm(s.due) + ' 再確認' : '已到時間，可再反抽確認')
       : l ? '上次 ' + tv + bv + hm(l.at) + ' · ' + ago(l.at) : '今天尚未記錄';
-    return `<button class="key${s || rr ? ' waiting' : ''}" data-task="${esc(t.id)}" style="--c:${esc(t.color || COLORS[0])}"><b>${esc(t.name)}</b><span>${esc(line)}</span>${c ? `<em>今日 ${c} 次</em>` : ''}</button>`; }).join('');
+    return `<button class="key${lk ? ' locked' : s || rr ? ' waiting' : ''}"${lk ? ' aria-disabled="true"' : ''} data-task="${esc(t.id)}" style="--c:${esc(t.color || COLORS[0])}"><b>${esc(t.name)}</b><span>${esc(line)}</span>${c ? `<em>今日 ${c} 次</em>` : ''}</button>`; }).join('');
   const admin = isAdmin();
   $('#keys').innerHTML = (tasks.length ? items : '<div class="empty">還沒有照護項目。' + (admin ? '<br><button class="seed" id="seed">建立預設項目</button>' : '請管理者先建立項目。') + '</div>')
     + (admin ? '<button class="key add" id="manage"><b>＋ 新增／管理項目</b></button>' : '');
@@ -633,9 +693,10 @@ function renderLog() {
     const items = Array.isArray(l.items) && l.items.length ? '<span class="it">：' + esc(l.items.join('、')) + '</span>' : '';
     const res = l.residual != null ? '，抽出 ' + esc(l.residual) + 'ml' : '';
     let title = esc(l.task) + items, sub2 = '';
+    const dpB = l.diaper === 'changed' ? '<span class="badge dp">已換尿布</span>' : l.diaper === 'clean' ? '<span class="badge dp">尿布乾淨</span>' : '';
     if (l.kind === 'check' && l.check === 'wait') {
       title = esc(l.task) + '<span class="it">：暫停</span>';
-      sub2 = `<span class="badge wt">反抽有殘留</span>等 ${esc(l.waitMin || 30)} 分，${esc(hm(l.at + (l.waitMin || 30) * 6e4))} 再確認${res}`;
+      sub2 = dpB + `<span class="badge wt">反抽有殘留</span>等 ${esc(l.waitMin || 30)} 分，${esc(hm(l.at + (l.waitMin || 30) * 6e4))} 再確認${res}`;
     } else if (l.kind === 'bp' && (isFinite(l.sys) || isFinite(l.spo2))) {
       const hasBP = isFinite(l.sys), lv = hasBP ? bpLevel(l.sys, l.dia) : null, so = isFinite(l.spo2) ? spo2Level(l.spo2) : null;
       title = esc(l.task) + '<span class="it">：' + [hasBP ? esc(l.sys) + '/' + esc(l.dia) : '', so ? '血氧 ' + esc(l.spo2) + '%' : ''].filter(Boolean).join('・') + '</span>';
@@ -647,10 +708,10 @@ function renderLog() {
       sub2 = `<span class="badge lv" style="--lv:${lv.color}">${esc(lv.label)}</span>${esc(l.site || '')}`;
     } else if (l.check === 'ok') {
       const w = waitedBefore(logs.indexOf(l));
-      sub2 = `<span class="badge ok">反抽正常</span>${res ? res.slice(1) : '無殘留'}${w != null ? `・等待 ${w} 分後灌食` : ''}`;
+      sub2 = dpB + `<span class="badge ok">反抽正常</span>${res ? res.slice(1) : '無殘留'}${w != null ? `・等待 ${w} 分後灌食` : ''}`;
     }
     const fever = isFever(l), bphi = isBPAlert(l);
-    out += `<div class="row${l.kind === 'check' ? ' wrow' : ''}${fever ? ' fever' : ''}${bphi ? ' bphi' : ''}"><time class="tnum">${esc(hm(l.at))}</time><i class="dot" style="--c:${esc((t && t.color) || '#888')}"></i><div><div class="t">${title}</div>${sub2 ? `<div class="sub2">${sub2}</div>` : ''}<div class="m">${esc(l.who || '家人')} 記錄${l.created && Math.abs(l.created - l.at) > 5 * 6e4 ? ' · 補登' : ''}</div>${l.note ? `<div class="n">${esc(l.note)}</div>` : ''}</div>${canDelete(l) ? `<button class="del" data-del="${esc(l.id)}" aria-label="刪除這筆紀錄">×</button>` : ''}</div>`;
+    out += `<div class="row${l.kind === 'check' ? ' wrow' : ''}${fever ? ' fever' : ''}${bphi ? ' bphi' : ''}" data-id="${esc(l.id)}"><time class="tnum">${esc(hm(l.at))}</time><i class="dot" style="--c:${esc((t && t.color) || '#888')}"></i><div><div class="t">${title}</div>${sub2 ? `<div class="sub2">${sub2}</div>` : ''}<div class="m">${esc(l.who || '家人')} 記錄${l.created && Math.abs(l.created - l.at) > 5 * 6e4 ? ' · 補登' : ''}</div>${l.note ? `<div class="n">${esc(l.note)}</div>` : ''}</div>${canDelete(l) ? `<button class="del" data-del="${esc(l.id)}" aria-label="刪除這筆紀錄">×</button>` : ''}</div>`;
   }
   if (logs.filter(l => filter === 'all' || l.taskId === filter).length > limit) out += '<button class="more" id="more">顯示更早的紀錄</button>';
   $('#log').innerHTML = out;
@@ -669,7 +730,9 @@ document.querySelectorAll('.sheet:not(.cf)').forEach(s => s.addEventListener('cl
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#cfSheet').classList.contains('on')) cfDone(false); else if ($('#tmSheet').classList.contains('on')) closeTime(); else closeSheet(); } });
 
 function openLog(id) {
-  cur = tasks.find(t => t.id === id); if (!cur) return;
+  const tk = tasks.find(t => t.id === id); if (!tk) return;
+  if (isFeedLocked(tk)) { explainLock(tk); return; }
+  cur = tk;
   if (isTube(cur)) return openTube(id);
   if (isTemp(cur)) return openTemp(id);
   if (isBP(cur)) return openBP(id);
@@ -976,9 +1039,10 @@ $('#toastBtn').addEventListener('click', async () => {
   undoId = null; undoRestore = null; $('#toast').classList.remove('on'); });
 
 /* ---------- 刪除前確認 ---------- */
-function askConfirm(title, bodyHtml, warn, okText) {
+function askConfirm(title, bodyHtml, warn, okText, safe) {
   $('#cfTitle').textContent = title; $('#cfBody').innerHTML = bodyHtml; $('#cfWarn').textContent = warn || '';
-  $('#cfOk').textContent = okText || '確定刪除';
+  $('#cfOk').textContent = okText || '確定刪除'; $('#cfOk').classList.toggle('danger', !safe);
+  $('#cfNo').textContent = safe ? '知道了' : '取消';
   $('#cfSheet').classList.add('on'); $('#cfNo').focus();
   return new Promise(r => { cfResolve = r; });
 }
@@ -993,9 +1057,10 @@ $('#log').addEventListener('click', async e => {
   if (b) { const l = logs.find(x => x.id === b.dataset.del); if (!l) return;
     if (!canDelete(l)) { renderLog(); return; } /* 過了午夜，畫面上的 × 已經失效 */
     const items = Array.isArray(l.items) && l.items.length ? '：' + l.items.join('、') : (l.kind === 'check' ? '：暫停（反抽有殘留）' : '');
-    const ok = await askConfirm('確定要刪除這筆紀錄嗎？',
+    const act = restAt(Date.now()), unlocking = act && act.log.id === l.id;
+    const ok = await askConfirm(unlocking ? '取消這次灌食？' : '確定要刪除這筆紀錄嗎？',
       `<b>${esc(hm(l.at))}　${esc(l.task)}${esc(items)}</b><div class="sub">${esc(dayLabel(l.at))}・${esc(l.who || '家人')} 記錄</div>${l.note ? `<div class="sub">備註：${esc(l.note)}</div>` : ''}`,
-      '刪除後全家都會看不到這筆紀錄。若誤刪，可在 8 秒內按「復原」。');
+      (unlocking ? '刪除後會立刻解除翻身、換尿布、灌食的鎖定。' : '') + '刪除後全家都會看不到這筆紀錄。若誤刪，可在 8 秒內按「復原」。', unlocking ? '刪除並解除鎖定' : '');
     if (!ok) return;
     const data = strip(l), id = l.id;
     try { await deleteDoc(doc(fs, 'logs', id)); undoId = null; undoRestore = () => setDoc(doc(fs, 'logs', id), data); showToast('已刪除「' + l.task + '」' + hm(l.at) + ' 的紀錄'); }
@@ -1117,10 +1182,11 @@ async function exportLogs() {
 }
 
 function logContent(l) {
-  if (l.kind === 'check' && l.check === 'wait') return `暫停（反抽有殘留，等 ${l.waitMin || 30} 分，${hm(l.at + (l.waitMin || 30) * 6e4)} 再確認）`;
+  const dp = l.diaper === 'changed' ? '灌食前已換尿布；' : l.diaper === 'clean' ? '尿布檢查乾淨；' : '';
+  if (l.kind === 'check' && l.check === 'wait') return dp + `暫停（反抽有殘留，等 ${l.waitMin || 30} 分，${hm(l.at + (l.waitMin || 30) * 6e4)} 再確認）`;
   const extra = l.kind === 'temp' ? l.site : l.kind === 'bp' ? (isFinite(l.sys) ? l.arm : '') : l.check === 'ok' ? '反抽正常' : '';
   const main = Array.isArray(l.items) ? l.items.join('、') : '';
-  return main && extra ? `${main}（${extra}）` : main || extra || '';
+  return dp + (main && extra ? `${main}（${extra}）` : main || extra || '');
 }
 function logLevel(l) {
   if (l.kind === 'temp' && isFinite(l.value)) return tempLevel(l.value).label;
