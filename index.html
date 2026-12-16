@@ -110,6 +110,11 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 .sheet.on{display:flex}
 .card{width:min(560px,100%);background:var(--bg);border-radius:20px 20px 0 0;padding:20px max(5vw,18px) calc(22px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
 @media(min-width:600px){.sheet{align-items:center}.card{border-radius:20px}}
+.xrow{position:sticky;top:0;height:0;display:flex;justify-content:flex-end;z-index:2;margin:0 -6px}
+.xbtn{width:44px;height:44px;margin-top:-6px;border:0;border-radius:50%;background:var(--bg);color:var(--mute);font-size:30px;line-height:1;display:grid;place-items:center;flex:none;cursor:pointer}
+.xbtn:hover,.xbtn:active{background:var(--panel);color:var(--ink)}
+.xbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.card h3{padding-right:44px}
 .card h3{margin:0 0 4px;font-size:24px;display:flex;align-items:center;gap:10px}
 .card h3 i{width:16px;height:16px;border-radius:50%;background:var(--c)}
 .fld{display:block;margin-top:14px;font-size:14px;color:var(--mute)}
@@ -727,6 +732,12 @@ function renderAll() {
 const openSheet = id => $('#' + id).classList.add('on');
 const closeSheet = () => document.querySelectorAll('.sheet.on').forEach(s => s.classList.remove('on'));
 document.querySelectorAll('.sheet:not(.cf)').forEach(s => s.addEventListener('click', e => { if (e.target === s || e.target.hasAttribute('data-close')) closeSheet(); }));
+// 每個選項視窗右上角加一個 ×，不必滑到底部就能直接關閉
+document.querySelectorAll('.sheet:not(#cfSheet) .card').forEach(c => c.insertAdjacentHTML('afterbegin', '<div class="xrow"><button class="xbtn" type="button" aria-label="關閉">×</button></div>'));
+document.addEventListener('click', e => {
+  const x = e.target.closest('.xbtn'); if (!x) return;
+  if (x.closest('#tmSheet')) closeTime(); else closeSheet();
+});
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#cfSheet').classList.contains('on')) cfDone(false); else if ($('#tmSheet').classList.contains('on')) closeTime(); else closeSheet(); } });
 
 function openLog(id) {
@@ -1207,8 +1218,8 @@ async function buildExcel(list) {
     { header: '體溫 °C', key: 'temp', width: 9, style: { numFmt: '0.0' } },
     { header: '收縮壓', key: 'sys', width: 8 },
     { header: '舒張壓', key: 'dia', width: 8 },
-    { header: '脈搏', key: 'pulse', width: 7 },
     { header: '血氧 %', key: 'spo2', width: 8 },
+    { header: '脈搏', key: 'pulse', width: 7 },
     { header: '反抽量 ml', key: 'residual', width: 11 },
     { header: '備註', key: 'note', width: 32 },
     { header: '記錄者', key: 'who', width: 14 },
