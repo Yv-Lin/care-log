@@ -267,6 +267,8 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
     <div class="step" id="tbFeed" hidden><div class="sn">3</div><div>
       <b>灌食份量/攝取鹽巴1g</b>
       <div class="opts" id="tbOpts"></div>
+      <div class="lab">這次有加鹽嗎？（每天鹽量上限 1 g，會計入今日加鹽）</div>
+      <div class="qty" id="tbSaltOpt"></div>
       <div class="sub" id="tbRestNote"></div>
       <div class="hint" id="tbHint"></div>
     </div></div>
@@ -685,7 +687,7 @@ const QTY = [0, 5, 10, 20, 30, 50];
 const FEED_DEFAULT_OPTS = ['一罐安素'];
 function openTube(id) {
   cur = tasks.find(t => t.id === id); if (!cur) return;
-  tb = { dp: null, res: null, qty: null, wm: 30, atInit: localInput(Date.now()) };
+  tb = { dp: null, res: null, qty: null, wm: 30, atInit: localInput(Date.now()), salt: false };
   /* 灌食時預設自動勾選的份量（只有一個選項時也會自動勾） */
   sel = new Set(opts(cur).length === 1 ? opts(cur) : opts(cur).filter(o => FEED_DEFAULT_OPTS.includes(o)));
   $('#tubeSheet .card').style.setProperty('--c', cur.color || COLORS[0]);
@@ -711,13 +713,20 @@ function renderTube() {
   $('#tbOpts').innerHTML = opts(cur).map(o => `<button class="opt" data-opt="${esc(o)}" aria-pressed="${sel.has(o)}"><b>${esc(o)}</b><small>&nbsp;</small></button>`).join('')
     || '<div class="sub">此項目沒有份量選項，可在備註寫份量</div>';
   $('#tbWm').textContent = tb.wm + ' 分';
+  /* 只有當天才計算剩餘鹽量；補登非當日的紀錄不做計算 */
+  const tAt = $('#tbAt').value === tb.atInit ? Date.now() : new Date($('#tbAt').value).getTime();
+  const isToday = !isFinite(tAt) || dayKey(tAt) === dayKey(Date.now());
+  const canSalt = !isToday || saltRemain() >= SALT_DAILY_MAX;
+  if (!canSalt) tb.salt = false;
+  $('#tbSaltOpt').innerHTML = `<button class="chip" type="button" data-tsalt="0" aria-pressed="${!tb.salt}">不加鹽</button>`
+    + `<button class="chip" type="button" data-tsalt="1" aria-pressed="${tb.salt}"${canSalt ? '' : ' disabled'}>加鹽 1 g${canSalt ? '' : '（今天已加過）'}</button>`;
   $('#tbRestNote').textContent = '灌食後 ' + FEED_REST.minutes + ' 分鐘內請勿翻身移動，送出後會自動提醒全家';
   const base = $('#tbAt').value === tb.atInit ? Date.now() : new Date($('#tbAt').value).getTime();
   $('#tbDue').textContent = isFinite(base) ? '約 ' + hm(base + tb.wm * 6e4) + ' 再反抽確認' : '';
   const btn = $('#tbSend');
   if (!tb.dp) { btn.disabled = true; btn.textContent = '請先檢查尿布'; }
   else if (!tb.res) { btn.disabled = true; btn.textContent = '請先選擇反抽結果'; }
-  else if (tb.res === 'ok') { btn.disabled = false; btn.textContent = '記錄：' + (tb.dp === 'changed' ? '換尿布＋' : '') + '反抽正常＋灌食' + (sel.size ? ' ' + [...sel].join('、') : ''); }
+  else if (tb.res === 'ok') { btn.disabled = false; btn.textContent = '記錄：' + (tb.dp === 'changed' ? '換尿布＋' : '') + '反抽正常＋灌食' + (sel.size ? ' ' + [...sel].join('、') : '') + (tb.salt ? '（加鹽 1 g）' : ''); }
   else { btn.disabled = false; btn.textContent = '記錄：' + (tb.dp === 'changed' ? '換尿布＋' : '') + '暫停，' + (isFinite(base) ? hm(base + tb.wm * 6e4) : '') + ' 再確認'; }
 }
 $('#tubeSheet').addEventListener('click', e => {
@@ -731,25 +740,37 @@ $('#tubeSheet').addEventListener('input', e => {
   if (e.target.id === 'tbQtyIn') { const v = e.target.value; tb.qty = v === '' ? null : Math.max(0, Math.round(+v)); document.querySelectorAll('#tbQty [data-q]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === tb.qty && v === '')); }
   if (e.target.id === 'tbAt') renderTube();
 });
+$('#tubeSheet').addEventListener('click', e => {
+  const s = e.target.closest('[data-tsalt]'); if (!s || s.disabled) return;
+  tb.salt = s.dataset.tsalt === '1'; renderTube();
+});
 $('#tbSend').addEventListener('click', async () => {
   if (!me || !tb.dp || !tb.res) return;
+  const addSalt = tb.res === 'ok' && tb.salt;
   const v = $('#tbAt').value, at = v === tb.atInit ? Date.now() : new Date(v).getTime();
   if (!isFinite(at)) { $('#tbAt').focus(); return; }
+  /* 只有當天的紀錄才檢查剩餘鹽量；補登非當日不計算 */
+  if (addSalt && dayKey(at) === dayKey(Date.now()) && saltRemain() < SALT_DAILY_MAX) { $('#tbHint').textContent = '今天的鹽已加滿 1 g，這次不能再加鹽'; return; }
   if (tb.res === 'ok' && opts(cur).length && !sel.size) { $('#tbHint').textContent = '請選擇灌食份量'; return; }
   const rec = { taskId: cur.id, task: cur.name, at, created: Date.now(), note: $('#tbNote').value.trim(), who: me.displayName || me.email, by: me.uid, check: tb.res, diaper: tb.dp };
   if (tb.qty != null) rec.residual = tb.qty;
   if (tb.res === 'ok') { rec.kind = 'feed'; if (opts(cur).length) rec.items = opts(cur).filter(o => sel.has(o)); }
   else { rec.kind = 'check'; rec.waitMin = tb.wm; }
   const id = uid(), dt = tb.dp === 'changed' ? diaperTask() : null, did = dt ? uid() + 'd' : null;
+  const saltDayKey = dayKey(at), saltEntry = addSalt ? { id: uid(), at, grams: SALT_DAILY_MAX, type: '灌食加入', note: cur.name, who: rec.who, by: me.uid } : null;
   const res = tb.res, wm = tb.wm, dpTxt = tb.dp === 'changed' ? '換尿布、' : '';
   closeSheet();
   try {
     const b = writeBatch(fs);
     b.set(doc(fs, 'logs', id), rec);
+    if (saltEntry) b.set(doc(fs, 'intake', saltDayKey), { day: saltDayKey, entries: arrayUnion(saltEntry) }, { merge: true });
     /* 換尿布另外記一筆，時間早 1 分鐘，紀錄裡會排在灌食前面 */
     if (dt) b.set(doc(fs, 'logs', did), { taskId: dt.id, task: dt.name, at: at - 6e4, created: Date.now(), note: '灌食前更換', who: rec.who, by: me.uid });
     await b.commit();
-    undoId = null; undoRestore = async () => { await deleteDoc(doc(fs, 'logs', id)); if (did) await deleteDoc(doc(fs, 'logs', did)); };
+    undoId = null; undoRestore = async () => {
+      await deleteDoc(doc(fs, 'logs', id)); if (did) await deleteDoc(doc(fs, 'logs', did));
+      if (saltEntry) await setDoc(doc(fs, 'intake', saltDayKey), { entries: arrayRemove(saltEntry) }, { merge: true });
+    };
     showToast(res === 'ok' ? '已記錄' + dpTxt + '灌食 ' + hm(at) + '・' + hm(at + FEED_REST.minutes * 6e4) + ' 前請勿翻身' : '已記錄' + dpTxt + '暫停，' + hm(at + wm * 6e4) + ' 再確認'); }
   catch (e) { failMsg('送出', e); }
 });
