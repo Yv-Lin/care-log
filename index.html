@@ -265,7 +265,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
       <div class="qty" id="tbQty"></div>
     </div></div>
     <div class="step" id="tbFeed" hidden><div class="sn">3</div><div>
-      <b>灌食份量</b>
+      <b>灌食份量/攝取鹽巴1g</b>
       <div class="opts" id="tbOpts"></div>
       <div class="sub" id="tbRestNote"></div>
       <div class="hint" id="tbHint"></div>
@@ -386,7 +386,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
     <div class="qty" id="saltType"></div>
     <div class="lab">加入量（目標每天 1 g）</div>
     <div class="qty" id="saltG"></div>
-    <label class="fld">其他克數（可不填）<input id="saltCustom" type="number" inputmode="decimal" step="0.1" min="0.1" max="10" placeholder="例如 0.8"></label>
+    <label class="fld">其他克數（可不填）<input id="saltCustom" type="number" inputmode="decimal" step="0.1" min="0.1" max="1" placeholder="例如 0.8"></label>
     <div class="sub" id="saltSub2"></div>
     <label class="fld">備註（可不填）<input id="saltNote" maxlength="120" placeholder="例如：加入管灌奶 200 ml"></label>
     <div class="hint" id="saltHint"></div>
@@ -405,7 +405,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
     <div class="lab">本次量（ml）</div>
     <div class="qty" id="natMl"></div>
     <label class="fld">自訂 ml（可不填）<input id="natCustom" type="number" inputmode="numeric" min="1" max="2000" placeholder="例如 75"></label>
-    <label class="fld" id="natSaltWrap" hidden>同時加鹽 g（可不填）<input id="natSalt" type="number" inputmode="decimal" step="0.1" min="0" max="10" placeholder="例如 0.5"></label>
+    <label class="fld" id="natSaltWrap" hidden>同時加鹽 g（可不填）<input id="natSalt" type="number" inputmode="decimal" step="0.1" min="0" max="1" placeholder="例如 0.5"></label>
     <label class="fld">備註（可不填）<input id="natNote" maxlength="120" placeholder="例如：分兩次、用溫水稀釋"></label>
     <div class="hint" id="natHint"></div>
     <button class="big" id="natSave">儲存</button>
@@ -1565,12 +1565,14 @@ $('#visBody').addEventListener('click', async e => {
 
 /* ---------- 每日加鹽（管灌奶）：每天一次，目標 1 g ----------
    資料存在 intake/{yyyy-mm-dd}，entries 陣列；規則需允許家人讀寫 intake */
-const SALT_TARGET = 1, SALT_GRAMS = [0.5, 1, 1.5, 2], SALT_TYPES = ['台鹽', '其他'], SODIUM_MG_PER_G = 393; // 1 g 鹽約含 393 mg 鈉
+/* 每天鹽量上限 1 g，寫死在程式中，網頁上不能更改（所有加鹽來源合計都算） */
+const SALT_TARGET = 1, SALT_DAILY_MAX = 1, SALT_GRAMS = [0.5, 1], SALT_TYPES = ['台鹽', '其他'], SODIUM_MG_PER_G = 393; // 1 g 鹽約含 393 mg 鈉
 let saltDays = [], saltG = SALT_TARGET, saltType = '台鹽';
 const saltDay = day => saltDays.find(d => d.day === day);
 const saltTotal = d => Math.round((d ? d.entries.reduce((s, e) => s + (+e.grams || 0), 0) : 0) * 10) / 10;
 const fmtG = g => String(Math.round(g * 10) / 10);
 const saltStatus = g => !g ? '未加' : g === SALT_TARGET ? '達標' : g < SALT_TARGET ? '未達' : '超過';
+const saltRemain = () => Math.max(0, Math.round((SALT_DAILY_MAX - saltAll(dayKey(Date.now()))) * 10) / 10);
 
 function renderSaltToday() {
   const g = saltAll(dayKey(Date.now()));
@@ -1578,18 +1580,20 @@ function renderSaltToday() {
 }
 function renderSaltOpts() {
   $('#saltType').innerHTML = SALT_TYPES.map(t => `<button class="chip" type="button" data-t="${esc(t)}" aria-pressed="${saltType === t}">${esc(t)}</button>`).join('');
-  $('#saltG').innerHTML = SALT_GRAMS.map(x => `<button class="chip" type="button" data-g="${x}" aria-pressed="${saltG === x}">${fmtG(x)} g${x === SALT_TARGET ? '（目標）' : ''}</button>`).join('');
-  $('#saltSave').disabled = !(saltG > 0);
+  const remain = saltRemain();
+  $('#saltG').innerHTML = SALT_GRAMS.map(x => `<button class="chip" type="button" data-g="${x}" aria-pressed="${saltG === x}"${x > remain ? ' disabled' : ''}>${fmtG(x)} g${x === SALT_TARGET ? '（目標）' : ''}</button>`).join('');
+  $('#saltSave').disabled = !(saltG > 0 && saltG <= remain);
   $('#saltSub2').textContent = saltG > 0 ? '約 ' + Math.round(saltG * SODIUM_MG_PER_G) + ' mg 鈉' : '請選擇或輸入克數';
-  const have = saltAll(dayKey(Date.now()));
-  $('#saltHint').textContent = have ? '今天已加 ' + fmtG(have) + ' g。再加一次會變成 ' + fmtG(Math.round((have + saltG) * 10) / 10) + ' g，請確認。' : '';
+  $('#saltHint').textContent = remain <= 0 ? '今天已加滿 1 g，不能再加鹽。'
+    : saltG > remain ? '今天最多只能再加 ' + fmtG(remain) + ' g。'
+    : '今天還可以加 ' + fmtG(remain) + ' g（每天上限 1 g）。';
 }
 function renderSaltRecent() {
   const d = saltDay(dayKey(Date.now())), es = d ? [...d.entries].sort((a, b) => b.at - a.at) : [];
   $('#saltRecent').innerHTML = es.length ? es.map(e => `<div class="row"><time>${hm(e.at)}</time><span></span><div><div class="t">${fmtG(e.grams)} g · ${esc(e.type || '台鹽')}</div>${e.note ? `<div class="n">${esc(e.note)}</div>` : ''}<div class="m">${esc(e.who || '')}</div></div><button class="del" type="button" data-intake-day="${esc(d.day)}" data-intake-del="${esc(e.id)}" aria-label="刪除這筆加鹽">✕</button></div>`).join('') : '<div class="sub">今天還沒有記錄</div>';
 }
 function openSalt() {
-  saltG = SALT_TARGET; saltType = '台鹽'; $('#saltNote').value = ''; $('#saltCustom').value = '';
+  saltG = Math.min(SALT_TARGET, saltRemain()); saltType = '台鹽'; $('#saltNote').value = ''; $('#saltCustom').value = '';
   $('#saltSub').textContent = todayLabel() + ' · 管灌奶加入的鹽，每天一次';
   renderSaltOpts(); renderSaltRecent(); openSheet('saltSheet');
 }
@@ -1598,11 +1602,11 @@ $('#saltType').addEventListener('click', e => { const b = e.target.closest('[dat
 $('#saltG').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; saltG = +b.dataset.g; $('#saltCustom').value = ''; renderSaltOpts(); });
 $('#saltCustom').addEventListener('input', e => {
   const v = Math.round(+e.target.value * 10) / 10;
-  saltG = e.target.value !== '' && v > 0 && v <= 10 ? v : 0;
+  saltG = e.target.value !== '' && v > 0 && v <= saltRemain() ? v : 0;
   renderSaltOpts();
 });
 $('#saltSave').addEventListener('click', async () => {
-  if (!me || !(saltG > 0)) return;
+  if (!me || !(saltG > 0) || saltG > saltRemain()) return;
   const at = Date.now(), day = dayKey(at);
   const entry = { id: uid(), at, grams: saltG, type: saltType, note: $('#saltNote').value.trim(), who: me.displayName || me.email, by: me.uid };
   try {
@@ -1664,7 +1668,6 @@ function renderNatMgr() {
   $('#natMgr').innerHTML = natItems.map((it, i) => `<div class="inl" style="flex-wrap:wrap;margin-top:8px">
       <input data-f="name" data-i="${i}" value="${esc(it.name)}" placeholder="名稱">
       <input data-f="dose" data-i="${i}" type="number" value="${it.dose}" placeholder="每次 ml">
-      <input data-f="saltG" data-i="${i}" type="number" step="0.1" value="${it.saltG}" placeholder="每日加鹽 g（0＝不設）">
       <button type="button" data-nat-save="${i}">儲存</button><button type="button" data-nat-remove="${i}">刪除</button></div>`).join('')
     + `<div class="inl" style="flex-wrap:wrap;margin-top:14px">
       <input id="natNewName" placeholder="新項目名稱（例如：優酪乳）">
@@ -1674,7 +1677,7 @@ function renderNatMgr() {
 function readNatRows() {
   return natItems.map((_, i) => {
     const q = f => document.querySelector(`#natMgr [data-f="${f}"][data-i="${i}"]`).value;
-    return { name: q('name').trim(), dose: Math.max(0, Math.round(+q('dose') || 0)), saltG: Math.max(0, Math.round((+q('saltG') || 0) * 10) / 10) };
+    return { name: q('name').trim(), dose: Math.max(0, Math.round(+q('dose') || 0)), saltG: natItems[i].saltG };
   });
 }
 async function saveNatItems(items, msg) {
@@ -1705,6 +1708,7 @@ $('#natCustom').addEventListener('input', e => {
 $('#natSave').addEventListener('click', async () => {
   const it = natItem(natPick); if (!me || !it || !(natMl > 0)) return;
   const salt = it.saltG > 0 ? Math.round((+$('#natSalt').value || 0) * 10) / 10 : 0;
+  if (salt < 0 || salt > saltRemain()) { $('#natHint').textContent = '加鹽會超過每天上限 1 g，目前今天還可加 ' + fmtG(saltRemain()) + ' g'; return; }
   const at = Date.now(), day = dayKey(at);
   const entry = { id: uid(), at, item: it.name, ml: natMl, salt, note: $('#natNote').value.trim(), who: me.displayName || me.email, by: me.uid };
   try {
@@ -1793,7 +1797,7 @@ onAuthStateChanged(auth, u => {
   }, e => failMsg('讀取加鹽', e)));
   unsubs.push(onSnapshot(doc(fs, 'config', 'nutrition'), s => {
     const a = s.exists() ? s.data().items : null;
-    natItems = Array.isArray(a) && a.length ? a.map(x => ({ name: String(x.name), dose: +x.dose || 0, saltG: +x.saltG || 0 })) : NUT_DEFAULT;
+    natItems = Array.isArray(a) && a.length ? a.map(x => ({ name: String(x.name), dose: +x.dose || 0, saltG: x.name === '蔬菜汁' ? SALT_DAILY_MAX : 0 })) : NUT_DEFAULT;
     renderNatToday(); if ($('#natSheet').classList.contains('on')) renderNatOpts();
     if ($('#natSheet').classList.contains('on')) renderNatMgr();
   }, e => { if (!denied(e)) console.error('config/nutrition', e); }));
