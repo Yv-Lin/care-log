@@ -809,4 +809,1003 @@ function renderLog() {
       sub2 = dpB + `<span class="badge ok">反抽正常</span>${res ? res.slice(1) : '無殘留'}${w != null ? `・等待 ${w} 分後灌食` : ''}`;
     }
     const fever = isFever(l), bphi = isBPAlert(l);
-    out += `<div class="row${l.kind === 'check' ? ' wrow' : ''}${fever ? ' fever' : ''}${bphi ? ' bphi' : ''}" data-id="${esc(l.id)}"><time class="tnum">${esc(hm(l.at))}</time><i class="dot" style="--c:${esc((t && t.color) || '#888')}"></i><
+    out += `<div class="row${l.kind === 'check' ? ' wrow' : ''}${fever ? ' fever' : ''}${bphi ? ' bphi' : ''}" data-id="${esc(l.id)}"><time class="tnum">${esc(hm(l.at))}</time><i class="dot" style="--c:${esc((t && t.color) || '#888')}"></i><div><div class="t">${title}</div>${sub2 ? `<div class="sub2">${sub2}</div>` : ''}<div class="m">${esc(l.who || '家人')} 記錄${l.created && Math.abs(l.created - l.at) > 5 * 6e4 ? ' · 補登' : ''}</div>${l.note ? `<div class="n">${esc(l.note)}</div>` : ''}</div>${canDelete(l) ? `<button class="del" data-del="${esc(l.id)}" aria-label="刪除這筆紀錄">×</button>` : ''}</div>`;
+  }
+  if (logs.filter(l => filter === 'all' || l.taskId === filter).length > limit) out += '<button class="more" id="more">顯示更早的紀錄</button>';
+  $('#log').innerHTML = out;
+}
+function renderAll() {
+  renderWaitBars(); renderKeys(); renderFilters(); renderLog();
+  if ($('#taskSheet').classList.contains('on')) renderTaskList();
+  if ($('#xlSheet').classList.contains('on')) renderExport();
+  if (cur && $('#logSheet').classList.contains('on')) { const t = tasks.find(x => x.id === cur.id); if (t) { cur = t; $('#lsOpt').hidden = !opts(cur).length; renderOpts(); renderRest(); } }
+}
+
+/* ---------- 彈出視窗 ---------- */
+const openSheet = id => $('#' + id).classList.add('on');
+const closeSheet = () => document.querySelectorAll('.sheet.on').forEach(s => s.classList.remove('on'));
+document.querySelectorAll('.sheet:not(.cf)').forEach(s => s.addEventListener('click', e => { if (e.target === s || e.target.hasAttribute('data-close')) closeSheet(); }));
+// 每個選項視窗右上角加一個 ×，不必滑到底部就能直接關閉
+document.querySelectorAll('.sheet:not(#cfSheet) .card').forEach(c => c.insertAdjacentHTML('afterbegin', '<div class="xrow"><button class="xbtn" type="button" aria-label="關閉">×</button></div>'));
+document.addEventListener('click', e => {
+  const x = e.target.closest('.xbtn'); if (!x) return;
+  if (x.closest('#tmSheet')) closeTime(); else closeSheet();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#cfSheet').classList.contains('on')) cfDone(false); else if ($('#tmSheet').classList.contains('on')) closeTime(); else closeSheet(); } });
+
+function openLog(id) {
+  const tk = tasks.find(t => t.id === id); if (!tk) return;
+  if (isFeedLocked(tk)) { explainLock(tk); return; }
+  cur = tk;
+  if (isTube(cur)) return openTube(id);
+  if (isTemp(cur)) return openTemp(id);
+  if (isBP(cur)) return openBP(id);
+  $('#logSheet .card').style.setProperty('--c', cur.color || COLORS[0]);
+  $('#lsTitle span').textContent = cur.name;
+  const l = lastOf(cur.id);
+  $('#lsLast').textContent = l ? '上次：' + dayLabel(l.at) + ' ' + hm(l.at) + '（' + ago(l.at) + '）' : '尚無紀錄';
+  $('#lsNote').value = '';
+  sel = new Set(); $('#lsHint').textContent = ''; $('#lsRestHint').textContent = ''; $('#lsPreName').value = ''; setConfirm(false);
+  renderRest();
+  $('#lsOpt').hidden = !opts(cur).length;
+  $('#lsOptLab').textContent = /藥/.test(cur.name) ? '這次吃了哪些？（可複選）' : '這次的內容？（點選一項，必要時可複選）';
+  renderOpts(); openSheet('logSheet');
+}
+function renderOpts() {
+  if (!cur) return; const ps = presets(cur);
+  $('#lsPreLab').hidden = !ps.length;
+  $('#lsPre').innerHTML = ps.map((p, i) => { const on = p.items.length === sel.size && p.items.every(x => sel.has(x));
+    return `<button class="pre" data-pre="${i}" aria-pressed="${on}"><b>${esc(p.name)}</b><small>${esc(p.items.join('、'))}</small></button>`; }).join('');
+  $('#lsOpts').innerHTML = opts(cur).map(o => { const l = lastItem(cur.id, o);
+    const when = l ? '上次 ' + (dayKey(l.at) === dayKey(Date.now()) ? '今天' : dayLabel(l.at).split(' · ').pop()) + ' ' + hm(l.at) : '尚未記錄';
+    return `<button class="opt" data-opt="${esc(o)}" aria-pressed="${sel.has(o)}"><b>${esc(o)}</b><small>${esc(when)}</small></button>`; }).join('');
+  renderRule();
+}
+
+function renderRest() {
+  const box = $('#lsRest'), r = cur && isRestBlocked(cur) ? restAt(Date.now()) : null;
+  if (!r) { box.hidden = true; return; }
+  box.innerHTML = `<b>灌食後需休息 ${FEED_REST.minutes} 分鐘</b><div class="ln no"><i>!</i><span>${esc(hm(r.log.at))} ${esc(r.log.task)}，${esc(hm(r.end))} 前請勿${esc(cur.name)}或移動</span></div><div class="res no">還要等 ${r.left} 分鐘</div>`;
+  box.hidden = false;
+}
+const restWarnings = at => { const r = cur && isRestBlocked(cur) ? restAt(at) : null;
+  return r ? [`${hm(r.log.at)} 剛灌食，${hm(r.end)} 前不建議${cur.name}（還差 ${r.left} 分鐘）`] : []; };
+
+/* ---------- 用藥規則檢查 ---------- */
+const hasItem = (l, x) => Array.isArray(l.items) && l.items.includes(x);
+const shortWhen = t => { const k = dayKey(t), n = Date.now(); const d = new Date(t);
+  return (k === dayKey(n) ? '' : k === dayKey(n - 864e5) ? '昨天 ' : (d.getMonth() + 1) + '/' + d.getDate() + ' ') + hm(t); };
+const rulesFor = t => MED_RULES.filter(R => opts(t).includes(R.med));
+function ruleStatus(R, at) {
+  const st = tasks.find(t => new RegExp(R.stoolTask).test(t.name || ''));
+  const day = dayKey(at);
+  const cnt = st ? logs.filter(l => l.taskId === st.id && hasItem(l, R.stoolItem) && dayKey(l.at) === day && l.at <= at).length : 0;
+  const lastR = logs.find(l => l.taskId === cur.id && hasItem(l, R.med) && l.at <= at);
+  const lastO = logs.find(l => l.taskId === cur.id && Array.isArray(l.items) && l.items.some(x => x !== R.med) && l.at <= at);
+  const nextR = lastR ? lastR.at + R.everyHours * 36e5 : 0, nextO = lastO ? lastO.at + R.gapMinutes * 6e4 : 0;
+  const lines = [
+    { ok: cnt >= R.minPerDay, txt: `今日${R.stoolItem} ${cnt} 次（需 ${R.minPerDay} 次以上）` + (st ? '' : `・找不到「${R.stoolTask.split('|')[0]}」項目`) },
+    { ok: at >= nextR, txt: lastR ? `上次${R.med} ${shortWhen(lastR.at)}，每 ${R.everyHours} 小時一次` + (at < nextR ? `，${shortWhen(nextR)} 後才可再用` : '') : `近期沒有${R.med}紀錄` },
+    { ok: at >= nextO, txt: lastO ? `上次其他藥 ${shortWhen(lastO.at)}（${lastO.items.filter(x => x !== R.med).join('、')}），需間隔 ${R.gapMinutes} 分` + (at < nextO ? `，${shortWhen(nextO)} 後` : '') : '近期沒有其他用藥紀錄' }
+  ];
+  const ok = lines.every(x => x.ok);
+  const earliest = Math.max(nextR, nextO);
+  return { lines, ok, cntOk: lines[0].ok, earliest, lastR };
+}
+function ruleWarnings(at) {
+  const w = [], chosen = [...sel];
+  for (const R of rulesFor(cur)) {
+    const s = ruleStatus(R, at), others = chosen.filter(x => x !== R.med);
+    if (chosen.includes(R.med)) {
+      const bad = s.lines.filter(x => !x.ok).length;
+      if (bad) w.push(`${R.med}有 ${bad} 項使用條件不符合（見上方紅色驚嘆號）`);
+      if (others.length) w.push(`${R.med}不能和其他藥一起吃（${others.join('、')}），要間隔 ${R.gapMinutes} 分鐘`);
+    } else if (others.length && s.lastR && at < s.lastR.at + R.gapMinutes * 6e4) {
+      w.push(`${R.med} ${shortWhen(s.lastR.at)} 才吃過，其他藥要到 ${shortWhen(s.lastR.at + R.gapMinutes * 6e4)} 後`);
+    }
+  }
+  return w;
+}
+function renderRule() {
+  const rs = cur ? rulesFor(cur) : [], box = $('#lsRule');
+  if (!rs.length) { box.hidden = true; return; }
+  const now = Date.now();
+  box.innerHTML = rs.map(R => { const s = ruleStatus(R, now);
+    const res = s.ok ? `目前可以使用${R.med}`
+      : !s.cntOk ? `今日${R.stoolItem}未達 ${R.minPerDay} 次，暫不需使用${R.med}`
+      : `最早 ${shortWhen(s.earliest)} 可以使用${R.med}`;
+    return `<b>${esc(R.med)}使用條件</b>` + s.lines.map(x => `<div class="ln${x.ok ? '' : ' no'}"><i>${x.ok ? '✓' : '!'}</i><span>${esc(x.txt)}</span></div>`).join('')
+      + `<div class="res${s.ok ? '' : ' no'}">${esc(res)}</div>`; }).join('');
+  box.hidden = false;
+}
+let confirmed = false;
+function setConfirm(on) {
+  confirmed = on;
+  $('#lsNow').textContent = on ? '仍要以現在時間記錄' : '以現在時間送出';
+}
+$('#lsPre').addEventListener('click', e => { const b = e.target.closest('[data-pre]'); if (!b) return; const p = presets(cur)[+b.dataset.pre]; if (p) { sel = new Set(p.items.filter(x => opts(cur).includes(x))); $('#lsHint').textContent = ''; setConfirm(false); renderOpts(); } });
+$('#lsOpts').addEventListener('click', e => { const b = e.target.closest('[data-opt]'); if (!b) return; const o = b.dataset.opt; sel.has(o) ? sel.delete(o) : sel.add(o); $('#lsHint').textContent = ''; setConfirm(false); renderOpts(); });
+
+/* ---------- 量血壓 ---------- */
+let bp = { arm: '', atInit: '' };
+const bpLogs = id => logs.filter(l => l.taskId === id && l.kind === 'bp' && (isFinite(l.sys) || isFinite(l.spo2)));
+const bpNum = id => { const v = parseInt($('#' + id).value, 10); return isFinite(v) ? v : null; };
+function openBP(id) {
+  cur = tasks.find(t => t.id === id); if (!cur) return;
+  const recs = bpLogs(cur.id), last = recs.find(l => isFinite(l.sys)), lastS = recs.find(l => isFinite(l.spo2));
+  let arm = ''; try { arm = localStorage.getItem('care-bp-arm') || ''; } catch (e) {}
+  bp = { arm: arm || (last && last.arm) || BP_ARMS[0], atInit: localInput(Date.now()) };
+  $('#bpSheet .card').style.setProperty('--c', cur.color || COLORS[0]);
+  $('#bpTitle span').textContent = cur.name;
+  const r0 = recs[0];
+  $('#bpLast').textContent = r0 ? '上次：' + [isFinite(r0.sys) ? r0.sys + '/' + r0.dia : '', r0.pulse ? '脈搏 ' + r0.pulse : '', isFinite(r0.spo2) ? '血氧 ' + r0.spo2 + '%' : ''].filter(Boolean).join('，') + '（' + shortWhen(r0.at) + '，' + ago(r0.at) + '）・數字先帶入上次的值' : '尚無紀錄，點數字欄位直接輸入';
+  $('#bpSys').value = last ? last.sys : ''; $('#bpDia').value = last ? last.dia : ''; const lastP = recs.find(l => l.pulse);
+  $('#bpPul').value = ''; $('#bpPul').placeholder = lastP ? '上次' + lastP.pulse : '';
+  $('#bpSpo').value = ''; $('#bpSpo').placeholder = lastS ? '上次' + lastS.spo2 : '';
+  $('#bpAt').value = bp.atInit; $('#bpNote').value = ''; $('#bpHint').textContent = '';
+  renderBP(); openSheet('bpSheet'); requestAnimationFrame(drawBPSpark);
+}
+function renderBP() {
+  const s = bpNum('bpSys'), d = bpNum('bpDia'), p = bpNum('bpPul'), o = bpNum('bpSpo'), card = $('#bpSheet .card');
+  const so = o ? spo2Level(o) : null, parts = [];
+  if (s && d) { const lv = bpLevel(s, d); card.style.setProperty('--lv', so && so.alert && !lv.alert ? so.color : lv.color); parts.push(`${esc(s)}/${esc(d)} mmHg・${esc(lv.label)}`); }
+  else if (so) card.style.setProperty('--lv', so.color);
+  else card.style.setProperty('--lv', 'var(--mute)');
+  const small = [p ? `脈搏 ${esc(p)} 次/分・${esc(pulseLabel(p))}` : '', so ? `血氧 ${esc(o)}%・${esc(so.label.replace('血氧', ''))}` : ''].filter(Boolean).join('　');
+  $('#bpSum').innerHTML = (parts[0] || (so ? '' : '請輸入血壓或血氧')) + (small ? `<small>${small}</small>` : '');
+  $('#bpSend').textContent = '記錄' + [s && d ? ' ' + s + '/' + d : '', p ? ' 脈搏 ' + p : '', o ? ' 血氧 ' + o + '%' : ''].filter(Boolean).join('，') || '記錄';
+  if (!(s && d) && !o) $('#bpSend').textContent = '記錄血壓・血氧';
+  $('#bpArm').innerHTML = BP_ARMS.map(x => `<button data-arm="${esc(x)}" aria-pressed="${x === bp.arm}">${esc(x)}</button>`).join('');
+  const rec = bpLogs(cur.id).slice(0, 5);
+  $('#bpRecLab').hidden = !rec.length; $('#bpSparkBox').hidden = !rec.some(l => isFinite(l.sys));
+  $('#bpRecent').innerHTML = rec.map(l => { const x = isFinite(l.sys) ? bpLevel(l.sys, l.dia) : null;
+    const hb = isFinite(l.sys), so = isFinite(l.spo2) ? spo2Level(l.spo2) : null;
+    return `<div><span>${esc(shortWhen(l.at))}</span><b class="tnum" style="color:${hb ? x.color : so.color}">${hb ? esc(l.sys) + '/' + esc(l.dia) : '—'}</b><span>${[hb ? esc(x.label) : '', l.pulse ? '脈搏 ' + esc(l.pulse) : '', so ? '<b style="color:' + so.color + '">血氧 ' + esc(l.spo2) + '%</b>' : ''].filter(Boolean).join('・')}</span></div>`; }).join('');
+}
+function drawBPSpark() {
+  const svg = $('#bpSpark'), pts = bpLogs(cur ? cur.id : '').filter(l => isFinite(l.sys)).slice(0, 12).reverse();
+  if (!pts.length || !svg.clientWidth) { svg.innerHTML = ''; return; }
+  const W = svg.clientWidth, H = svg.clientHeight, pad = 14;
+  const all = pts.flatMap(p => [p.sys, p.dia]), lo = Math.min(55, ...all) - 5, hi = Math.max(150, ...all) + 5;
+  const x = i => pts.length === 1 ? W / 2 : pad + i * (W - pad * 2) / (pts.length - 1);
+  const y = v => pad + (hi - v) * (H - pad * 2) / (hi - lo);
+  const line = (k, c) => `<polyline fill="none" stroke="${c}" stroke-width="2" points="${pts.map((p, i) => x(i) + ',' + y(p[k])).join(' ')}"/>`
+    + pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p[k])}" r="4" fill="${bpLevel(p.sys, p.dia).color}"/>`).join('');
+  svg.innerHTML = `<line x1="0" x2="${W}" y1="${y(140)}" y2="${y(140)}" stroke="#c62828" stroke-dasharray="4 4"/><text x="4" y="${y(140) - 4}" font-size="11" fill="#c62828">140</text>`
+    + `<line x1="0" x2="${W}" y1="${y(90)}" y2="${y(90)}" stroke="#c62828" stroke-dasharray="4 4" opacity=".5"/><text x="4" y="${y(90) - 4}" font-size="11" fill="#c62828" opacity=".7">90</text>`
+    + line('sys', 'var(--ink)') + line('dia', 'var(--mute)')
+    + `<text x="${W - 4}" y="12" text-anchor="end" font-size="11" fill="var(--mute)">上線收縮壓・下線舒張壓</text>`;
+}
+$('#bpSheet').addEventListener('click', e => {
+  const b = e.target.closest('[data-b]'); if (b) {
+    const id = { sys: 'bpSys', dia: 'bpDia', pul: 'bpPul', spo: 'bpSpo' }[b.dataset.b], base = { sys: 120, dia: 80, pul: 75, spo: 97 }[b.dataset.b];
+    const v = bpNum(id); $('#' + id).value = Math.min(b.dataset.b === 'spo' ? 100 : 300, Math.max(0, (v == null ? base : v) + +b.dataset.s)); $('#bpHint').textContent = ''; return renderBP(); }
+  const a = e.target.closest('[data-arm]'); if (a) { bp.arm = a.dataset.arm; try { localStorage.setItem('care-bp-arm', bp.arm); } catch (er) {} return renderBP(); }
+});
+['bpSys', 'bpDia', 'bpPul', 'bpSpo'].forEach((id, i, arr) => {
+  const el = $('#' + id);
+  el.addEventListener('focus', () => el.select());
+  el.addEventListener('input', () => { el.value = el.value.replace(/[^0-9]/g, '').slice(0, 3); $('#bpHint').textContent = '';
+    renderBP(); if (el.value.length === 3 || (id !== 'bpSys' && el.value.length === 2 && +el.value >= 40)) { const nx = arr[i + 1]; if (nx) $('#' + nx).focus(); } });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const nx = arr[i + 1]; nx ? $('#' + nx).focus() : el.blur(); } });
+});
+$('#bpSend').addEventListener('click', async () => {
+  if (!me || !cur) return;
+  const s = bpNum('bpSys'), d = bpNum('bpDia'), p = bpNum('bpPul'), o = bpNum('bpSpo');
+  const hasBP = s != null || d != null;
+  const err = !hasBP && o == null ? '請輸入血壓或血氧' : o != null && (o < 50 || o > 100) ? '血氧數字看起來不對（50～100）' : !hasBP ? ''
+    : !s || !d ? '血壓要同時填收縮壓和舒張壓' : s < 50 || s > 260 ? '收縮壓數字看起來不對（50～260）' : d < 30 || d > 160 ? '舒張壓數字看起來不對（30～160）'
+    : s <= d ? '收縮壓（上）應該比舒張壓（下）大，請確認有沒有填反' : p != null && (p < 30 || p > 220) ? '脈搏數字看起來不對（30～220）' : '';
+  if (err) { $('#bpHint').textContent = err; return; }
+  const v = $('#bpAt').value, at = v === bp.atInit ? Date.now() : new Date(v).getTime();
+  if (!isFinite(at)) { $('#bpAt').focus(); return; }
+  const rec = { taskId: cur.id, task: cur.name, at, created: Date.now(), kind: 'bp', items: [],
+    note: $('#bpNote').value.trim(), who: me.displayName || me.email, by: me.uid };
+  if (hasBP) { rec.sys = s; rec.dia = d; rec.arm = bp.arm; rec.items.push(s + '/' + d); }
+  if (p != null) rec.pulse = p;
+  if (o != null) { rec.spo2 = o; rec.items.push('血氧 ' + o + '%'); }
+  const msg = [hasBP ? s + '/' + d + '（' + bpLevel(s, d).label + '）' : '', o != null ? '血氧 ' + o + '%（' + spo2Level(o).label.replace('血氧', '') + '）' : ''].filter(Boolean).join('，');
+  const id = uid(); closeSheet();
+  try { await setDoc(doc(fs, 'logs', id), rec); undoId = id; undoRestore = null; showToast('已記錄 ' + msg); }
+  catch (e2) { failMsg('送出', e2); }
+});
+
+/* ---------- 量體溫 ---------- */
+let tp = { v: 36.5, site: '', atInit: '' };
+const tempLogs = id => logs.filter(l => l.taskId === id && l.kind === 'temp' && isFinite(l.value));
+function openTemp(id) {
+  cur = tasks.find(t => t.id === id); if (!cur) return;
+  const recent = tempLogs(cur.id), last = recent[0];
+  let site = ''; try { site = localStorage.getItem('care-temp-site') || ''; } catch (e) {}
+  tp = { v: last ? last.value : 36.5, site: site || (last && last.site) || TEMP_SITES[0], atInit: localInput(Date.now()) };
+  $('#tempSheet .card').style.setProperty('--c', cur.color || COLORS[0]);
+  $('#tpTitle span').textContent = cur.name;
+  $('#tpLast').textContent = last ? '上次：' + fmtT(last.value) + '°C（' + shortWhen(last.at) + '，' + ago(last.at) + '）・數字先帶入上次的值' : '尚無體溫紀錄';
+  $('#tpAt').value = tp.atInit; $('#tpNote').value = '';
+  renderTemp(); openSheet('tempSheet'); requestAnimationFrame(drawSpark);
+}
+function renderTemp() {
+  tp.v = Math.min(42, Math.max(34, Math.round(tp.v * 10) / 10));
+  const lv = tempLevel(tp.v), card = $('#tempSheet .card');
+  card.style.setProperty('--lv', lv.color);
+  $('#tpVal').textContent = fmtT(tp.v);
+  $('#tpStat').textContent = lv.label + (lv.label === '發燒' ? '・請留意並依醫囑處理' : '');
+  const whole = Math.floor(tp.v + 1e-9), dec = Math.round((tp.v - whole) * 10);
+  $('#tpInt').innerHTML = [35, 36, 37, 38, 39, 40].map(n => `<button data-i="${n}" aria-pressed="${n === whole}">${n}</button>`).join('');
+  $('#tpDec').innerHTML = [0,1,2,3,4,5,6,7,8,9].map(n => `<button data-dc="${n}" aria-pressed="${n === dec}">.${n}</button>`).join('');
+  $('#tpSite').innerHTML = TEMP_SITES.map(x => `<button data-site="${esc(x)}" aria-pressed="${x === tp.site}">${esc(x)}</button>`).join('');
+  $('#tpSend').textContent = '記錄體溫 ' + fmtT(tp.v) + '°C（' + lv.label + '）';
+  const rec = tempLogs(cur.id).slice(0, 5);
+  $('#tpRecLab').hidden = $('#tpSparkBox').hidden = !rec.length;
+  $('#tpRecent').innerHTML = rec.map(l => { const x = tempLevel(l.value);
+    return `<div><span>${esc(shortWhen(l.at))}</span><b class="tnum" style="color:${x.color}">${esc(fmtT(l.value))}°C</b><span>${esc(x.label)}${l.site ? '・' + esc(l.site) : ''}</span></div>`; }).join('');
+}
+function drawSpark() {
+  const svg = $('#tpSpark'), pts = tempLogs(cur ? cur.id : '').slice(0, 12).reverse();
+  if (pts.length < 1 || !svg.clientWidth) { svg.innerHTML = ''; return; }
+  const W = svg.clientWidth, H = svg.clientHeight, pad = 14;
+  const vals = pts.map(p => p.value), lo = Math.min(35.5, ...vals) - 0.2, hi = Math.max(38.5, ...vals) + 0.2;
+  const x = i => pts.length === 1 ? W / 2 : pad + i * (W - pad * 2) / (pts.length - 1);
+  const y = v => pad + (hi - v) * (H - pad * 2) / (hi - lo);
+  const fy = y(TEMP_LEVELS[2].below);
+  svg.innerHTML = `<line x1="0" x2="${W}" y1="${fy}" y2="${fy}" stroke="#c62828" stroke-dasharray="4 4" stroke-width="1"/>`
+    + `<text x="4" y="${fy - 4}" text-anchor="start" font-size="11" fill="#c62828">38°C</text>`
+    + `<polyline fill="none" stroke="var(--mute)" stroke-width="2" points="${pts.map((p, i) => x(i) + ',' + y(p.value)).join(' ')}"/>`
+    + pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.value)}" r="4.5" fill="${tempLevel(p.value).color}"/>`).join('');
+}
+$('#tempSheet').addEventListener('click', e => {
+  const d = e.target.closest('[data-d]'); if (d) { tp.v += +d.dataset.d; return renderTemp(); }
+  const i = e.target.closest('[data-i]'); if (i) { const dec = Math.round((tp.v - Math.floor(tp.v + 1e-9)) * 10); tp.v = +i.dataset.i + dec / 10; return renderTemp(); }
+  const c = e.target.closest('[data-dc]'); if (c) { tp.v = Math.floor(tp.v + 1e-9) + +c.dataset.dc / 10; return renderTemp(); }
+  const st = e.target.closest('[data-site]'); if (st) { tp.site = st.dataset.site; try { localStorage.setItem('care-temp-site', tp.site); } catch (er) {} return renderTemp(); }
+});
+$('#tpSend').addEventListener('click', async () => {
+  if (!me || !cur) return;
+  const v = $('#tpAt').value, at = v === tp.atInit ? Date.now() : new Date(v).getTime();
+  if (!isFinite(at)) { $('#tpAt').focus(); return; }
+  const val = Math.round(tp.v * 10) / 10, lv = tempLevel(val);
+  const rec = { taskId: cur.id, task: cur.name, at, created: Date.now(), kind: 'temp', value: val, site: tp.site, items: [fmtT(val) + '°C'],
+    note: $('#tpNote').value.trim(), who: me.displayName || me.email, by: me.uid };
+  const id = uid(); closeSheet();
+  try { await setDoc(doc(fs, 'logs', id), rec); undoId = id; undoRestore = null; showToast('已記錄體溫 ' + fmtT(val) + '°C（' + lv.label + '）'); }
+  catch (e) { failMsg('送出', e); }
+});
+
+/* ---------- 寫入資料 ---------- */
+const taskData = (t, extra) => Object.assign({ name: t.name, color: t.color, order: t.order || 0, options: opts(t), presets: presets(t) }, extra);
+async function saveTask(t, extra) { try { await setDoc(doc(fs, 'tasks', t.id), taskData(t, extra)); return true; } catch (e) { failMsg('儲存', e); return false; } }
+
+$('#lsPreBtn').addEventListener('click', async () => {
+  const n = $('#lsPreName').value.trim();
+  if (!sel.size) { $('#lsHint').textContent = '請先勾選要放進組合的項目'; return; }
+  if (!n) { $('#lsPreName').focus(); return; }
+  const items = opts(cur).filter(o => sel.has(o));
+  const ps = presets(cur).filter(p => p.name !== n).concat([{ name: n, items }]);
+  if (await saveTask(cur, { presets: ps })) { cur = Object.assign({}, cur, { presets: ps }); $('#lsPreName').value = ''; $('.savep').open = false; renderOpts(); }
+});
+
+function needPick() {
+  if (!opts(cur).length || sel.size) return false;
+  $('#lsHint').textContent = '請先選擇內容' + (presets(cur).length ? '，或點常用組合' : ''); $('#lsHint').scrollIntoView({ block: 'center' });
+  return true;
+}
+async function save(at) {
+  if (!me || needPick()) return;
+  const hasOpt = opts(cur).length, picking = $('#tmSheet').classList.contains('on');
+  if (!confirmed) { const w = ruleWarnings(at).concat(restWarnings(at));
+    if (at > Date.now() + 6e4) w.unshift(`${shortWhen(at)} 還沒到，請確認日期和時間`);
+    if (w.length) { const html = w.map(x => `<div>注意：${esc(x)}</div>`).join('') + '<div>確定已經做了，請再按一次記錄。</div>';
+      $(picking ? '#tmHint' : $('#lsOpt').hidden ? '#lsRestHint' : '#lsHint').innerHTML = html; setConfirm(true); if (picking) renderTime(); return; } }
+  const id = uid();
+  const rec = { taskId: cur.id, task: cur.name, at, created: Date.now(), note: $('#lsNote').value.trim(), who: me.displayName || me.email, by: me.uid };
+  if (hasOpt) rec.items = opts(cur).filter(o => sel.has(o));
+  closeSheet();
+  try { await setDoc(doc(fs, 'logs', id), rec); undoId = id; undoRestore = null; showToast('已記錄「' + cur.name + (rec.items ? '：' + rec.items.join('、') : '') + '」 ' + hm(at)); }
+  catch (e) { failMsg('送出', e); }
+}
+$('#lsNow').addEventListener('click', () => save(Date.now()));
+
+/* ---------- 指定日期時間 ---------- */
+let tmAt = 0;
+const TM_DAYS = ['今天', '昨天', '前天'], TM_AGO = [[10, '10 分前'], [30, '30 分前'], [60, '1 小時前'], [120, '2 小時前']];
+const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return dayKey(d); };
+function openTime() {
+  if (!cur || needPick()) return;
+  $('#tmSheet .card').style.setProperty('--c', cur.color || COLORS[0]);
+  $('#tmTitle span').textContent = cur.name + (sel.size ? '：' + opts(cur).filter(o => sel.has(o)).join('、') : '');
+  $('#lsHint').textContent = ''; $('#lsRestHint').textContent = '';
+  setTime(Date.now()); openSheet('tmSheet');
+}
+const closeTime = () => { $('#tmSheet').classList.remove('on'); setConfirm(false); };
+/* 改了時間，先前的提醒就要重新判斷 */
+function setTime(at) { if (isFinite(at)) tmAt = Math.floor(at / 6e4) * 6e4; $('#tmHint').textContent = ''; setConfirm(false); renderTime(); }
+function renderTime() {
+  const day = dayKey(tmAt), put = (id, v) => { if ($(id).value !== v) $(id).value = v; };
+  $('#tmDays').innerHTML = TM_DAYS.map((x, i) => `<button data-day="${i}" aria-pressed="${day === daysAgo(i)}">${x}</button>`).join('');
+  $('#tmAgo').innerHTML = TM_AGO.map(([m, x]) => `<button data-ago="${m}">${x}</button>`).join('');
+  put('#tmDate', day); put('#tmTime', hm(tmAt));
+  $('#tmOk').textContent = (confirmed ? '仍要記錄 ' : '送出 ') + (day === daysAgo(0) ? '今天 ' : '') + shortWhen(tmAt);
+}
+const joinTime = (day, time) => new Date(day + 'T' + time).getTime();
+$('#lsAtBtn').addEventListener('click', openTime);
+$('#tmSheet').addEventListener('click', e => {
+  if (e.target.id === 'tmSheet' || e.target.id === 'tmBack') return closeTime();
+  if (e.target.id === 'tmOk') return save(tmAt);
+  const d = e.target.closest('[data-day]'); if (d) return setTime(joinTime(daysAgo(+d.dataset.day), hm(tmAt)));
+  const a = e.target.closest('[data-ago]'); if (a) return setTime(Date.now() - a.dataset.ago * 6e4);
+  const s = e.target.closest('[data-tm]'); if (s) return setTime(tmAt + s.dataset.tm * 6e4);
+});
+['tmDate', 'tmTime'].forEach(id => $('#' + id).addEventListener('change', () => setTime(joinTime($('#tmDate').value, $('#tmTime').value))));
+
+function showToast(m) { $('#toastMsg').textContent = m; $('#toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').classList.remove('on'); undoId = null; undoRestore = null; }, 8000); }
+$('#toastBtn').addEventListener('click', async () => {
+  try { if (undoRestore) await undoRestore(); else if (undoId) await deleteDoc(doc(fs, 'logs', undoId)); } catch (e) { failMsg('復原', e); }
+  undoId = null; undoRestore = null; $('#toast').classList.remove('on'); });
+
+/* ---------- 刪除前確認 ---------- */
+function askConfirm(title, bodyHtml, warn, okText, safe) {
+  $('#cfTitle').textContent = title; $('#cfBody').innerHTML = bodyHtml; $('#cfWarn').textContent = warn || '';
+  $('#cfOk').textContent = okText || '確定刪除'; $('#cfOk').classList.toggle('danger', !safe);
+  $('#cfNo').textContent = safe ? '知道了' : '取消';
+  $('#cfSheet').classList.add('on'); $('#cfNo').focus();
+  return new Promise(r => { cfResolve = r; });
+}
+function cfDone(v) { $('#cfSheet').classList.remove('on'); const r = cfResolve; cfResolve = null; if (r) r(v); }
+$('#cfOk').addEventListener('click', () => cfDone(true));
+$('#cfNo').addEventListener('click', () => cfDone(false));
+$('#cfSheet').addEventListener('click', e => { if (e.target.id === 'cfSheet') cfDone(false); });
+const strip = o => { const { id, ...d } = o; return d; };
+
+$('#log').addEventListener('click', async e => {
+  const b = e.target.closest('[data-del]');
+  if (b) { const l = logs.find(x => x.id === b.dataset.del); if (!l) return;
+    if (!canDelete(l)) { renderLog(); return; } /* 過了午夜，畫面上的 × 已經失效 */
+    const items = Array.isArray(l.items) && l.items.length ? '：' + l.items.join('、') : (l.kind === 'check' ? '：暫停（反抽有殘留）' : '');
+    const act = restAt(Date.now()), unlocking = act && act.log.id === l.id;
+    const ok = await askConfirm(unlocking ? '取消這次灌食？' : '確定要刪除這筆紀錄嗎？',
+      `<b>${esc(hm(l.at))}　${esc(l.task)}${esc(items)}</b><div class="sub">${esc(dayLabel(l.at))}・${esc(l.who || '家人')} 記錄</div>${l.note ? `<div class="sub">備註：${esc(l.note)}</div>` : ''}`,
+      (unlocking ? '刪除後會立刻解除翻身、換尿布、灌食的鎖定。' : '') + '刪除後全家都會看不到這筆紀錄。若誤刪，可在 8 秒內按「復原」。', unlocking ? '刪除並解除鎖定' : '');
+    if (!ok) return;
+    const data = strip(l), id = l.id;
+    try { await deleteDoc(doc(fs, 'logs', id)); undoId = null; undoRestore = () => setDoc(doc(fs, 'logs', id), data); showToast('已刪除「' + l.task + '」' + hm(l.at) + ' 的紀錄'); }
+    catch (err) { denied(err) ? status('這筆紀錄不能刪除，需要的話請找管理者處理。', true) : failMsg('刪除', err); } return; }
+  if (e.target.id === 'more') { limit += 200; renderLog(); }
+});
+$('#keys').addEventListener('click', async e => {
+  const k = e.target.closest('[data-task]'); if (k) return openLog(k.dataset.task);
+  if (e.target.id === 'seed') {
+    try { const b = writeBatch(fs); for (const t of DEFAULT_TASKS) { const { id, ...d } = t; b.set(doc(fs, 'tasks', id), taskData(d, {})); } await b.commit(); }
+    catch (err) { failMsg('建立項目', err); } return; }
+  if (e.target.closest('#manage')) { tMsg(''); renderTaskList(); renderSw(); openSheet('taskSheet'); }
+});
+$('#filters').addEventListener('click', e => { if (e.target.id === 'sortBtn') { asc = !asc; renderFilters(); renderLog(); return; } const c = e.target.closest('[data-f]'); if (!c) return; filter = c.dataset.f; limit = 200; renderFilters(); renderLog(); });
+
+/* ---------- 管理項目 ---------- */
+function renderSw() { $('#tColors').innerHTML = COLORS.map(c => `<button style="--c:${c}" data-c="${c}" aria-label="顏色 ${c}" aria-pressed="${c === pick}"></button>`).join(''); }
+$('#tColors').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { pick = b.dataset.c; renderSw(); } });
+let focusNew = false;
+async function addOption() {
+  const t = tasks.find(x => x.id === editing), inp = $('#oNew'); if (!t || !inp) return;
+  const v = inp.value.trim();
+  if (!v) { tMsg('請先輸入選項名稱', true); inp.focus(); return; }
+  if (opts(t).includes(v)) { tMsg('「' + v + '」已經有了', true); inp.focus(); return; }
+  if (await saveTask(t, { options: opts(t).concat([v]) })) { tMsg('已加入「' + v + '」，可以繼續輸入下一個'); focusNew = true; renderTaskList(); }
+}
+$('#tList').addEventListener('keydown', e => { if (e.target.id === 'oNew' && e.key === 'Enter') { e.preventDefault(); addOption(); } });
+$('#tName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#tAdd').click(); } });
+function renderTaskList() {
+  $('#tList').innerHTML = tasks.map(t => {
+    const o = opts(t), ps = presets(t);
+    let h = `<div class="tr"><i style="--c:${esc(t.color)}"></i><span>${esc(t.name)}${o.length ? '<br><small class="sub">' + o.length + ' 個選項・' + ps.length + ' 個組合</small>' : ''}</span><button class="ob" data-oed="${esc(t.id)}">${editing === t.id ? '收起' : '選項'}</button><button class="del" data-tdel="${esc(t.id)}" aria-label="刪除項目 ${esc(t.name)}">×</button></div>`;
+    if (editing === t.id) h += `<div class="oed"><h4>可選擇的選項（例如藥名、份量）</h4><div>${o.map((x, i) => `<span class="tag">${esc(x)}<button data-orm="${i}" aria-label="移除 ${esc(x)}">×</button></span>`).join('') || '<span class="sub">尚無選項，沒有選項時按下就直接記錄</span>'}</div>
+      <div class="inl"><input id="oNew" maxlength="12" placeholder="新增選項，例如：胃藥"><button id="oAdd">加入</button></div>
+      <h4 style="margin-top:12px">常用組合</h4><div>${ps.map((p, i) => `<span class="tag">${esc(p.name)}：${esc(p.items.join('、'))}<button data-prm="${i}" aria-label="刪除組合 ${esc(p.name)}">×</button></span>`).join('') || '<span class="sub">記錄時勾選後，可「存成常用組合」</span>'}</div></div>`;
+    return h; }).join('') || '<div class="sub">尚無項目</div>';
+  if (focusNew && $('#oNew')) { $('#oNew').focus(); focusNew = false; }
+}
+$('#tList').addEventListener('click', async e => {
+  const ob = e.target.closest('[data-oed]'); if (ob) { editing = editing === ob.dataset.oed ? null : ob.dataset.oed; renderTaskList(); return; }
+  const t = tasks.find(x => x.id === editing);
+  if (t && e.target.id === 'oAdd') { await addOption(); return; }
+  const or = e.target.closest('[data-orm]'); if (t && or) { const name = opts(t)[+or.dataset.orm]; await saveTask(t, { options: opts(t).filter(x => x !== name), presets: presets(t).map(p => ({ name: p.name, items: p.items.filter(x => x !== name) })).filter(p => p.items.length) }); return; }
+  const pr = e.target.closest('[data-prm]'); if (t && pr) { const i = +pr.dataset.prm; await saveTask(t, { presets: presets(t).filter((_, j) => j !== i) }); return; }
+  const b = e.target.closest('[data-tdel]'); if (!b) return;
+  const tk = tasks.find(x => x.id === b.dataset.tdel); if (!tk) return;
+  const n = logs.filter(l => l.taskId === tk.id).length;
+  const ok = await askConfirm('確定要刪除這個項目嗎？',
+    `<b>${esc(tk.name)}</b>${opts(tk).length ? `<div class="sub">選項：${esc(opts(tk).join('、'))}</div>` : ''}`,
+    `刪除後首頁的「${tk.name}」按鈕會消失，選項和常用組合也會一起刪除。以前的 ${n} 筆紀錄會保留。`, '確定刪除項目');
+  if (!ok) return;
+  const data = strip(tk), id = tk.id;
+  try { await deleteDoc(doc(fs, 'tasks', id)); undoId = null; undoRestore = () => setDoc(doc(fs, 'tasks', id), data); showToast('已刪除項目「' + tk.name + '」'); }
+  catch (err) { failMsg('刪除', err); }
+});
+$('#tAdd').addEventListener('click', async () => {
+  const n = $('#tName').value.trim(); if (!n) { $('#tName').focus(); return; }
+  const order = tasks.reduce((m, t) => Math.max(m, t.order || 0), 0) + 1;
+  try { await setDoc(doc(fs, 'tasks', uid()), { name: n, color: pick, order, options: [], presets: [] }); $('#tName').value = ''; pick = COLORS[(COLORS.indexOf(pick) + 1) % COLORS.length]; renderSw(); }
+  catch (err) { failMsg('新增', err); }
+});
+
+/* ---------- 轉出 Excel 並寄給管理者 ----------
+   用登入者自己的 Gmail 寄出，需先在 Google Cloud 的同一個專案啟用 Gmail API。
+   只要求「寄信」權限（gmail.send），不能讀取信件；授權只留在記憶體，關閉網頁就消失 */
+const EXCEL_LIB = { src: 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js', integrity: 'sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz' };
+const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const XL_RANGES = [['today', '今天', 1], ['week', '近 7 天', 7], ['month', '近 30 天', 30], ['all', '全部', 0]];
+let mailAuth = null, xlBusy = false, xlQuick = 'week', excelLib = null;
+
+const xlMsg = (m, ok) => { const h = $('#xlHint'); h.textContent = m; h.style.color = ok ? 'var(--deep)' : 'var(--acc)';
+  if (m && !xlBusy && !$('#xlSheet').classList.contains('on')) status(m, !ok); };
+const userMsg = m => Object.assign(new Error(m), { shown: true });
+
+function setRange(id) {
+  const r = XL_RANGES.find(x => x[0] === id), d = new Date(); if (!r) return;
+  xlQuick = id;
+  $('#xlTo').value = r[2] ? dayKey(d) : '';
+  d.setDate(d.getDate() - (r[2] - 1));
+  $('#xlFrom').value = r[2] ? dayKey(d) : '';
+}
+/* 起訖時間（含結束日整天）；沒填代表不限 */
+function xlRange() {
+  const f = $('#xlFrom').value, t = $('#xlTo').value;
+  const from = f ? new Date(f + 'T00:00').getTime() : 0, to = t ? new Date(t + 'T23:59:59.999').getTime() : Number.MAX_SAFE_INTEGER;
+  return { from, to, ok: from <= to };
+}
+const loadedRange = r => logs.filter(l => l.at >= r.from && l.at <= r.to);
+const rangeLoaded = r => logsAll || (logs.length > 0 && r.from > logs[logs.length - 1].at);
+
+function renderExport() {
+  $('#xlQuick').innerHTML = XL_RANGES.map(([id, name]) => `<button data-xr="${id}" aria-pressed="${id === xlQuick}">${name}</button>`).join('');
+  const r = xlRange(), n = r.ok ? loadedRange(r).length : 0, part = r.ok && !rangeLoaded(r);
+  $('#xlInfo').innerHTML = `<b>${!r.ok ? '結束日期不能早於開始日期' : part ? '共 ' + n + ' 筆以上（更早的紀錄會一併轉出）' : n ? '共 ' + n + ' 筆紀錄' : '這段期間沒有紀錄'}</b>`
+    + `<div class="kv"><span>寄件者</span><span>${esc(me ? me.email : '')}</span></div>`
+    + `<div class="kv"><span>收件者</span><span>${adminEmails.length ? esc(adminEmails.join('、')) : '讀不到管理者信箱，請管理者檢查 Firestore 的 config/admin'}</span></div>`;
+  const none = xlBusy || !r.ok || (!n && !part);
+  $('#xlMail').disabled = none || !adminEmails.length; $('#xlDown').disabled = none;
+}
+
+function loadExcel() {
+  return excelLib || (excelLib = new Promise((ok, no) => {
+    const s = Object.assign(document.createElement('script'), { src: EXCEL_LIB.src, integrity: EXCEL_LIB.integrity, crossOrigin: 'anonymous' });
+    s.onload = () => ok(window.ExcelJS);
+    s.onerror = () => { excelLib = null; s.remove(); no(userMsg('Excel 元件載入失敗，請檢查網路後再試。')); };
+    document.head.append(s);
+  }));
+}
+
+async function exportLogs() {
+  const r = xlRange();
+  let list = loadedRange(r);
+  if (!rangeLoaded(r)) {
+    const s = await getDocs(query(collection(fs, 'logs'), where('at', '>=', r.from), where('at', '<=', r.to), orderBy('at', 'desc')));
+    list = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(l => isFinite(l.at));
+  }
+  if (!list.length) throw userMsg('這段期間沒有紀錄。');
+  return list.sort((a, b) => a.at - b.at);
+}
+
+function logContent(l) {
+  const dp = l.diaper === 'changed' ? '灌食前已換尿布；' : l.diaper === 'clean' ? '尿布檢查乾淨；' : '';
+  if (l.kind === 'check' && l.check === 'wait') return dp + `暫停（反抽有殘留，等 ${l.waitMin || 30} 分，${hm(l.at + (l.waitMin || 30) * 6e4)} 再確認）`;
+  const extra = l.kind === 'temp' ? l.site : l.kind === 'bp' ? (isFinite(l.sys) ? l.arm : '') : l.check === 'ok' ? '反抽正常' : '';
+  const main = Array.isArray(l.items) ? l.items.join('、') : '';
+  return dp + (main && extra ? `${main}（${extra}）` : main || extra || '');
+}
+function logLevel(l) {
+  if (l.kind === 'temp' && isFinite(l.value)) return tempLevel(l.value).label;
+  if (l.kind !== 'bp') return '';
+  return [isFinite(l.sys) ? bpLevel(l.sys, l.dia).label : '', l.pulse && pulseLabel(l.pulse) !== '正常' ? '脈搏' + pulseLabel(l.pulse) : '', isFinite(l.spo2) ? spo2Level(l.spo2).label : ''].filter(Boolean).join('、');
+}
+const num = v => v != null && isFinite(v) ? +v : null;
+
+async function buildExcel(list) {
+  const ExcelJS = await loadExcel();
+  const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('照護紀錄', { views: [{ state: 'frozen', ySplit: 1 }] });
+  ws.columns = [
+    { header: '日期', key: 'day', width: 12, style: { numFmt: 'yyyy/mm/dd' } },
+    { header: '時間', key: 'time', width: 8, style: { numFmt: 'hh:mm' } },
+    { header: '項目', key: 'task', width: 12 },
+    { header: '內容', key: 'content', width: 34 },
+    { header: '判讀', key: 'level', width: 20 },
+    { header: '體溫 °C', key: 'temp', width: 9, style: { numFmt: '0.0' } },
+    { header: '收縮壓', key: 'sys', width: 8 },
+    { header: '舒張壓', key: 'dia', width: 8 },
+    { header: '脈搏', key: 'pulse', width: 7 },
+    { header: '血氧 %', key: 'spo2', width: 8 },
+    { header: '反抽量 ml', key: 'residual', width: 11 },
+    { header: '備註', key: 'note', width: 32 },
+    { header: '記錄者', key: 'who', width: 14 },
+    { header: '補登', key: 'late', width: 7 }
+  ];
+  for (const l of list) {
+    const d = new Date(l.at), bp = l.kind === 'bp';
+    const row = ws.addRow({
+      /* Excel 沒有時區，用 UTC 存當地日期，時間存成一天的比例 */
+      day: new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), time: (d.getHours() * 60 + d.getMinutes()) / 1440,
+      task: l.task || '', content: logContent(l), level: logLevel(l),
+      temp: l.kind === 'temp' ? num(l.value) : null, sys: bp ? num(l.sys) : null, dia: bp ? num(l.dia) : null, pulse: bp ? num(l.pulse) : null, spo2: bp ? num(l.spo2) : null,
+      residual: num(l.residual), note: l.note || '', who: l.who || '家人', late: l.created && Math.abs(l.created - l.at) > 5 * 6e4 ? '補登' : ''
+    });
+    row.alignment = { vertical: 'top', wrapText: true };
+    if (isFever(l) || isBPAlert(l)) row.getCell('level').font = { bold: true, color: { argb: 'FFC62828' } };
+  }
+  const head = ws.getRow(1);
+  head.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  head.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F4E79' } };
+  ws.autoFilter = { from: 'A1', to: { row: 1, column: ws.columnCount } };
+  Object.assign(ws.pageSetup, { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '1:1' });
+  const span = [$('#xlFrom').value || dayKey(list[0].at), $('#xlTo').value || dayKey(list[list.length - 1].at)];
+  return { bytes: new Uint8Array(await wb.xlsx.writeBuffer()), count: list.length, span, name: `照護紀錄_${span.join('_')}.xlsx` };
+}
+
+/* 必須直接在按鈕點擊時呼叫，否則瀏覽器會擋授權視窗 */
+async function authorizeMail() {
+  if (mailAuth && mailAuth.until > Date.now()) return mailAuth.token;
+  const p = new GoogleAuthProvider();
+  p.addScope('https://www.googleapis.com/auth/gmail.send');
+  p.setCustomParameters({ login_hint: me.email });
+  const c = GoogleAuthProvider.credentialFromResult(await reauthenticateWithPopup(me, p));
+  if (!c || !c.accessToken) throw userMsg('沒有取得寄信授權，請再試一次。');
+  mailAuth = { token: c.accessToken, until: Date.now() + 50 * 6e4 };
+  return mailAuth.token;
+}
+
+const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
+const b64Text = s => b64(new TextEncoder().encode(s));
+const mimeWord = s => s.match(/.{1,14}/gu).map(x => '=?UTF-8?B?' + b64Text(x) + '?=').join('\r\n ');
+const lines76 = s => s.replace(/.{76}/g, '$&\r\n');
+function buildMail(x) {
+  const cut = 'care_' + uid(), span = x.span[0] === x.span[1] ? x.span[0] : x.span.join(' ～ ');
+  const text = `您好，\r\n\r\n附件是家人照護紀錄（${span}），共 ${x.count} 筆。\r\n\r\n由 ${me.displayName || me.email} 從「家人照護紀錄」轉出。\r\n`;
+  return [
+    'To: ' + adminEmails.join(', '),
+    'Subject: ' + mimeWord(`家人照護紀錄 ${span}（${x.count} 筆）`),
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/mixed; boundary="${cut}"`, '',
+    '--' + cut, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', lines76(b64Text(text)),
+    '--' + cut, `Content-Type: ${XLSX_TYPE}`, 'Content-Transfer-Encoding: base64',
+    `Content-Disposition: attachment;\r\n filename*=UTF-8''${encodeURIComponent(x.name)}`, '', lines76(b64(x.bytes)),
+    '--' + cut + '--', ''
+  ].join('\r\n');
+}
+async function sendMail(token, x) {
+  const raw = b64Text(buildMail(x)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw })
+  });
+  if (res.ok) return;
+  const body = await res.text(); console.error('Gmail', res.status, body);
+  if (res.status === 401 || /insufficient/i.test(body)) mailAuth = null;
+  throw userMsg(/SERVICE_DISABLED|accessNotConfigured/.test(body) ? '還沒有啟用 Gmail API，請管理者到 Google Cloud 啟用後再試。'
+    : /insufficient/i.test(body) ? '沒有取得寄信權限。請再按一次，並在 Google 授權畫面允許傳送電子郵件。'
+    : res.status === 401 ? '寄信授權已過期，請再按一次。'
+    : /failedPrecondition|FAILED_PRECONDITION/.test(body) ? '這個 Google 帳號沒有 Gmail 信箱，請改用「只下載 Excel」。'
+    : res.status === 429 ? '寄信次數太多，請稍後再試。'
+    : `寄送失敗（${res.status}），請稍後再試，或改用「只下載 Excel」。`);
+}
+function exportError(e) {
+  if (e && e.shown) return e.message;
+  console.error(e);
+  const c = (e && e.code) || '';
+  return /popup-closed|cancelled-popup|user-cancelled/.test(c) ? '已取消授權，信件沒有寄出。'
+    : c === 'auth/popup-blocked' ? '授權視窗被瀏覽器擋住了，請允許彈出視窗後再試。'
+    : c === 'auth/user-mismatch' ? '請選擇目前登入的帳號（' + me.email + '）來授權。'
+    : denied(e) ? '沒有權限讀取紀錄，這個 Google 帳號不在家人名單內。'
+    : '轉出失敗，請檢查網路後再試' + (c ? '（' + c + '）' : '') + '。';
+}
+async function runExport(mail) {
+  if (!isAdmin() || xlBusy) return;
+  xlBusy = true; renderExport();
+  let msg, ok = false;
+  try {
+    let token; if (mail) { xlMsg('請在 Google 視窗允許寄信…', true); token = await authorizeMail(); }
+    xlMsg('正在製作 Excel…', true);
+    const x = await buildExcel(await exportLogs());
+    if (mail) { xlMsg('正在寄送…', true); await sendMail(token, x); msg = `已寄出 ${x.count} 筆紀錄給 ${adminEmails.join('、')}`; }
+    else {
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([x.bytes], { type: XLSX_TYPE })), download: x.name });
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+      msg = `已下載 ${x.count} 筆紀錄`;
+    }
+    ok = true;
+  } catch (e) { msg = exportError(e); }
+  xlBusy = false; xlMsg(msg, ok); renderExport();
+}
+$('#xlOpen').addEventListener('click', () => {
+  if (!xlBusy) { setRange('week'); xlMsg(''); }
+  renderExport(); openSheet('xlSheet'); loadExcel().catch(() => {});
+});
+$('#xlQuick').addEventListener('click', e => { const b = e.target.closest('[data-xr]'); if (b) { setRange(b.dataset.xr); xlMsg(''); renderExport(); } });
+['xlFrom', 'xlTo'].forEach(id => $('#' + id).addEventListener('change', () => { xlQuick = ''; xlMsg(''); renderExport(); }));
+$('#xlMail').addEventListener('click', () => runExport(true));
+$('#xlDown').addEventListener('click', () => runExport(false));
+
+/* ---------- 登入與即時同步 ---------- */
+$('#login').addEventListener('click', async () => {
+  const p = new GoogleAuthProvider();
+  try { await signInWithPopup(auth, p); }
+  catch (e) { if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') await signInWithRedirect(auth, p); else status('登入失敗：' + e.code + '（若在 LINE 裡開啟，請改用 Chrome 或 Safari）', true); }
+});
+$('#me').addEventListener('click', e => { if (e.target.id === 'logout') signOut(auth); });
+
+/* ---------- 今日狀況（症狀）與回診摘要 ----------
+   每天一份文件 symptoms/{yyyy-mm-dd}，entries 陣列記錄每次；自訂症狀存在 config/symptoms */
+const SYM_DEFAULT = ['咳嗽', '流鼻水', '黃鼻涕', '喉嚨痛', '發燒', '拉肚子', '嘔吐', '食慾不好', '精神不好', '睡不好', '呼吸喘', '紅疹'];
+let symDays = [], symCustom = [], symPick = new Set(), visRange = 30;
+const symList = () => [...new Set([...SYM_DEFAULT, ...symCustom])];
+const symToday = () => symDays.find(d => d.day === dayKey(Date.now()));
+const todayLabel = () => { const d = new Date(); return (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + WK[d.getDay()]; };
+
+function renderSymToday() {
+  const d = symToday(), n = d ? d.entries.length : 0;
+  $('#symToday').textContent = n ? '今天已記錄 ' + n + ' 次' : '今天尚未記錄';
+}
+function renderSymOpts() {
+  $('#symOpts').innerHTML = symList().map(s => `<button class="opt" type="button" data-sym="${esc(s)}" aria-pressed="${symPick.has(s)}"><b>${esc(s)}</b>${symCustom.includes(s) ? `<span class="optx" data-del="${esc(s)}" role="button" aria-label="刪除自訂症狀 ${esc(s)}">刪除</span>` : ''}</button>`).join('');
+  $('#symSave').disabled = !symPick.size;
+}
+function renderSymRecent() {
+  const d = symToday(), es = d ? [...d.entries].sort((a, b) => b.at - a.at) : [];
+  $('#symRecent').innerHTML = es.length ? es.map(e => `<div class="row"><time>${hm(e.at)}</time><span></span><div><div class="t">${esc(e.items.join('、'))}</div>${e.note ? `<div class="n">${esc(e.note)}</div>` : ''}<div class="m">${esc(e.who || '')}</div></div><button class="del" type="button" data-sym-del="${esc(e.id)}" aria-label="刪除這筆今日狀況">✕</button></div>`).join('') : '<div class="sub">今天還沒有記錄</div>';
+}
+function openSym() {
+  symPick = new Set(); $('#symNote').value = ''; $('#symNew').value = ''; $('#symHint').textContent = '';
+  $('#symSub').textContent = todayLabel() + ' · 點選後按儲存';
+  renderSymOpts(); renderSymRecent(); openSheet('symSheet');
+}
+$('#symOpen').addEventListener('click', openSym);
+$('#symOpts').addEventListener('click', async e => {
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    e.stopPropagation();
+    const s = del.dataset.del;
+    if (!await askConfirm('刪除自訂症狀？', `<p>「${esc(s)}」會從全家的清單移除。</p><p>已經記錄過的紀錄不會被刪除。</p>`, '')) return;
+    try {
+      await setDoc(doc(fs, 'config', 'symptoms'), { items: arrayRemove(s) }, { merge: true });
+      symCustom = symCustom.filter(x => x !== s); symPick.delete(s); renderSymOpts();
+      showToast('已刪除自訂症狀「' + s + '」');
+    } catch (err) { failMsg('刪除症狀', err); }
+    return;
+  }
+  const b = e.target.closest('[data-sym]'); if (!b) return;
+  const s = b.dataset.sym; symPick.has(s) ? symPick.delete(s) : symPick.add(s); renderSymOpts();
+});
+$('#symAdd').addEventListener('click', async () => {
+  const n = $('#symNew').value.trim(); if (!n) { $('#symNew').focus(); return; }
+  if (symList().includes(n)) { symPick.add(n); $('#symNew').value = ''; renderSymOpts(); return; }
+  try {
+    await setDoc(doc(fs, 'config', 'symptoms'), { items: arrayUnion(n) }, { merge: true });
+    symCustom.push(n); symPick.add(n); $('#symNew').value = ''; renderSymOpts();
+  } catch (err) { failMsg('新增症狀', err); }
+});
+$('#symRecent').addEventListener('click', async e => {
+  const b = e.target.closest('[data-sym-del]'); if (!b || !me) return;
+  const d = symToday(), entry = d && d.entries.find(x => x.id === b.dataset.symDel); if (!entry) return;
+  if (!await askConfirm('刪除這筆今日狀況？', `<p>${hm(entry.at)}　${esc(entry.items.join('、'))}</p><p>刪除後無法復原。</p>`, '')) return;
+  try {
+    await setDoc(doc(fs, 'symptoms', d.day), { entries: arrayRemove(entry) }, { merge: true });
+    showToast('已刪除一筆今日狀況');
+  } catch (err) { failMsg('刪除今日狀況', err); }
+});
+
+$('#symSave').addEventListener('click', async () => {
+  if (!me || !symPick.size) return;
+  const at = Date.now(), day = dayKey(at);
+  const entry = { id: uid(), at, items: [...symPick], note: $('#symNote').value.trim(), who: me.displayName || me.email, by: me.uid };
+  try {
+    await setDoc(doc(fs, 'symptoms', day), { day, entries: arrayUnion(entry) }, { merge: true });
+    closeSheet();
+    undoId = null; undoRestore = () => setDoc(doc(fs, 'symptoms', day), { day, entries: arrayRemove(entry) }, { merge: true });
+    showToast('已記錄今日狀況：' + entry.items.join('、'));
+  } catch (err) { failMsg('儲存', err); }
+});
+
+/* 回診摘要：依期間列出每天的症狀，並附上當天的體溫、血壓、血氧、脈搏 */
+const VIS_RANGES = [[7, '近 7 天'], [30, '近 30 天'], [0, '全部']];
+function renderVisRange() {
+  $('#visRange').innerHTML = VIS_RANGES.map(([n, l]) => `<button class="chip" data-vr="${n}" aria-pressed="${visRange === n}">${l}</button>`).join('');
+}
+/* 回診摘要：每個日曆日都列出加鹽狀況（沒加也會標示），再附上症狀與生命徵象 */
+function visDay(k) {
+  const sd = symDays.find(x => x.day === k), ad = saltDay(k);
+  const ls = logs.filter(l => dayKey(l.at) === k); // logs 是新到舊排序
+  const temps = ls.filter(l => l.kind === 'temp' && isFinite(l.value)).map(l => l.value);
+  const bp = ls.find(l => l.kind === 'bp' && isFinite(l.sys));
+  const spo = ls.filter(l => isFinite(l.spo2)).map(l => l.spo2);
+  const pul = ls.find(l => isFinite(l.pulse));
+  const vit = [
+    temps.length ? '體溫最高 ' + fmtT(Math.max(...temps)) + '°C' : '',
+    bp ? '血壓 ' + bp.sys + '/' + bp.dia : '',
+    spo.length ? '血氧最低 ' + Math.min(...spo) + '%' : '',
+    pul ? '脈搏 ' + pul.pulse : ''
+  ].filter(Boolean);
+  const [y, m, dd] = k.split('-');
+  const g = saltAll(k);
+  const salt = `<div class="visv">${g ? '🧂 加鹽 ' + fmtG(g) + ' g（' + saltStatus(g) + '）' : '<span style="color:var(--acc)">🧂 未加鹽</span>'}</div>`;
+  const saltList = ad ? `<ul>${[...ad.entries].sort((a, b) => a.at - b.at).map(e => `<li><span class="tnum">${hm(e.at)}</span> 加鹽 ${fmtG(e.grams)} g（${esc(e.type || '台鹽')}）${e.note ? '（' + esc(e.note) + '）' : ''}${isAdmin() ? ` <button class="noprint" type="button" data-intake-day="${esc(k)}" data-intake-del="${esc(e.id)}" aria-label="刪除這筆加鹽" style="border:0;background:none;color:var(--acc);font-size:14px">刪除</button>` : ''}</li>`).join('')}</ul>` : '';
+  const symList = sd && sd.entries.length ? `<ul>${[...sd.entries].sort((a, b) => a.at - b.at).map(e => `<li><span class="tnum">${hm(e.at)}</span> ${esc(e.items.join('、'))}${e.note ? '（' + esc(e.note) + '）' : ''}${isAdmin() ? ` <button class="noprint" type="button" data-sym-day="${esc(k)}" data-sym-del="${esc(e.id)}" aria-label="刪除這筆紀錄" style="border:0;background:none;color:var(--acc);font-size:14px">刪除</button>` : ''}</li>`).join('')}</ul>` : '';
+  return `<div class="visday"><div class="visd">${+m}/${+dd}（${WK[new Date(+y, +m - 1, +dd).getDay()]}）</div>`
+    + salt + natLine(k) + saltList + natList(k) + symList
+    + (vit.length ? `<div class="visv">${vit.map(esc).join(' · ')}</div>` : '') + '</div>';
+}
+function renderVisit() {
+  renderVisRange();
+  const recDays = [...symDays.map(d => d.day), ...saltDays.map(d => d.day), ...natDays.map(d => d.day)];
+  const earliest = recDays.length ? recDays.reduce((a, b) => (a < b ? a : b)) : dayKey(Date.now());
+  const days = [];
+  for (let i = 0; ; i++) {
+    const k = dayKey(Date.now() - i * 864e5);
+    if (visRange ? i >= visRange : k < earliest) break;
+    days.push(k);
+  }
+  let met = 0, recorded = 0, total = 0;
+  days.forEach(k => { const g = saltAll(k); if (g) recorded++; if (g === SALT_TARGET) met++; total += g; });
+  const count = {};
+  days.forEach(k => { const sd = symDays.find(d => d.day === k); if (sd) new Set(sd.entries.flatMap(e => e.items)).forEach(s => { count[s] = (count[s] || 0) + 1; }); });
+  const top = Object.entries(count).sort((a, b) => b[1] - a[1]);
+  $('#visSub').textContent = (visRange ? '近 ' + visRange + ' 天' : '全部紀錄') + ' · 列印日期 ' + todayLabel();
+  $('#visSummary').innerHTML = natSummaryHtml(days) + `<div class="visum"><span class="tag">🧂 加鹽達標 <b>${met} / ${days.length} 天</b></span><span class="tag">未加鹽 <b>${days.length - recorded} 天</b></span><span class="tag">有加鹽日平均 <b>${recorded ? fmtG(Math.round(total / recorded * 10) / 10) : 0} g</b></span></div>`
+    + (top.length ? '<div class="visum">' + top.map(([s, n]) => `<span class="tag">${esc(s)} <b>${n} 天</b></span>`).join('') + '</div>' : '<div class="sub">這段期間沒有症狀記錄</div>');
+  $('#visBody').innerHTML = days.map(visDay).join('');
+}
+$('#visitOpen').addEventListener('click', () => { renderVisit(); openSheet('visitSheet'); });
+$('#visRange').addEventListener('click', e => { const b = e.target.closest('[data-vr]'); if (!b) return; visRange = +b.dataset.vr; renderVisit(); });
+$('#visPrint').addEventListener('click', () => window.print());
+/* 管理者可以刪除任何一天的今日狀況（回診摘要中） */
+$('#visBody').addEventListener('click', async e => {
+  const b = e.target.closest('[data-sym-del]'); if (!b || !isAdmin()) return;
+  const d = symDays.find(x => x.day === b.dataset.symDay), entry = d && d.entries.find(x => x.id === b.dataset.symDel); if (!entry) return;
+  if (!await askConfirm('刪除這筆今日狀況？', `<p>${esc(d.day)} ${hm(entry.at)}　${esc(entry.items.join('、'))}</p><p>刪除後無法復原。</p>`, '')) return;
+  try {
+    await setDoc(doc(fs, 'symptoms', d.day), { entries: arrayRemove(entry) }, { merge: true });
+    showToast('已刪除 ' + d.day + ' 的一筆今日狀況');
+  } catch (err) { failMsg('刪除今日狀況', err); }
+});
+
+/* ---------- 每日加鹽（管灌奶）：每天一次，目標 1 g ----------
+   資料存在 intake/{yyyy-mm-dd}，entries 陣列；規則需允許家人讀寫 intake */
+const SALT_TARGET = 1, SALT_GRAMS = [0.5, 1, 1.5, 2], SALT_TYPES = ['台鹽', '其他'], SODIUM_MG_PER_G = 393; // 1 g 鹽約含 393 mg 鈉
+let saltDays = [], saltG = SALT_TARGET, saltType = '台鹽';
+const saltDay = day => saltDays.find(d => d.day === day);
+const saltTotal = d => Math.round((d ? d.entries.reduce((s, e) => s + (+e.grams || 0), 0) : 0) * 10) / 10;
+const fmtG = g => String(Math.round(g * 10) / 10);
+const saltStatus = g => !g ? '未加' : g === SALT_TARGET ? '達標' : g < SALT_TARGET ? '未達' : '超過';
+
+function renderSaltToday() {
+  const g = saltAll(dayKey(Date.now()));
+  $('#saltToday').textContent = g ? '今天 ' + fmtG(g) + ' g（' + saltStatus(g) + '）' : '今天尚未加鹽';
+}
+function renderSaltOpts() {
+  $('#saltType').innerHTML = SALT_TYPES.map(t => `<button class="chip" type="button" data-t="${esc(t)}" aria-pressed="${saltType === t}">${esc(t)}</button>`).join('');
+  $('#saltG').innerHTML = SALT_GRAMS.map(x => `<button class="chip" type="button" data-g="${x}" aria-pressed="${saltG === x}">${fmtG(x)} g${x === SALT_TARGET ? '（目標）' : ''}</button>`).join('');
+  $('#saltSave').disabled = !(saltG > 0);
+  $('#saltSub2').textContent = saltG > 0 ? '約 ' + Math.round(saltG * SODIUM_MG_PER_G) + ' mg 鈉' : '請選擇或輸入克數';
+  const have = saltAll(dayKey(Date.now()));
+  $('#saltHint').textContent = have ? '今天已加 ' + fmtG(have) + ' g。再加一次會變成 ' + fmtG(Math.round((have + saltG) * 10) / 10) + ' g，請確認。' : '';
+}
+function renderSaltRecent() {
+  const d = saltDay(dayKey(Date.now())), es = d ? [...d.entries].sort((a, b) => b.at - a.at) : [];
+  $('#saltRecent').innerHTML = es.length ? es.map(e => `<div class="row"><time>${hm(e.at)}</time><span></span><div><div class="t">${fmtG(e.grams)} g · ${esc(e.type || '台鹽')}</div>${e.note ? `<div class="n">${esc(e.note)}</div>` : ''}<div class="m">${esc(e.who || '')}</div></div><button class="del" type="button" data-intake-day="${esc(d.day)}" data-intake-del="${esc(e.id)}" aria-label="刪除這筆加鹽">✕</button></div>`).join('') : '<div class="sub">今天還沒有記錄</div>';
+}
+function openSalt() {
+  saltG = SALT_TARGET; saltType = '台鹽'; $('#saltNote').value = ''; $('#saltCustom').value = '';
+  $('#saltSub').textContent = todayLabel() + ' · 管灌奶加入的鹽，每天一次';
+  renderSaltOpts(); renderSaltRecent(); openSheet('saltSheet');
+}
+$('#saltOpen').addEventListener('click', openSalt);
+$('#saltType').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; saltType = b.dataset.t; renderSaltOpts(); });
+$('#saltG').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; saltG = +b.dataset.g; $('#saltCustom').value = ''; renderSaltOpts(); });
+$('#saltCustom').addEventListener('input', e => {
+  const v = Math.round(+e.target.value * 10) / 10;
+  saltG = e.target.value !== '' && v > 0 && v <= 10 ? v : 0;
+  renderSaltOpts();
+});
+$('#saltSave').addEventListener('click', async () => {
+  if (!me || !(saltG > 0)) return;
+  const at = Date.now(), day = dayKey(at);
+  const entry = { id: uid(), at, grams: saltG, type: saltType, note: $('#saltNote').value.trim(), who: me.displayName || me.email, by: me.uid };
+  try {
+    await setDoc(doc(fs, 'intake', day), { day, entries: arrayUnion(entry) }, { merge: true });
+    closeSheet(); undoId = null;
+    undoRestore = () => setDoc(doc(fs, 'intake', day), { day, entries: arrayRemove(entry) }, { merge: true });
+    showToast('已記錄今日加鹽 ' + fmtG(entry.grams) + ' g（' + entry.type + '）');
+  } catch (err) { failMsg('儲存加鹽', err); }
+});
+async function deleteIntake(day, id) {
+  const d = saltDay(day), entry = d && d.entries.find(x => x.id === id); if (!entry) return;
+  if (!await askConfirm('刪除這筆加鹽？', `<p>${esc(day)} ${hm(entry.at)}　${fmtG(entry.grams)} g ${esc(entry.type || '')}</p><p>刪除後無法復原。</p>`, '')) return;
+  try { await setDoc(doc(fs, 'intake', day), { entries: arrayRemove(entry) }, { merge: true }); showToast('已刪除一筆加鹽紀錄'); }
+  catch (err) { failMsg('刪除加鹽', err); }
+}
+$('#saltRecent').addEventListener('click', e => { const b = e.target.closest('[data-intake-del]'); if (b && me) deleteIntake(b.dataset.intakeDay, b.dataset.intakeDel); });
+$('#visBody').addEventListener('click', e => { const b = e.target.closest('[data-intake-del]'); if (b && isAdmin()) deleteIntake(b.dataset.intakeDay, b.dataset.intakeDel); });
+
+/* ---------- 每日攝取（蔬菜汁、蔓越莓汁、果汁…）----------
+   項目設定在 config/nutrition，管理者可在前端新增、修改、刪除；紀錄在 nutrition/{yyyy-mm-dd}
+   可以加鹽的項目（例如蔬菜汁）會把鹽量併入當天的加鹽總量 */
+const NUT_GOAL_ML = 300; /* 每天額外要喝的量：蔬菜汁、蔓越莓汁、果汁合計，可以分次喝、混著喝 */
+const NUT_DEFAULT = [
+  { name: '蔬菜汁', dose: 100, saltG: 1 },
+  { name: '蔓越莓汁', dose: 50, saltG: 0 },
+  { name: '果汁', dose: 50, saltG: 0 }
+];
+let natItems = NUT_DEFAULT, natDays = [], natPick = null, natMl = 0;
+const natDay = day => natDays.find(d => d.day === day);
+const natSum = (d, name) => d ? d.entries.filter(e => e.item === name).reduce((s, e) => s + (+e.ml || 0), 0) : 0;
+const natTotal = d => d ? d.entries.reduce((s, e) => s + (+e.ml || 0), 0) : 0;
+const natSaltOf = d => d ? d.entries.reduce((s, e) => s + (+e.salt || 0), 0) : 0;
+const saltAll = k => Math.round((saltTotal(saltDay(k)) + natSaltOf(natDay(k))) * 10) / 10; // 加鹽 + 蔬菜汁等加入的鹽
+const natItem = name => natItems.find(i => i.name === name);
+
+function renderNatToday() {
+  const d = natDay(dayKey(Date.now()));
+  const tot = natTotal(d);
+  $('#natToday').textContent = '今天 ' + tot + ' / ' + NUT_GOAL_ML + ' ml' + (tot >= NUT_GOAL_ML ? ' ✓' : '');
+}
+function renderNatOpts() {
+  if (!natItem(natPick)) natPick = natItems[0] ? natItems[0].name : null;
+  const it = natItem(natPick);
+  if (it && !natMl) natMl = it.dose;
+  $('#natItems').innerHTML = natItems.map(i => `<button class="chip" type="button" data-nat="${esc(i.name)}" aria-pressed="${i.name === natPick}">${esc(i.name)}</button>`).join('');
+  const doses = it ? [...new Set([it.dose, 50, 100, 150, 200])].sort((a, b) => a - b) : [];
+  $('#natMl').innerHTML = doses.map(x => `<button class="chip" type="button" data-ml="${x}" aria-pressed="${natMl === x}">${x} ml</button>`).join('');
+  $('#natSaltWrap').hidden = !(it && it.saltG > 0);
+  const have = natSum(natDay(dayKey(Date.now())), natPick);
+  const tot = natTotal(natDay(dayKey(Date.now())));
+  $('#natHint').textContent = '今天已攝取 ' + tot + ' / ' + NUT_GOAL_ML + ' ml' + (tot + natMl > NUT_GOAL_ML ? '（本次後會超過 ' + NUT_GOAL_ML + ' ml，請確認）' : '');
+  $('#natSave').disabled = !(it && natMl > 0);
+}
+function renderNatRecent() {
+  const d = natDay(dayKey(Date.now())), es = d ? [...d.entries].sort((a, b) => b.at - a.at) : [];
+  $('#natRecent').innerHTML = es.length ? es.map(e => `<div class="row"><time>${hm(e.at)}</time><span></span><div><div class="t">${esc(e.item)} ${e.ml} ml${e.salt ? ' · 加鹽 ' + fmtG(e.salt) + ' g' : ''}</div>${e.note ? `<div class="n">${esc(e.note)}</div>` : ''}<div class="m">${esc(e.who || '')}</div></div><button class="del" type="button" data-nat-day="${esc(d.day)}" data-nat-del="${esc(e.id)}" aria-label="刪除這筆攝取">✕</button></div>`).join('') : '<div class="sub">今天還沒有記錄</div>';
+}
+function renderNatMgr() {
+  $('#natMgr').innerHTML = natItems.map((it, i) => `<div class="inl" style="flex-wrap:wrap;margin-top:8px">
+      <input data-f="name" data-i="${i}" value="${esc(it.name)}" placeholder="名稱">
+      <input data-f="dose" data-i="${i}" type="number" value="${it.dose}" placeholder="每次 ml">
+      <input data-f="saltG" data-i="${i}" type="number" step="0.1" value="${it.saltG}" placeholder="每日加鹽 g（0＝不設）">
+      <button type="button" data-nat-save="${i}">儲存</button><button type="button" data-nat-remove="${i}">刪除</button></div>`).join('')
+    + `<div class="inl" style="flex-wrap:wrap;margin-top:14px">
+      <input id="natNewName" placeholder="新項目名稱（例如：優酪乳）">
+      <input id="natNewDose" type="number" placeholder="每次 ml">
+      <button type="button" id="natAdd">新增項目</button></div>`;
+}
+function readNatRows() {
+  return natItems.map((_, i) => {
+    const q = f => document.querySelector(`#natMgr [data-f="${f}"][data-i="${i}"]`).value;
+    return { name: q('name').trim(), dose: Math.max(0, Math.round(+q('dose') || 0)), saltG: Math.max(0, Math.round((+q('saltG') || 0) * 10) / 10) };
+  });
+}
+async function saveNatItems(items, msg) {
+  const names = items.map(i => i.name);
+  if (names.some(n => !n)) { $('#natHint').textContent = '項目名稱不能空白'; return false; }
+  if (new Set(names).size !== names.length) { $('#natHint').textContent = '項目名稱重複了'; return false; }
+  try { await setDoc(doc(fs, 'config', 'nutrition'), { items }); showToast(msg); return true; }
+  catch (err) { failMsg('儲存攝取項目', err); return false; }
+}
+function openNat() {
+  natPick = null; natMl = 0; $('#natCustom').value = ''; $('#natSalt').value = ''; $('#natNote').value = ''; $('#natHint').textContent = '';
+  $('#natSub').textContent = todayLabel() + ' · 每次記錄一種飲品';
+  renderNatOpts(); renderNatRecent(); renderNatMgr(); openSheet('natSheet');
+}
+$('#natOpen').addEventListener('click', openNat);
+$('#natItems').addEventListener('click', e => {
+  const b = e.target.closest('[data-nat]'); if (!b) return;
+  natPick = b.dataset.nat; natMl = natItem(natPick).dose; $('#natCustom').value = ''; renderNatOpts();
+});
+$('#natMl').addEventListener('click', e => {
+  const b = e.target.closest('[data-ml]'); if (!b) return;
+  natMl = +b.dataset.ml; $('#natCustom').value = ''; renderNatOpts();
+});
+$('#natCustom').addEventListener('input', e => {
+  const v = Math.round(+e.target.value);
+  natMl = e.target.value !== '' && v > 0 && v <= 2000 ? v : 0; renderNatOpts();
+});
+$('#natSave').addEventListener('click', async () => {
+  const it = natItem(natPick); if (!me || !it || !(natMl > 0)) return;
+  const salt = it.saltG > 0 ? Math.round((+$('#natSalt').value || 0) * 10) / 10 : 0;
+  const at = Date.now(), day = dayKey(at);
+  const entry = { id: uid(), at, item: it.name, ml: natMl, salt, note: $('#natNote').value.trim(), who: me.displayName || me.email, by: me.uid };
+  try {
+    await setDoc(doc(fs, 'nutrition', day), { day, entries: arrayUnion(entry) }, { merge: true });
+    closeSheet(); undoId = null;
+    undoRestore = () => setDoc(doc(fs, 'nutrition', day), { day, entries: arrayRemove(entry) }, { merge: true });
+    showToast('已記錄 ' + entry.item + ' ' + entry.ml + ' ml' + (salt ? '，加鹽 ' + fmtG(salt) + ' g' : ''));
+  } catch (err) { failMsg('儲存攝取', err); }
+});
+async function deleteNat(day, id) {
+  const d = natDay(day), entry = d && d.entries.find(x => x.id === id); if (!entry) return;
+  if (!await askConfirm('刪除這筆攝取？', `<p>${esc(day)} ${hm(entry.at)}　${esc(entry.item)} ${entry.ml} ml</p><p>刪除後無法復原。</p>`, '')) return;
+  try { await setDoc(doc(fs, 'nutrition', day), { entries: arrayRemove(entry) }, { merge: true }); showToast('已刪除一筆攝取紀錄'); }
+  catch (err) { failMsg('刪除攝取', err); }
+}
+$('#natRecent').addEventListener('click', e => { const b = e.target.closest('[data-nat-del]'); if (b && me) deleteNat(b.dataset.natDay, b.dataset.natDel); });
+$('#natMgr').addEventListener('click', async e => {
+  if (!isAdmin()) return;
+  const s = e.target.closest('[data-nat-save]'), r = e.target.closest('[data-nat-remove]');
+  if (s) {
+    const items = readNatRows(), i = +s.dataset.natSave;
+    if (await saveNatItems(items, '已更新「' + items[i].name + '」')) renderNatToday();
+  } else if (r) {
+    const i = +r.dataset.natRemove, name = natItems[i].name;
+    if (!await askConfirm('刪除攝取項目？', `<p>「${esc(name)}」會從清單移除。</p><p>已經記錄過的紀錄仍會保留。</p>`, '')) return;
+    await saveNatItems(natItems.filter((_, k) => k !== i).map(x => ({ ...x })), '已刪除「' + name + '」');
+  } else if (e.target.id === 'natAdd') {
+    const name = $('#natNewName').value.trim(), dose = Math.max(0, Math.round(+$('#natNewDose').value || 0));
+    if (!name || dose <= 0) { $('#natHint').textContent = '請填寫名稱與每次 ml'; return; }
+    if (await saveNatItems([...readNatRows(), { name, dose, saltG: 0 }], '已新增「' + name + '」')) { $('#natNewName').value = ''; }
+  }
+});
+$('#visBody').addEventListener('click', e => { const b = e.target.closest('[data-nat-del]'); if (b && isAdmin()) deleteNat(b.dataset.natDay, b.dataset.natDel); });
+
+/* 回診摘要用：每天的攝取量（有目標的項目標示達標與否）與加鹽 */
+function natLine(k) {
+  const d = natDay(k), tot = natTotal(d), ok = tot >= NUT_GOAL_ML;
+  const parts = natItems.filter(i => natSum(d, i.name) > 0).map(i => i.name + ' ' + natSum(d, i.name) + ' ml');
+  return `<div class="visv" style="color:${ok ? 'var(--deep)' : 'var(--acc)'}">💧 飲品 ${tot} / ${NUT_GOAL_ML} ml（${ok ? '達標' : '未達'}）${parts.length ? '　' + parts.map(esc).join(' · ') : ''}</div>`;
+}
+function natList(k) {
+  const d = natDay(k); if (!d || !d.entries.length) return '';
+  return `<ul>${[...d.entries].sort((a, b) => a.at - b.at).map(e => `<li><span class="tnum">${hm(e.at)}</span> ${esc(e.item)} ${e.ml} ml${e.salt ? ' · 加鹽 ' + fmtG(e.salt) + ' g' : ''}${e.note ? '（' + esc(e.note) + '）' : ''}${isAdmin() ? ` <button class="noprint" type="button" data-nat-day="${esc(k)}" data-nat-del="${esc(e.id)}" aria-label="刪除這筆攝取" style="border:0;background:none;color:var(--acc);font-size:14px">刪除</button>` : ''}</li>`).join('')}</ul>`;
+}
+function natSummaryHtml(days) {
+  const met = days.filter(k => natTotal(natDay(k)) >= NUT_GOAL_ML).length;
+  return `<div class="visum"><span class="tag">💧 飲品達標 <b>${met} / ${days.length} 天</b>（每天 ${NUT_GOAL_ML} ml）</span></div>`;
+}
+
+onAuthStateChanged(auth, u => {
+  unsubs.forEach(f => f()); unsubs = []; tasks = []; logs = []; logsAll = false; mailAuth = null; adminEmails = []; family = false; symDays = []; symCustom = []; saltDays = []; natDays = []; natItems = NUT_DEFAULT;
+  me = u;
+  showRoleParts();
+  $('#gate').hidden = !!u; $('#main').hidden = !u;
+  $('#me').innerHTML = u ? `<b>${esc(u.displayName || u.email)}</b><button id="logout">登出</button>` : '';
+  if (!u) { status(''); return; }
+  status('連線中…');
+  let got = 0; const ready = () => { if (++got === 2) status('已同步 · 全家看到的是同一份紀錄'); };
+  const roleReady = () => { showRoleParts(); if (got >= 2) renderAll(); };
+  unsubs.push(onSnapshot(doc(fs, 'config', 'admin'), s => {
+    const list = s.exists() ? s.data().emails : null;
+    adminEmails = (Array.isArray(list) ? list : []).map(x => String(x).trim().toLowerCase()).filter(x => /^[^\s@,]+@[^\s@,]+$/.test(x));
+    family = true; roleReady();
+  }, e => { adminEmails = []; family = false; if (!denied(e)) console.error('config/admin', e); roleReady(); }));
+  unsubs.push(onSnapshot(collection(fs, 'tasks'), s => {
+    tasks = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0)); ready(); renderAll();
+  }, e => failMsg('讀取項目', e)));
+  unsubs.push(onSnapshot(query(collection(fs, 'logs'), orderBy('at', 'desc'), qLimit(LOG_MAX)), s => {
+    logsAll = s.size < LOG_MAX;
+    logs = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(l => isFinite(l.at)).sort((a, b) => b.at - a.at); ready(); renderAll();
+  }, e => failMsg('讀取紀錄', e)));
+  unsubs.push(onSnapshot(doc(fs, 'config', 'symptoms'), s => {
+    const a = s.exists() ? s.data().items : null;
+    symCustom = Array.isArray(a) ? a.map(String) : []; renderSymOpts();
+  }, e => { if (!denied(e)) console.error('config/symptoms', e); }));
+  unsubs.push(onSnapshot(query(collection(fs, 'symptoms'), orderBy('day', 'desc'), qLimit(400)), s => {
+    symDays = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => Array.isArray(d.entries));
+    renderSymToday(); if ($('#symSheet').classList.contains('on')) renderSymRecent();
+    if ($('#visitSheet').classList.contains('on')) renderVisit();
+  }, e => failMsg('讀取今日狀況', e)));
+  unsubs.push(onSnapshot(query(collection(fs, 'intake'), orderBy('day', 'desc'), qLimit(400)), s => {
+    saltDays = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => Array.isArray(d.entries));
+    renderSaltToday();
+    if ($('#saltSheet').classList.contains('on')) { renderSaltRecent(); renderSaltOpts(); }
+    if ($('#visitSheet').classList.contains('on')) renderVisit();
+  }, e => failMsg('讀取加鹽', e)));
+  unsubs.push(onSnapshot(doc(fs, 'config', 'nutrition'), s => {
+    const a = s.exists() ? s.data().items : null;
+    natItems = Array.isArray(a) && a.length ? a.map(x => ({ name: String(x.name), dose: +x.dose || 0, saltG: +x.saltG || 0 })) : NUT_DEFAULT;
+    renderNatToday(); if ($('#natSheet').classList.contains('on')) renderNatOpts();
+    if ($('#natSheet').classList.contains('on')) renderNatMgr();
+  }, e => { if (!denied(e)) console.error('config/nutrition', e); }));
+  unsubs.push(onSnapshot(query(collection(fs, 'nutrition'), orderBy('day', 'desc'), qLimit(400)), s => {
+    natDays = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => Array.isArray(d.entries));
+    renderNatToday(); renderSaltToday();
+    if ($('#natSheet').classList.contains('on')) renderNatRecent();
+    if ($('#visitSheet').classList.contains('on')) renderVisit();
+  }, e => failMsg('讀取攝取', e)));
+});
+
+setInterval(() => { showToday(); if (me) { renderWaitBars(); renderKeys(); } }, 30000);
+</script>
+</body>
+</html>
