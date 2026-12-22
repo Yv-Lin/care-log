@@ -50,6 +50,20 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 <div class="gate" id="gate" hidden><p>請用家人的 Google 帳號登入後使用</p><button id="login">用 Google 登入</button></div>
 <div id="main" hidden>
 <style>
+.tabs{display:flex;gap:8px;position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0;margin-bottom:4px}
+.tab{flex:1;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--mute);font-size:16px;font-weight:500}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.tbadge{display:inline-block;min-width:22px;height:22px;line-height:22px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--acc);color:#fff;font-size:13px;font-weight:700;vertical-align:middle}
+#paneCare[hidden],#paneFu[hidden]{display:none}
+.fupane{padding-top:4px}
+.fupane .card{max-height:none;overflow:visible;background:transparent;box-shadow:none;padding:0;width:auto}
+</style>
+<nav class="tabs" id="tabs" role="tablist">
+  <button class="tab on" role="tab" data-tab="care" aria-selected="true">照護紀錄</button>
+  <button class="tab" role="tab" data-tab="fu" aria-selected="false">回診交接<span class="tbadge" id="fuBadge" hidden></span></button>
+</nav>
+<div id="paneCare">
+<style>
 .wbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;margin-bottom:12px;border-radius:14px;background:color-mix(in srgb,#d4932a 16%,var(--bg));border:2px solid #d4932a}
 .wbar.rest{background:color-mix(in srgb,#2f6fa8 12%,var(--bg));border-color:#2f6fa8}
 .wbar.due{background:color-mix(in srgb,var(--acc) 14%,var(--bg));border-color:var(--acc)}
@@ -128,6 +142,20 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
   <div class="bar" id="filters"></div>
   <div id="log"></div>
 </section>
+</div>
+<div id="paneFu" hidden>
+<div class="fupane" id="fuSheet">
+  <div class="card">
+    <h3 id="fuTitle">回診交接</h3>
+    <div class="rule" id="fuNext"></div>
+    <div id="fuLists"></div>
+    <div class="hint" id="fuHint" role="status"></div>
+    <button class="big" id="smOpen">產生回診摘要（給醫生看）</button>
+    <button class="alt" id="fuNv" hidden>＋ 記錄護理師來訪</button>
+    <details class="fuhist" id="fuHist"></details>
+  </div>
+</div>
+</div>
 </div>
 
 </div>
@@ -518,7 +546,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 .ful li{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line);font-size:15px}
 .fcat{flex:none;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;color:#fff;background:var(--fc)}
 </style>
-<section aria-label="回診交接" id="fuBand" hidden></section>
+
 <style>
 .fugrp{margin-top:16px}.fugrp h4{margin:0 0 6px;font-size:15px;display:flex;align-items:center;gap:8px}
 .fuit{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--bg)}
@@ -534,19 +562,6 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 .sm .meta{font-size:15px;color:var(--mute)}
 .nxt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 </style>
-<div class="sheet" id="fuSheet" role="dialog" aria-modal="true" aria-labelledby="fuTitle">
-  <div class="card">
-    <h3 id="fuTitle">回診交接</h3>
-    <div class="rule" id="fuNext"></div>
-    <div id="fuLists"></div>
-    <div class="hint" id="fuHint" role="status"></div>
-    <button class="big" id="smOpen">產生回診摘要（給醫生看）</button>
-    <button class="alt" id="fuNv" hidden>＋ 記錄護理師來訪</button>
-    <details class="fuhist" id="fuHist"></details>
-    <button class="ghost" data-close>關閉</button>
-  </div>
-</div>
-
 <div class="sheet" id="nvSheet" role="dialog" aria-modal="true" aria-labelledby="nvTitle">
   <div class="card">
     <h3 id="nvTitle">護理師來訪</h3>
@@ -1924,20 +1939,11 @@ const fuTag = f => `<span class="fcat" style="--fc:${catOf(f.category).color}">$
 const fuFrom = f => (f.from === 'nurse' ? (f.source || '護理師') : f.source || '家人') + ' ' + md(f.at || f.created) + ' 建議';
 
 function renderFu() {
-  const band = $('#fuBand'), admin = canFu();
-  if (!fuReady) { band.hidden = true; return; }
-  const tell = fuTell(), open = fuOpen();
-  if (!admin && !open.length && !(clinic && clinic.next)) { band.hidden = true; return; }
-  const soon = clinic && clinic.next && daysTo(clinic.next) <= 1;
-  band.innerHTML = `<div class="fu"><div class="fuh"><div><b>回診交接</b><div class="sub${soon ? ' due' : ''}">下次回診：${esc(nextTxt())}</div>`
-    + `<div class="sub">${tell.length ? '還有 <b>' + tell.length + '</b> 項要跟醫生說' : '目前沒有要跟醫生說的事'}${open.length > tell.length ? '・照護調整 ' + (open.length - tell.length) + ' 項進行中' : ''}</div></div>`
-    + `<button id="fuGo">查看</button></div>`
-    + (open.length ? `<ul class="ful">${open.slice(0, 3).map(f => `<li>${fuTag(f)}<span>${esc(f.text)}</span></li>`).join('')}${open.length > 3 ? `<li class="sub">還有 ${open.length - 3} 項…</li>` : ''}</ul>` : '')
-    + (admin ? '<button class="fuadd" id="fuAddNv">＋ 記錄護理師來訪</button>' : '') + '</div>';
-  band.hidden = false;
-  if ($('#fuSheet').classList.contains('on')) renderFuSheet();
-}
-function fuItem(f, admin) {
+  if (!fuReady) return;
+  const tell = fuTell(), bd = $('#fuBadge');
+  bd.hidden = !tell.length; bd.textContent = tell.length;
+  if (!$('#paneFu').hidden) renderFuSheet();
+}function fuItem(f, admin) {
   const last = f.result ? `<div class="last">上次結果：${esc(f.result)}${f.resultNote ? '・' + esc(f.resultNote) : ''}（${esc(md(f.resolvedAt))}）</div>` : '';
   return `<div class="fuit"><p>${esc(f.text)}</p><div class="sub">${esc(fuFrom(f))}</div>${last}`
     + (admin ? `<div class="act"><button class="go" data-rs="${esc(f.id)}">${f.category === 'care' ? '更新狀態' : '記錄醫生回覆'}</button></div>` : '') + '</div>';
@@ -1956,8 +1962,16 @@ function renderFuSheet() {
   $('#fuHist').innerHTML = `<summary>已處理的紀錄（${done.length}）</summary>` + done.slice(0, 60).map(f => `<div class="fuit">${fuTag(f)} <p style="display:inline">${esc(f.text)}</p><div class="last">${esc(f.result || '')}${f.resultNote ? '・' + esc(f.resultNote) : ''}（${esc(md(f.resolvedAt || f.created))}）</div><div class="sub">${esc(fuFrom(f))}</div></div>`).join('');
   $('#fuNv').hidden = !admin;
 }
-function openFu() { $('#fuHint').textContent = ''; renderFuSheet(); openSheet('fuSheet'); $('#fuSheet .card').scrollTop = 0; }
-$('#fuBand').addEventListener('click', e => { if (e.target.id === 'fuGo') openFu(); if (e.target.id === 'fuAddNv') openNv(); });
+function showTab(name) {
+  const fu = name === 'fu';
+  $('#paneCare').hidden = fu; $('#paneFu').hidden = !fu;
+  document.querySelectorAll('#tabs .tab').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  if (fu) { $('#fuHint').textContent = ''; renderFuSheet(); }
+  window.scrollTo(0, 0);
+}
+function openFu() { showTab('fu'); }
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) showTab(b.dataset.tab); });
+
 
 /* 護理師來訪（管理者） */
 function openNv() {
@@ -1999,7 +2013,7 @@ $('#nvSave').addEventListener('click', async () => {
     await b.commit();
     if (nurse) lsSet('care-nurse', nurse);
     closeSheet(); showToast('已記錄護理師來訪' + (nv.items.length ? '，' + nv.items.length + ' 項建議' : ''));
-  } catch (e) { $('#nvHint').textContent = denied(e) ? '沒有權限：只有回診交接名單裡的人可以記錄，或 Firestore 規則還沒更新。' : '儲存失敗，請檢查網路後再試。'; }
+  } catch (e) { console.error('nvSave', e); $('#nvHint').textContent = denied(e) ? '沒有權限：只有回診交接名單裡的人可以記錄，或 Firestore 規則還沒更新。' : '儲存失敗（' + (e && (e.code || e.message) || '未知') + '），請把這行文字告訴我。'; }
   nvBusy = false; $('#nvSave').disabled = false;
 });
 
