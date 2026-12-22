@@ -57,7 +57,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 #paneCare[hidden],#paneFu[hidden]{display:none}
 .fupane{padding-top:4px}
 .ncard{margin:12px 0;padding:14px;border-radius:16px;border:2px solid #3f8f4f;background:color-mix(in srgb,#3f8f4f 6%,var(--bg))}.ncard h3{margin:0 0 2px;font-size:19px}.ncard textarea{margin-top:8px}.ncbtns{display:flex;gap:8px;margin-top:8px}.ncbtns .big{flex:1}.ncbtns button[hidden]{display:none}.nlist{margin-top:10px}.nitem{padding:10px 0;border-top:1px solid var(--line)}.nitem p{margin:4px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}.nhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.nitem .act{display:flex;gap:8px;margin-top:6px}.nitem .act button{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}#clinBox .fch h4{color:#8a5cc2}
-.famgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:8px;align-items:start}.fcard{border-radius:14px;padding:10px 12px;border:2px solid}.fcard .sub{font-size:14px;line-height:1.4}.fcard .big{height:44px;margin-top:6px}.fcard .fld{margin-top:6px}.fcard[hidden]{display:none}.fcard.doc{border-color:#c0392b;background:color-mix(in srgb,#c0392b 6%,var(--bg))}.fcard.clin{border-color:#8a5cc2;background:color-mix(in srgb,#8a5cc2 6%,var(--bg))}.fcard.fam{border-color:#2f6fa8;background:color-mix(in srgb,#2f6fa8 7%,var(--bg))}.fch{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}.fci{font-size:28px;line-height:1}.fch h4{margin:0 0 2px;font-size:19px}.fcard .nxt{margin-top:6px}.fcard .hint{min-height:0}#famCancel[hidden]{display:none}.docbox{margin-top:12px;padding:14px;border-radius:16px;border:2px solid #c0392b;background:color-mix(in srgb,#c0392b 6%,var(--bg))}.docbox h4{margin:0 0 4px;font-size:18px;color:#c0392b}.docbox[hidden]{display:none}.staffbox{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);background:var(--panel)}.staffbox h4{margin:0 0 4px;font-size:16px}.staffbox[hidden]{display:none}.vcard .act,.vlast .act{display:flex;gap:8px;margin-top:10px}.vcard .act button,.vlast .act button{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:15px}.srow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.srow button{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.fubar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 4px}.fubtn{min-height:52px;padding:6px 4px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-size:14px;line-height:1.3}.fubtn b{font-size:14px}.fubtn[hidden]{display:none}.famgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:8px;align-items:start}.fcard{border-radius:14px;padding:10px 12px;border:2px solid}.fcard .sub{font-size:14px;line-height:1.4}.fcard .big{height:44px;margin-top:6px}.fcard .fld{margin-top:6px}.fcard[hidden]{display:none}.fcard.doc{border-color:#c0392b;background:color-mix(in srgb,#c0392b 6%,var(--bg))}.fcard.clin{border-color:#8a5cc2;background:color-mix(in srgb,#8a5cc2 6%,var(--bg))}.fcard.fam{border-color:#2f6fa8;background:color-mix(in srgb,#2f6fa8 7%,var(--bg))}.fch{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}.fci{font-size:28px;line-height:1}.fch h4{margin:0 0 2px;font-size:19px}.fcard .nxt{margin-top:6px}.fcard .hint{min-height:0}#famCancel[hidden]{display:none}.docbox{margin-top:12px;padding:14px;border-radius:16px;border:2px solid #c0392b;background:color-mix(in srgb,#c0392b 6%,var(--bg))}.docbox h4{margin:0 0 4px;font-size:18px;color:#c0392b}.docbox[hidden]{display:none}.staffbox{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);background:var(--panel)}.staffbox h4{margin:0 0 4px;font-size:16px}.staffbox[hidden]{display:none}.vcard .act,.vlast .act{display:flex;gap:8px;margin-top:10px}.vcard .act button,.vlast .act button{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:15px}.srow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.srow button{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
 .fupane .card{max-height:none;overflow:visible;background:transparent;box-shadow:none;padding:0;width:auto}
 </style>
 <nav class="tabs" id="tabs" role="tablist">
@@ -131,19 +131,12 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
   .noprint,.xrow{display:none!important}
 }
 </style>
-<section class="ncard" aria-label="照護紀錄">
-  <h3>📝 寫一則照護紀錄</h3>
-  <div class="sub">今天發生什麼事、家人注意到什麼，都寫在這裡，大家都看得到</div>
-  <textarea id="noteIn" rows="3" maxlength="500" placeholder="例如：今天食慾比較好，午餐吃了半碗粥；下午有咳嗽"></textarea>
-  <div class="hint" id="noteHint" role="status"></div>
-  <div class="ncbtns"><button class="big" id="noteSave">儲存紀錄</button><button class="ghost" id="noteCancel" hidden>取消修改</button></div>
-  <div class="nlist" id="noteList"></div>
-</section>
 <section aria-label="今日狀況與回診">
   <div class="symrow">
     <button class="symbtn" id="natOpen"><b>🥤 今日攝取</b><span id="natToday">今天尚未記錄</span></button>
     <button class="symbtn" id="saltOpen"><b>🧂 今日加鹽</b><span id="saltToday">今天尚未加鹽</span></button>
     <button class="symbtn" id="symOpen"><b>🩺 今日狀況</b><span id="symToday">今天尚未記錄</span></button>
+    <button class="symbtn" id="noteOpen"><b>📝 照護紀錄</b><span id="noteToday">今天尚未寫</span></button>
     <button class="symbtn" id="visitOpen"><b>📋 回診摘要</b><span>查看、列印或存成 PDF</span></button>
   </div>
 </section>
@@ -154,8 +147,11 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 </section>
 </div>
 <div id="paneFu" hidden>
-<div class="famgrid">
-  <section class="fcard clin" id="clinBox" hidden>
+<div class="fubar" id="fuBar">
+  <button class="fubtn" id="barClin" hidden><b>🏥 回診後紀錄</b></button>
+  <button class="fubtn" id="barDoc" hidden><b>🩺 醫生來家看診</b></button>
+  <button class="fubtn" id="barFam" hidden><b>📝 要跟醫生說</b></button>
+  <div class="sheet" id="clinSheet" role="dialog" aria-modal="true"><div class="card">
     <div class="fch"><span class="fci">🏥</span><div><h4>回診看完醫生後</h4><div class="sub">記下醫生說的重點，家人都看得到。存好後，之後的回診摘要會從這一天重新算。</div></div></div>
     <div class="nxt">
       <label class="fld">回診日期<input type="date" id="clDate"></label>
@@ -166,8 +162,8 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
     <label class="fld">下次回診日期（可不填，不填則保留原日期）<input type="date" id="clNext"></label>
     <div class="hint" id="clHint" role="status"></div>
     <button class="big" id="clSave">儲存回診紀錄</button>
-  </section>
-  <section class="fcard doc" id="docBox" hidden>
+  <button class="ghost" data-close>關閉</button></div></div>
+  <div class="sheet" id="docSheet" role="dialog" aria-modal="true"><div class="card">
     <div class="fch"><span class="fci">🩺</span><div><h4>醫生來家裡看診後</h4><div class="sub">醫生交代的注意事項記在這裡，家人在外地也看得到</div></div></div>
     <div class="nxt">
       <label class="fld">哪一位醫師<select id="docWho"></select></label>
@@ -176,15 +172,15 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
     <label class="fld">醫生交代的注意事項<textarea id="docNoteIn" rows="2" maxlength="500" placeholder="例如：下次回診前先抽血；藥量先不調整；發燒超過 38 度就打電話"></textarea></label>
     <div class="hint" id="docHint" role="status"></div>
     <button class="big" id="docSave">儲存醫生的注意事項</button>
-  </section>
-  <section class="fcard fam" id="famBox" hidden>
+  <button class="ghost" data-close>關閉</button></div></div>
+  <div class="sheet" id="famSheet" role="dialog" aria-modal="true"><div class="card">
     <div class="fch"><span class="fci">📝</span><div><h4>下次回診要跟醫生說</h4><div class="sub">家人看到的狀況或想問的事，先記在這裡，回診時一起告訴醫生</div></div></div>
     <div class="qty" id="famCat"></div>
     <label class="fld">寫下要跟醫生說的事<textarea id="famText" rows="2" maxlength="200" placeholder="例如：這兩天比較嗜睡，晚上睡不好；想問鼻胃管什麼時候要更換"></textarea></label>
     <button class="big" id="famAdd" style="margin-top:8px">加入</button>
     <div class="hint" id="famHint" role="status"></div>
     <button class="ghost" id="famCancel" hidden>取消修改</button>
-  </section>
+  <button class="ghost" data-close>關閉</button></div></div>
 </div>
 <details class="staffbox" id="staffBox" hidden>
   <summary>醫師名單（管理者）</summary>
@@ -623,6 +619,18 @@ textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px sol
 .docnote span{font-size:13px;font-weight:700;color:#c0392b}
 .docnote p{margin:4px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
+<div class="sheet" id="noteSheet" role="dialog" aria-modal="true" aria-labelledby="noteTitle">
+  <div class="card">
+    <h3 id="noteTitle">寫照護紀錄</h3>
+    <div class="sub">今天發生什麼事、家人注意到什麼，寫在這裡大家都看得到</div>
+    <textarea id="noteIn" rows="3" maxlength="500" placeholder="例如：今天食慾比較好，午餐吃了半碗粥"></textarea>
+    <div class="hint" id="noteHint" role="status"></div>
+    <div class="ncbtns"><button class="big" id="noteSave">儲存紀錄</button><button class="ghost" id="noteCancel" hidden>取消修改</button></div>
+    <div class="lab">今天與最近的紀錄</div>
+    <div class="nlist" id="noteList"></div>
+    <button class="ghost" data-close>關閉</button>
+  </div>
+</div>
 <div class="sheet" id="veSheet" role="dialog" aria-modal="true" aria-labelledby="veTitle">
   <div class="card">
     <h3 id="veTitle">編輯來訪／看診紀錄</h3>
@@ -2080,9 +2088,9 @@ function renderFuSheet() {
   $('#fuVisits').innerHTML = vis.slice(1, 16).map(v => `<div class="vcard">${cardHtml(v)}${actions(v)}</div>`).join('')
     || '<div class="sub">沒有更早的紀錄</div>';
   $('#fuNv').hidden = !canEditVis();
-  $('#docBox').hidden = !canEditVis();
-  $('#famBox').hidden = !canEditVis();
-  $('#clinBox').hidden = !canEditVis();
+  $('#barDoc').hidden = !canEditVis();
+  $('#barFam').hidden = !canEditVis();
+  $('#barClin').hidden = !canEditVis();
   renderStaff();
 }
 function showTab(name) {
@@ -2126,13 +2134,13 @@ $('#famAdd').addEventListener('click', async () => {
   try {
     if (famEditId) { await setDoc(doc(fs, 'followups', famEditId), { category: famCat, text, updated: now, updatedBy: who }, { merge: true }); showToast('已修改這一條'); }
     else { await setDoc(doc(fs, 'followups', uid() + 'f'), { category: famCat, text, from: 'family', source: who, visitId: null, at: now, status: 'open', by: me.uid, byName: who, created: now }); showToast('已加入，回診時會一起提醒'); }
-    famEditId = null; $('#famText').value = ''; renderFam();
+    famEditId = null; $('#famText').value = ''; renderFam(); closeSheet();
   } catch (er) { hint.textContent = denied(er) ? '沒有權限加入這一條。' : '儲存失敗（' + (er && (er.code || er.message) || '未知') + '）'; }
   $('#famAdd').disabled = false;
 });
 $('#fuLists').addEventListener('click', async e => {
   const ed = e.target.closest('[data-fedit]'), dl = e.target.closest('[data-fdel]');
-  if (ed) { const f = fus.find(x => x.id === ed.dataset.fedit); if (!f || !canEditVis()) return; famEditId = f.id; famCat = f.category; $('#famText').value = f.text; renderFam(); $('#famBox').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('#famText').focus(); return; }
+  if (ed) { const f = fus.find(x => x.id === ed.dataset.fedit); if (!f || !canEditVis()) return; famEditId = f.id; famCat = f.category; $('#famText').value = f.text; renderFam(); openSheet('famSheet'); $('#famText').focus(); return; }
   if (dl) { const f = fus.find(x => x.id === dl.dataset.fdel); if (!f || !canEditVis()) return;
     const ok = await askConfirm('刪除這一條？', `<b>${esc(f.text)}</b>`, '刪除後無法復原。', '刪除', true); if (!ok) return;
     try { await deleteDoc(doc(fs, 'followups', f.id)); showToast('已刪除這一條'); } catch (er) { showToast(denied(er) ? '沒有權限刪除' : '刪除失敗，請稍後再試'); } }
@@ -2145,7 +2153,7 @@ $('#docSave').addEventListener('click', async () => {
   $('#docSave').disabled = true; hint.textContent = '';
   try {
     await setDoc(doc(fs, 'visits', uid() + 'm'), { kind: 'visit', role: staffRole(docWho), at, who: docWho, note: '', doctorNote: text, count: 0, by: me.uid, byName: me.displayName || me.email, created: now });
-    $('#docNoteIn').value = ''; showToast('已記錄醫生的注意事項');
+    $('#docNoteIn').value = ''; showToast('已記錄醫生的注意事項'); closeSheet();
   } catch (e) { hint.textContent = denied(e) ? '沒有權限：只有回診交接名單裡的人可以記錄。' : '儲存失敗（' + (e && (e.code || e.message) || '未知') + '），請把這行文字告訴我。'; }
   $('#docSave').disabled = false;
 });let veId = null;
@@ -2193,13 +2201,15 @@ $('#clSave').addEventListener('click', async () => {
     b.set(doc(fs, 'visits', vid), { kind: 'clinic', role: 'doctor', at: when, who, note: say, doctorNote: med, count: 0, by: me.uid, byName, created: now });
     const upd = { last: when, doctor: who, updated: now }; if (next) upd.next = next;
     b.set(doc(fs, 'config', 'clinic'), upd, { merge: true });
-    await b.commit(); $('#clSay').value = ''; $('#clMed').value = ''; $('#clNext').value = ''; showToast('已記錄回診紀錄');
+    await b.commit(); $('#clSay').value = ''; $('#clMed').value = ''; $('#clNext').value = ''; showToast('已記錄回診紀錄'); closeSheet();
   } catch (er) { hint.textContent = denied(er) ? '沒有權限儲存，請確認你在家人名單中。' : '儲存失敗（' + (er && (er.code || er.message) || '未知') + '）'; }
   $('#clSave').disabled = false;
 });
 let careNotes = [], noteEditId = null;
 function renderNotes() {
   const isMine = n => !!me && n.by === me.uid;
+  const todayN = careNotes.filter(n => n.at && dayKey(n.at) === dayKey(Date.now())).length;
+  $('#noteToday').textContent = todayN ? '今天 ' + todayN + ' 則' : '今天尚未寫';
   $('#noteList').innerHTML = careNotes.length
     ? careNotes.slice(0, 40).map(n => `<div class="nitem"><div class="nhead"><b>${esc(md(n.at))} ${esc(hm(n.at))}</b><span class="sub">${esc(n.byName || '家人')}</span></div><p>${esc(n.text)}</p>`
       + ((isMine(n) || isAdmin()) ? `<div class="act">${isMine(n) ? `<button data-nedit="${esc(n.id)}">修改</button>` : ''}<button data-ndel="${esc(n.id)}">刪除</button></div>` : '') + '</div>').join('')
@@ -2218,6 +2228,7 @@ $('#noteSave').addEventListener('click', async () => {
   } catch (er) { hint.textContent = denied(er) ? '沒有權限儲存這則紀錄。' : '儲存失敗（' + (er && (er.code || er.message) || '未知') + '）'; }
   $('#noteSave').disabled = false;
 });
+$('#noteOpen').addEventListener('click', () => { noteEditId = null; $('#noteIn').value = ''; $('#noteSave').textContent = '儲存紀錄'; $('#noteCancel').hidden = true; openSheet('noteSheet'); });
 $('#noteCancel').addEventListener('click', () => { noteEditId = null; $('#noteIn').value = ''; $('#noteSave').textContent = '儲存紀錄'; $('#noteCancel').hidden = true; });
 $('#noteList').addEventListener('click', async e => {
   const ed = e.target.closest('[data-nedit]'), dl = e.target.closest('[data-ndel]');
@@ -2226,6 +2237,8 @@ $('#noteList').addEventListener('click', async e => {
     const ok = await askConfirm('刪除這則紀錄？', `<b>${esc(n.text.slice(0, 60))}</b>`, '刪除後無法復原。', '刪除', true); if (!ok) return;
     try { await deleteDoc(doc(fs, 'notes', n.id)); showToast('已刪除這則紀錄'); } catch (er) { showToast(denied(er) ? '沒有權限刪除這則紀錄' : '刪除失敗，請稍後再試'); } }
 });
+const BAR_SHEETS = { barClin: 'clinSheet', barDoc: 'docSheet', barFam: 'famSheet' };
+$('#fuBar').addEventListener('click', e => { const b = e.target.closest('[id^="bar"]'); if (b && BAR_SHEETS[b.id]) { if (b.id === 'barFam') renderFam(); openSheet(BAR_SHEETS[b.id]); } });
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) showTab(b.dataset.tab); });
 
 
