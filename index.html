@@ -55,7 +55,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 .tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
 .tbadge{display:inline-block;min-width:22px;height:22px;line-height:22px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--acc);color:#fff;font-size:13px;font-weight:700;vertical-align:middle}
 #paneCare[hidden],#paneFu[hidden]{display:none}
-.fupane{padding-top:4px}
+.fupane{padding-top:4px}.docbox{margin-top:12px;padding:14px;border-radius:16px;border:2px solid #c0392b;background:color-mix(in srgb,#c0392b 6%,var(--bg))}.docbox h4{margin:0 0 4px;font-size:18px;color:#c0392b}.docbox[hidden]{display:none}
 .fupane .card{max-height:none;overflow:visible;background:transparent;box-shadow:none;padding:0;width:auto}
 </style>
 <nav class="tabs" id="tabs" role="tablist">
@@ -144,6 +144,14 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 </section>
 </div>
 <div id="paneFu" hidden>
+<div class="docbox" id="docBox" hidden>
+  <h4>記錄醫生交代的注意事項</h4>
+  <div class="sub">聽到醫生說的話，直接寫在這裡，家人在外地也看得到。</div>
+  <label class="fld">日期<input type="date" id="docDate"></label>
+  <label class="fld">醫師回覆注意事項<textarea id="docNoteIn" rows="4" maxlength="500" placeholder="例如：下次回診前先抽血；藥量先不調整；發燒超過 38 度就打電話"></textarea></label>
+  <div class="hint" id="docHint" role="status"></div>
+  <button class="big" id="docSave">儲存醫生的注意事項</button>
+</div>
 <div class="fupane" id="fuSheet">
   <div class="card">
     <h3 id="fuTitle">回診交接</h3>
@@ -1991,16 +1999,28 @@ function renderFuSheet() {
       + (lastNote ? `<div class="docnote"><span>醫師回覆注意事項</span><p>${esc(lastNote.doctorNote)}</p><div class="sub">${esc(md(lastNote.at))} 記錄</div></div>` : '<div class="sub">目前還沒有醫師回覆注意事項</div>') + '</div>'
     : '<div class="sub">還沒有來訪或看診紀錄</div>';
   $('#fuVisits').innerHTML = vis.slice(0, 15).map(v => { const r = roleOf(visitRole(v)); return `<div class="vcard"><div class="vhead"><span class="fcat" style="--fc:${r.color}">${esc(r.name)}</span><b>${esc(md(v.at))}</b>${v.who ? `<span class="sub">${esc(v.who)}</span>` : ''}${v.count ? `<span class="sub">・建議 ${v.count} 項</span>` : ''}</div>${v.note ? `<p class="vnote">${esc(v.note)}</p>` : ''}${v.doctorNote ? `<div class="docnote"><span>醫師回覆注意事項</span><p>${esc(v.doctorNote)}</p></div>` : ''}</div>`; }).join('');  $('#fuNv').hidden = !admin;
+  $('#docBox').hidden = !admin;
 }
 function showTab(name) {
   const fu = name === 'fu';
   $('#paneCare').hidden = fu; $('#paneFu').hidden = !fu;
   document.querySelectorAll('#tabs .tab').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
-  if (fu) { $('#fuHint').textContent = ''; renderFuSheet(); }
+  if (fu) { $('#fuHint').textContent = ''; $('#docDate').value = dayKey(Date.now()); renderFuSheet(); }
   window.scrollTo(0, 0);
 }
 function openFu() { showTab('fu'); }
-$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) showTab(b.dataset.tab); });
+$('#docSave').addEventListener('click', async () => {
+  if (!canFu()) return;
+  const text = $('#docNoteIn').value.trim(), hint = $('#docHint');
+  if (!text) { hint.textContent = '請先輸入醫生交代的注意事項'; return; }
+  const at = dateMs($('#docDate').value) || Date.now(), now = Date.now();
+  $('#docSave').disabled = true; hint.textContent = '';
+  try {
+    await setDoc(doc(fs, 'visits', uid() + 'm'), { kind: 'visit', role: 'doctor', at, who: '', note: '', doctorNote: text, count: 0, by: me.uid, byName: me.displayName || me.email, created: now });
+    $('#docNoteIn').value = ''; showToast('已記錄醫生的注意事項');
+  } catch (e) { hint.textContent = denied(e) ? '沒有權限：只有回診交接名單裡的人可以記錄。' : '儲存失敗（' + (e && (e.code || e.message) || '未知') + '），請把這行文字告訴我。'; }
+  $('#docSave').disabled = false;
+});$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) showTab(b.dataset.tab); });
 
 
 /* 護理師來訪（管理者） */
