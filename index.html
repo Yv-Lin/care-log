@@ -57,7 +57,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 #paneCare[hidden],#paneFu[hidden]{display:none}
 .fupane{padding-top:4px}
 .ncard{margin:12px 0;padding:14px;border-radius:16px;border:2px solid #3f8f4f;background:color-mix(in srgb,#3f8f4f 6%,var(--bg))}.ncard h3{margin:0 0 2px;font-size:19px}.ncard textarea{margin-top:8px}.ncbtns{display:flex;gap:8px;margin-top:8px}.ncbtns .big{flex:1}.ncbtns button[hidden]{display:none}.nlist{margin-top:10px}.nitem{padding:10px 0;border-top:1px solid var(--line)}.nitem p{margin:4px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}.nhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.nitem .act{display:flex;gap:8px;margin-top:6px}.nitem .act button{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}#clinBox .fch h4{color:#8a5cc2}
-.famgrid{display:grid;gap:14px;margin-top:10px}.fcard{border-radius:16px;padding:14px;border:2px solid}.fcard[hidden]{display:none}.fcard.doc{border-color:#c0392b;background:color-mix(in srgb,#c0392b 6%,var(--bg))}.fcard.clin{border-color:#8a5cc2;background:color-mix(in srgb,#8a5cc2 6%,var(--bg))}.fcard.fam{border-color:#2f6fa8;background:color-mix(in srgb,#2f6fa8 7%,var(--bg))}.fch{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}.fci{font-size:28px;line-height:1}.fch h4{margin:0 0 2px;font-size:19px}.fcard .nxt{margin-top:6px}.fcard .hint{min-height:0}#famCancel[hidden]{display:none}.docbox{margin-top:12px;padding:14px;border-radius:16px;border:2px solid #c0392b;background:color-mix(in srgb,#c0392b 6%,var(--bg))}.docbox h4{margin:0 0 4px;font-size:18px;color:#c0392b}.docbox[hidden]{display:none}.staffbox{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);background:var(--panel)}.staffbox h4{margin:0 0 4px;font-size:16px}.staffbox[hidden]{display:none}.vcard .act{display:flex;gap:8px;margin-top:10px}.vcard .act button{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:15px}.srow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.srow button{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.famgrid{display:grid;gap:14px;margin-top:10px}.fcard{border-radius:16px;padding:14px;border:2px solid}.fcard[hidden]{display:none}.fcard.doc{border-color:#c0392b;background:color-mix(in srgb,#c0392b 6%,var(--bg))}.fcard.clin{border-color:#8a5cc2;background:color-mix(in srgb,#8a5cc2 6%,var(--bg))}.fcard.fam{border-color:#2f6fa8;background:color-mix(in srgb,#2f6fa8 7%,var(--bg))}.fch{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}.fci{font-size:28px;line-height:1}.fch h4{margin:0 0 2px;font-size:19px}.fcard .nxt{margin-top:6px}.fcard .hint{min-height:0}#famCancel[hidden]{display:none}.docbox{margin-top:12px;padding:14px;border-radius:16px;border:2px solid #c0392b;background:color-mix(in srgb,#c0392b 6%,var(--bg))}.docbox h4{margin:0 0 4px;font-size:18px;color:#c0392b}.docbox[hidden]{display:none}.staffbox{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);background:var(--panel)}.staffbox h4{margin:0 0 4px;font-size:16px}.staffbox[hidden]{display:none}.vcard .act,.vlast .act{display:flex;gap:8px;margin-top:10px}.vcard .act button,.vlast .act button{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:15px}.srow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.srow button{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
 .fupane .card{max-height:none;overflow:visible;background:transparent;box-shadow:none;padding:0;width:auto}
 </style>
 <nav class="tabs" id="tabs" role="tablist">
@@ -180,7 +180,8 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
   <section class="fcard fam" id="famBox" hidden>
     <div class="fch"><span class="fci">📝</span><div><h4>下次回診要跟醫生說</h4><div class="sub">家人看到的狀況或想問的事，先記在這裡，回診時一起告訴醫生</div></div></div>
     <div class="qty" id="famCat"></div>
-    <div class="inl" style="margin-top:8px"><input id="famText" maxlength="120" placeholder="例如：這兩天比較嗜睡，晚上睡不好"><button id="famAdd">加入</button></div>
+    <label class="fld">寫下要跟醫生說的事<textarea id="famText" rows="4" maxlength="200" placeholder="例如：這兩天比較嗜睡，晚上睡不好；想問鼻胃管什麼時候要更換"></textarea></label>
+    <button class="big" id="famAdd" style="margin-top:8px">加入</button>
     <div class="hint" id="famHint" role="status"></div>
     <button class="ghost" id="famCancel" hidden>取消修改</button>
   </section>
@@ -198,7 +199,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
     <div class="rule" id="fuNext"></div>
     <div id="fuLast"></div>
 <div id="fuLists"></div>
-<div class="fugrp"><h4>來訪與看診紀錄</h4><div id="fuVisits"></div></div>
+<div class="fugrp"><h4>之前的來訪與看診</h4><div id="fuVisits"></div></div>
     <div class="hint" id="fuHint" role="status"></div>
     <button class="big" id="smOpen">產生回診摘要（給醫生看）</button>
     <button class="alt" id="fuNv" hidden>＋ 記錄來訪／看診</button>
@@ -2066,12 +2067,19 @@ function renderFuSheet() {
   const done = fus.filter(f => f.status !== 'open').sort((a, b) => (b.resolvedAt || 0) - (a.resolvedAt || 0));
   $('#fuHist').innerHTML = `<summary>已處理的紀錄（${done.length}）</summary>` + done.slice(0, 60).map(f => `<div class="fuit">${fuTag(f)} <p style="display:inline">${esc(f.text)}</p><div class="last">${esc(f.result || '')}${f.resultNote ? '・' + esc(f.resultNote) : ''}（${esc(md(f.resolvedAt || f.created))}）</div><div class="sub">${esc(fuFrom(f))}</div></div>`).join('');
   const vis = visits.filter(v => v.kind !== 'doctor').sort((a, b) => (b.at || 0) - (a.at || 0));
-  const lastNote = vis.find(v => v.doctorNote);
-  $('#fuLast').innerHTML = vis.length
-    ? `<div class="vlast"><div class="sub">最近一次來訪</div><b>${esc(md(vis[0].at))}　${esc(roleOf(visitRole(vis[0])).name)}${vis[0].who ? '　' + esc(vis[0].who) : ''}</b>`
-      + (lastNote ? `<div class="docnote"><span>醫師回覆注意事項</span><p>${esc(lastNote.doctorNote)}</p><div class="sub">${esc(md(lastNote.at))} 記錄</div></div>` : '<div class="sub">目前還沒有醫師回覆注意事項</div>') + '</div>'
+  const top = vis[0];
+  const cardHtml = v => { const r = v.kind === 'clinic' ? { name: '回診看診', color: '#8a5cc2' } : roleOf(visitRole(v));
+    return `<div class="vhead"><span class="fcat" style="--fc:${r.color}">${esc(r.name)}</span><b>${esc(md(v.at))}</b>${v.who ? `<span class="sub">${esc(v.who)}</span>` : ''}${v.count ? `<span class="sub">・建議 ${v.count} 項</span>` : ''}</div>`
+      + (v.note ? `<p class="vnote">${esc(v.note)}</p>` : '')
+      + (v.doctorNote ? `<div class="docnote"><span>${v.kind === 'clinic' ? '藥物或劑量變化' : '醫師回覆注意事項'}</span><p>${esc(v.doctorNote)}</p></div>` : ''); };
+  const actions = v => canEditVis() ? `<div class="act"><button data-vedit="${esc(v.id)}">編輯</button><button data-vdel="${esc(v.id)}">刪除</button></div>` : '';
+  /* 最上面只放「最近一次」完整內容；下面列表從第二筆開始，不重複 */
+  $('#fuLast').innerHTML = top
+    ? `<div class="vlast"><div class="sub">最近一次來訪</div>${cardHtml(top)}${actions(top)}</div>`
     : '<div class="sub">還沒有來訪或看診紀錄</div>';
-  $('#fuVisits').innerHTML = vis.slice(0, 15).map(v => { const r = v.kind === 'clinic' ? { name: '回診看診', color: '#8a5cc2' } : roleOf(visitRole(v)); return `<div class="vcard"><div class="vhead"><span class="fcat" style="--fc:${r.color}">${esc(r.name)}</span><b>${esc(md(v.at))}</b>${v.who ? `<span class="sub">${esc(v.who)}</span>` : ''}${v.count ? `<span class="sub">・建議 ${v.count} 項</span>` : ''}</div>${v.note ? `<p class="vnote">${esc(v.note)}</p>` : ''}${v.doctorNote ? `<div class="docnote"><span>${v.kind === 'clinic' ? '藥物或劑量變化' : '醫師回覆注意事項'}</span><p>${esc(v.doctorNote)}</p></div>` : ''}${canEditVis() ? `<div class="act"><button data-vedit="${esc(v.id)}">編輯</button><button data-vdel="${esc(v.id)}">刪除</button></div>` : ''}</div>`; }).join('');  $('#fuNv').hidden = !canEditVis();
+  $('#fuVisits').innerHTML = vis.slice(1, 16).map(v => `<div class="vcard">${cardHtml(v)}${actions(v)}</div>`).join('')
+    || '<div class="sub">沒有更早的紀錄</div>';
+  $('#fuNv').hidden = !canEditVis();
   $('#docBox').hidden = !canEditVis();
   $('#famBox').hidden = !canEditVis();
   $('#clinBox').hidden = !canEditVis();
