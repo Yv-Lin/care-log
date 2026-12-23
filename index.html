@@ -53,7 +53,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 .tabs{display:flex;gap:8px;position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0;margin-bottom:4px}
 .tab{flex:1;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--mute);font-size:16px;font-weight:500}
 .tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
-.tbadge{display:inline-block;min-width:22px;height:22px;line-height:22px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--acc);color:#fff;font-size:13px;font-weight:700;vertical-align:middle}
+.tbadge[hidden]{display:none!important}.tbadge{display:inline-block;min-width:22px;height:22px;line-height:22px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--acc);color:#fff;font-size:13px;font-weight:700;vertical-align:middle}
 #paneCare[hidden],#paneFu[hidden]{display:none}
 .fupane{padding-top:4px}
 .ncard{margin:12px 0;padding:14px;border-radius:16px;border:2px solid #3f8f4f;background:color-mix(in srgb,#3f8f4f 6%,var(--bg))}.ncard h3{margin:0 0 2px;font-size:19px}.ncard textarea{margin-top:8px}.ncbtns{display:flex;gap:8px;margin-top:8px}.ncbtns .big{flex:1}.ncbtns button[hidden]{display:none}.nlist{margin-top:10px}.nitem{padding:10px 0;border-top:1px solid var(--line)}.nitem p{margin:4px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}.nhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.nitem .act{display:flex;gap:8px;margin-top:6px}.nitem .act button{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}#clinBox .fch h4{color:#8a5cc2}
@@ -195,7 +195,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
     <div class="rule" id="fuNext"></div>
     <div id="fuLast"></div>
 <div id="fuLists"></div>
-<div class="fugrp"><h4>之前的來訪與看診</h4><div id="fuVisits"></div></div>
+<div class="fugrp" id="fuVisGrp"><h4 id="fuVisTitle">之前的來訪與看診</h4><div id="fuWhoBox" hidden><div class="sub">點名字，只看那一位的注意事項</div><div class="whochips" id="fuWho"></div></div><div id="fuVisits"></div></div>
     <div class="hint" id="fuHint" role="status"></div>
     <button class="big" id="smOpen">產生回診摘要（給醫生看）</button>
     <button class="alt" id="fuNv" hidden>＋ 記錄來訪／看診</button>
@@ -230,6 +230,8 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 .tlist .tr{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .tlist .tr i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
 .tlist .tr span{flex:1}
+.tr .mv{flex:none;width:40px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:17px;line-height:1}
+.tr .mv:disabled{opacity:.3;cursor:default}
 .lab{margin-top:16px;font-size:14px;color:var(--mute)}
 .pres,.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .pre{min-height:52px;padding:6px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);text-align:left;line-height:1.3}
@@ -526,6 +528,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 <div class="sheet" id="taskSheet" role="dialog" aria-modal="true" aria-labelledby="tsTitle">
   <div class="card">
     <h3 id="tsTitle">管理照護項目</h3>
+    <div class="sub">用 ↑ ↓ 調整順序：首頁按鈕和「完整紀錄」的分類都會照這個順序排列。</div>
     <div class="tlist" id="tList"></div>
     <div class="hint" id="tMsg" role="status"></div>
     <label class="fld">新增項目名稱<input id="tName" maxlength="12" placeholder="例如：翻身、量血壓、吃藥"></label>
@@ -616,6 +619,12 @@ textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px sol
 .vhead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 .vnote{margin:8px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
 .docnote{margin-top:8px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#c0392b 9%,var(--bg));border-left:4px solid #c0392b}
+.whochips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 2px}
+.whochips .chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;height:auto;max-width:100%;padding:6px 14px;text-align:left;overflow-wrap:anywhere}
+.whochips .chip i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--fc)}
+.whochips .chip small{font-size:13px;opacity:.75;white-space:nowrap}
+.whomore{display:block;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:15px;overflow-wrap:anywhere}
+#fuVisGrp{scroll-margin-top:84px}
 .docnote span{font-size:13px;font-weight:700;color:#c0392b}
 .docnote p{margin:4px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
@@ -675,6 +684,20 @@ textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px sol
     <div class="hint" id="rsHint" role="status"></div>
     <div class="cfb"><button class="alt" id="rsBack">取消</button><button class="big" id="rsSave">儲存</button></div>
     <button class="ghost" id="rsDel">刪除這一條</button>
+  </div>
+</div>
+
+<div class="sheet cf" id="heSheet" role="dialog" aria-modal="true" aria-labelledby="heTitle">
+  <div class="card">
+    <h3 id="heTitle">編輯已處理的紀錄</h3>
+    <div class="cfbody" id="heItem"></div>
+    <label class="fld">內容<textarea id="heText" rows="3" maxlength="200"></textarea></label>
+    <div class="lab">結果</div>
+    <div class="qty" id="heRes"></div>
+    <label class="fld">說明（可不填）<input id="heNote" maxlength="200" placeholder="例如：改成一天兩次、開 14 天"></label>
+    <label class="fld">處理日期<input type="date" id="heDate"></label>
+    <div class="hint" id="heHint" role="status"></div>
+    <div class="cfb"><button class="alt" id="heBack">取消</button><button class="big" id="heSave">儲存</button></div>
   </div>
 </div>
 
@@ -1400,16 +1423,30 @@ async function addOption() {
 $('#tList').addEventListener('keydown', e => { if (e.target.id === 'oNew' && e.key === 'Enter') { e.preventDefault(); addOption(); } });
 $('#tName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#tAdd').click(); } });
 function renderTaskList() {
-  $('#tList').innerHTML = tasks.map(t => {
+  $('#tList').innerHTML = tasks.map((t, i) => {
     const o = opts(t), ps = presets(t);
-    let h = `<div class="tr"><i style="--c:${esc(t.color)}"></i><span>${esc(t.name)}${o.length ? '<br><small class="sub">' + o.length + ' 個選項・' + ps.length + ' 個組合</small>' : ''}</span><button class="ob" data-oed="${esc(t.id)}">${editing === t.id ? '收起' : '選項'}</button><button class="del" data-tdel="${esc(t.id)}" aria-label="刪除項目 ${esc(t.name)}">×</button></div>`;
+    let h = `<div class="tr"><i style="--c:${esc(t.color)}"></i><span>${esc(t.name)}${o.length ? '<br><small class="sub">' + o.length + ' 個選項・' + ps.length + ' 個組合</small>' : ''}</span><button class="mv" data-mv="-1" data-id="${esc(t.id)}" aria-label="把 ${esc(t.name)} 往上移"${i === 0 ? ' disabled' : ''}>↑</button><button class="mv" data-mv="1" data-id="${esc(t.id)}" aria-label="把 ${esc(t.name)} 往下移"${i === tasks.length - 1 ? ' disabled' : ''}>↓</button><button class="ob" data-oed="${esc(t.id)}">${editing === t.id ? '收起' : '選項'}</button><button class="del" data-tdel="${esc(t.id)}" aria-label="刪除項目 ${esc(t.name)}">×</button></div>`;
     if (editing === t.id) h += `<div class="oed"><h4>可選擇的選項（例如藥名、份量）</h4><div>${o.map((x, i) => `<span class="tag">${esc(x)}<button data-orm="${i}" aria-label="移除 ${esc(x)}">×</button></span>`).join('') || '<span class="sub">尚無選項，沒有選項時按下就直接記錄</span>'}</div>
       <div class="inl"><input id="oNew" maxlength="12" placeholder="新增選項，例如：胃藥"><button id="oAdd">加入</button></div>
       <h4 style="margin-top:12px">常用組合</h4><div>${ps.map((p, i) => `<span class="tag">${esc(p.name)}：${esc(p.items.join('、'))}<button data-prm="${i}" aria-label="刪除組合 ${esc(p.name)}">×</button></span>`).join('') || '<span class="sub">記錄時勾選後，可「存成常用組合」</span>'}</div></div>`;
     return h; }).join('') || '<div class="sub">尚無項目</div>';
   if (focusNew && $('#oNew')) { $('#oNew').focus(); focusNew = false; }
 }
+/* 調整順序：和上一個／下一個交換，再把全部項目重新編號 1、2、3…（只寫 order 欄位） */
+async function moveTask(id, dir) {
+  const before = tasks, list = tasks.slice();
+  const i = list.findIndex(t => t.id === id), j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  tasks = list.map((t, k) => ({ ...t, order: k + 1 })); renderAll();   // 畫面先換好，不必等同步
+  try {
+    const b = writeBatch(fs);
+    list.forEach((t, k) => b.set(doc(fs, 'tasks', t.id), { order: k + 1 }, { merge: true }));
+    await b.commit();
+  } catch (err) { tasks = before; renderAll(); failMsg('調整項目順序', err); }
+}
 $('#tList').addEventListener('click', async e => {
+  const mv = e.target.closest('[data-mv]'); if (mv) { if (!mv.disabled) await moveTask(mv.dataset.id, +mv.dataset.mv); return; }
   const ob = e.target.closest('[data-oed]'); if (ob) { editing = editing === ob.dataset.oed ? null : ob.dataset.oed; renderTaskList(); return; }
   const t = tasks.find(x => x.id === editing);
   if (t && e.target.id === 'oAdd') { await addOption(); return; }
@@ -2062,6 +2099,14 @@ function renderFu() {
     + (mine ? `<div class="act"><button data-fedit="${esc(f.id)}">修改</button><button data-fdel="${esc(f.id)}">刪除</button></div>` : '')
     + '</div>';
 }
+/* 注意事項依醫師分類：visWho 空字串＝全部 */
+let visWho = '', visMax = 15;
+const whoOf = v => (v.who || '').trim() || '未填姓名';
+const hasAdvice = v => !!v.doctorNote || (v.kind === 'clinic' && !!v.note);
+function pickWho(name, jump) {
+  visWho = name; visMax = 15; renderFuSheet();
+  if (jump) $('#fuVisGrp').scrollIntoView({ block: 'start' });
+}
 function renderFuSheet() {
   const admin = canFu(), open = fuOpen();
   $('#fuNext').innerHTML = `<b>下次回診：${esc(nextTxt())}</b>`
@@ -2073,7 +2118,7 @@ function renderFuSheet() {
     return `<div class="fugrp"><h4><span class="fcat" style="--fc:${c.color}">${esc(c.name)}</span>${list.length} 項</h4>${list.map(f => fuItem(f, admin)).join('') || '<div class="sub">目前沒有</div>'}</div>`;
   }).join('');
   const done = fus.filter(f => f.status !== 'open').sort((a, b) => (b.resolvedAt || 0) - (a.resolvedAt || 0));
-  $('#fuHist').innerHTML = `<summary>已處理的紀錄（${done.length}）</summary>` + done.slice(0, 60).map(f => `<div class="fuit">${fuTag(f)} <p style="display:inline">${esc(f.text)}</p><div class="last">${esc(f.result || '')}${f.resultNote ? '・' + esc(f.resultNote) : ''}（${esc(md(f.resolvedAt || f.created))}）</div><div class="sub">${esc(fuFrom(f))}</div></div>`).join('');
+  $('#fuHist').innerHTML = `<summary>已處理的紀錄（${done.length}）</summary>` + done.slice(0, 60).map(f => `<div class="fuit">${fuTag(f)} <p style="display:inline">${esc(f.text)}</p><div class="last">${esc(f.result || '')}${f.resultNote ? '・' + esc(f.resultNote) : ''}（${esc(md(f.resolvedAt || f.created))}）</div><div class="sub">${esc(fuFrom(f))}</div>${isAdmin() ? `<div class="act"><button data-hedit="${esc(f.id)}">編輯</button></div>` : ''}</div>`).join('');
   const vis = visits.filter(v => v.kind !== 'doctor').sort((a, b) => (b.at || 0) - (a.at || 0));
   const top = vis[0];
   const cardHtml = v => { const r = v.kind === 'clinic' ? { name: '回診看診', color: '#8a5cc2' } : roleOf(visitRole(v));
@@ -2082,11 +2127,23 @@ function renderFuSheet() {
       + (v.doctorNote ? `<div class="docnote"><span>${v.kind === 'clinic' ? '藥物或劑量變化' : '醫師回覆注意事項'}</span><p>${esc(v.doctorNote)}</p></div>` : ''); };
   const actions = v => canEditVis() ? `<div class="act"><button data-vedit="${esc(v.id)}">編輯</button><button data-vdel="${esc(v.id)}">刪除</button></div>` : '';
   /* 最上面只放「最近一次」完整內容；下面列表從第二筆開始，不重複 */
+  const groups = new Map();
+  vis.filter(hasAdvice).forEach(v => { const n = whoOf(v), g = groups.get(n) || { name: n, n: 0, role: roleOf(visitRole(v)) }; g.n++; groups.set(n, g); });
+  if (visWho && !groups.has(visWho)) visWho = '';
+  const people = [...groups.values()].sort((a, b) => (b.role.id === 'doctor') - (a.role.id === 'doctor')); /* 醫生排前面，其餘依最近日期 */
+  const topN = top && hasAdvice(top) ? groups.get(whoOf(top)).n : 0;
   $('#fuLast').innerHTML = top
-    ? `<div class="vlast"><div class="sub">最近一次來訪</div>${cardHtml(top)}${actions(top)}</div>`
+    ? `<div class="vlast"><div class="sub">最近一次來訪</div>${cardHtml(top)}${topN > 1 ? `<button class="whomore" data-who="${esc(whoOf(top))}" data-jump="1">看${esc(whoOf(top))}的全部注意事項（${topN} 筆）</button>` : ''}${actions(top)}</div>`
     : '<div class="sub">還沒有來訪或看診紀錄</div>';
-  $('#fuVisits').innerHTML = vis.slice(1, 16).map(v => `<div class="vcard">${cardHtml(v)}${actions(v)}</div>`).join('')
-    || '<div class="sub">沒有更早的紀錄</div>';
+  $('#fuWhoBox').hidden = !people.length;
+  $('#fuWho').innerHTML = people.length ? `<button class="chip" data-who="" aria-pressed="${!visWho}">全部</button>`
+    + people.map(g => `<button class="chip" style="--fc:${g.role.color}" data-who="${esc(g.name)}" aria-pressed="${g.name === visWho}"><i></i><span>${esc(g.name)}</span><small>${g.n} 筆</small></button>`).join('') : '';
+  $('#fuVisTitle').textContent = visWho ? visWho + '的注意事項' : '之前的來訪與看診';
+  /* 選了某一位：列出他的全部注意事項（含最近一次）；全部：從第二筆開始，不和上面重複 */
+  const rows = visWho ? vis.filter(v => hasAdvice(v) && whoOf(v) === visWho) : vis.slice(1);
+  $('#fuVisits').innerHTML = (rows.slice(0, visMax).map(v => `<div class="vcard">${cardHtml(v)}${actions(v)}</div>`).join('')
+    || '<div class="sub">沒有更早的紀錄</div>')
+    + (rows.length > visMax ? `<button class="more" data-vismore>顯示更多（還有 ${rows.length - visMax} 筆）</button>` : '');
   $('#fuNv').hidden = !canEditVis();
   $('#barDoc').hidden = !canEditVis();
   $('#barFam').hidden = !canEditVis();
@@ -2289,6 +2346,9 @@ $('#nvSave').addEventListener('click', async () => {
 /* 回診日期、回診完成（管理者） */
 $('#fuSheet').addEventListener('click', async e => {
   const rs = e.target.closest('[data-rs]'); if (rs) return openRs(rs.dataset.rs);
+  const wh = e.target.closest('[data-who]'); if (wh) return pickWho(wh.dataset.who, !!wh.dataset.jump);
+  if (e.target.closest('[data-vismore]')) { visMax += 15; return renderFuSheet(); }
+  const he = e.target.closest('[data-hedit]'); if (he) return openHe(he.dataset.hedit);
   if (e.target.id === 'fuNv') { closeSheet(); return openNv(); }
   if (e.target.id === 'smOpen') return openSm();
   if (!canFu()) return;
@@ -2309,6 +2369,49 @@ $('#fuSheet').addEventListener('click', async e => {
       await b.commit(); showToast('已記錄回診完成');
     } catch (er) { $('#fuHint').textContent = denied(er) ? '沒有權限：只有回診交接名單裡的人可以記錄，或規則還沒更新。' : '儲存失敗，請稍後再試。'; }
   }
+});
+
+/* 編輯已處理的紀錄（只有管理者）：只寫有改的欄位，並在 history 留下修改者 */
+let heCur = null, hePick = '', heBusy = false;
+function openHe(id) {
+  if (!isAdmin()) return;
+  heCur = fus.find(f => f.id === id); if (!heCur) return;
+  hePick = heCur.result || '';
+  $('#heItem').innerHTML = `${fuTag(heCur)}<div class="sub">${esc(fuFrom(heCur))}</div>`;
+  $('#heText').value = heCur.text || ''; $('#heNote').value = heCur.resultNote || '';
+  $('#heDate').value = dayKey(heCur.resolvedAt || heCur.created); $('#heDate').max = dayKey(Date.now());
+  $('#heHint').textContent = ''; renderHe(); $('#heSheet').classList.add('on');
+}
+function renderHe() {
+  const list = FU_RESULTS[catOf(heCur.category).id].slice();
+  if (heCur.result && !list.includes(heCur.result)) list.push(heCur.result);
+  $('#heRes').innerHTML = list.map(r => `<button data-hr="${esc(r)}" aria-pressed="${r === hePick}">${esc(r)}</button>`).join('');
+  $('#heSave').textContent = FU_KEEP.includes(hePick) ? '儲存，移回清單追蹤' : '儲存';
+}
+$('#heSheet').addEventListener('click', async e => {
+  if (e.target.id === 'heBack') { $('#heSheet').classList.remove('on'); return; }
+  const r = e.target.closest('[data-hr]'); if (r) { hePick = r.dataset.hr; $('#heHint').textContent = ''; return renderHe(); }
+  if (e.target.id !== 'heSave' || heBusy || !isAdmin()) return;
+  const hint = $('#heHint'), text = $('#heText').value.trim(), note = $('#heNote').value.trim(), day = $('#heDate').value;
+  if (!text) { hint.textContent = '請填寫內容'; $('#heText').focus(); return; }
+  if (!hePick) { hint.textContent = '請先選結果'; return; }
+  if (!day || day > dayKey(Date.now())) { hint.textContent = '請選擇今天或以前的處理日期'; return; }
+  const f = fus.find(x => x.id === heCur.id);
+  if (!f) { hint.textContent = '這筆紀錄已經被刪除了'; return; }
+  const ch = {}, old = {}, put = (k, v, was) => { if (v !== was) { ch[k] = v; old[k] = was; } };
+  put('text', text, f.text || ''); put('result', hePick, f.result || ''); put('resultNote', note, f.resultNote || '');
+  put('status', FU_KEEP.includes(hePick) ? 'open' : 'done', f.status);
+  const was = f.resolvedAt || f.created; if (day !== dayKey(was)) put('resolvedAt', dateMs(day), was);
+  if (!Object.keys(ch).length) { $('#heSheet').classList.remove('on'); return; }
+  const hist = Array.isArray(f.history) ? f.history : [], ref = doc(fs, 'followups', f.id);
+  ch.history = hist.concat([{ result: hePick, note, at: Date.now(), by: me.displayName || me.email, edited: true }]).slice(-20); old.history = hist;
+  heBusy = true; $('#heSave').disabled = true;
+  try {
+    await setDoc(ref, ch, { merge: true });
+    $('#heSheet').classList.remove('on'); undoId = null; undoRestore = () => setDoc(ref, old, { merge: true });
+    showToast(ch.status === 'open' ? '已修改，移回待回報清單' : '已修改這筆紀錄');
+  } catch (er) { hint.textContent = denied(er) ? '沒有權限：只有管理者可以修改。' : '儲存失敗，請稍後再試。'; }
+  heBusy = false; $('#heSave').disabled = false;
 });
 
 /* 記錄醫生回覆（管理者） */
