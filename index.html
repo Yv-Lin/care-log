@@ -195,7 +195,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
     <div class="rule" id="fuNext"></div>
     <div id="fuLast"></div>
 <div id="fuLists"></div>
-<div class="fugrp" id="fuVisGrp"><h4 id="fuVisTitle">之前的來訪與看診</h4><div id="fuWhoBox" hidden><div class="sub">點名字，只看那一位的注意事項</div><div class="whochips" id="fuWho"></div></div><div id="fuVisits"></div></div>
+<div class="fugrp" id="fuVisGrp"><h4 id="fuVisTitle">來訪與看診紀錄</h4><div id="fuWhoBox" hidden><div class="sub">點名字，只看那一位的注意事項</div><div class="whochips" id="fuWho"></div></div><div id="fuVisits"></div></div>
     <div class="hint" id="fuHint" role="status"></div>
     <button class="big" id="smOpen">產生回診摘要（給醫生看）</button>
     <button class="alt" id="fuNv" hidden>＋ 記錄來訪／看診</button>
@@ -240,7 +240,6 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 .opt{min-height:56px;min-width:calc(50% - 4px);flex:1 1 calc(50% - 4px);padding:6px 12px 6px 40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);text-align:left;position:relative;line-height:1.3}
 .opt::before{content:"";position:absolute;left:12px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:6px;border:2px solid var(--mute)}
 #tbOpts .opt::before{border-radius:50%}
-#tbOpts .opt:disabled{opacity:.4;background:var(--panel);cursor:not-allowed}
 .halfnote{margin-top:8px;font-size:14px;color:var(--mute)}.halfnote[hidden]{display:none}
 .halfnote.due{padding:10px 12px;border-radius:12px;font-size:15px;color:var(--ink);border:2px solid #d4932a;background:color-mix(in srgb,#d4932a 16%,var(--bg))}
 .opt[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--bg))}
@@ -342,14 +341,15 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
         <button class="ch ok" data-res="ok" aria-pressed="false"><b>沒有殘留</b><small>可以繼續灌食</small></button>
         <button class="ch wt" data-res="wait" aria-pressed="false"><b>有未消化</b><small>先暫停，等一下再確認</small></button>
       </div>
+      <div id="tbAsp" hidden>
       <div class="lab" id="tbQtyLab">抽出量（可不填）</div>
       <div class="qty" id="tbQty"></div>
       <div class="opts" id="tbCurd"></div>
-      <div class="halfnote" id="tbCurdNote" role="status"></div>
+      <div class="halfnote due" id="tbCurdNote" role="status" hidden>請先選擇上面的抽出量，才能送出</div>
+      </div>
     </div></div>
     <div class="step" id="tbFeed" hidden><div class="sn">3</div><div>
       <b>灌食份量（選一個）</b>
-      <div class="halfnote due" id="tbHalf" role="status" hidden></div>
       <div class="opts" id="tbOpts"></div>
       <div class="lab">這餐的奶裡有加鹽嗎？有的話點一下</div>
       <div class="opts" id="tbSaltOpt"></div>
@@ -631,7 +631,19 @@ textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px sol
 .whochips .chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;height:auto;max-width:100%;padding:6px 14px;text-align:left;overflow-wrap:anywhere}
 .whochips .chip i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--fc)}
 .whochips .chip small{font-size:13px;opacity:.75;white-space:nowrap}
-.whomore{display:block;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:15px;overflow-wrap:anywhere}
+.vlast{display:block;width:100%;text-align:left}
+.vprev{margin:6px 0 0;font-size:15px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.vprev b{font-size:inherit;color:#c0392b}
+.vgo{display:block;margin-top:6px;font-size:14px;font-weight:700;color:var(--deep)}
+details.vcard{padding:0;scroll-margin-top:84px}
+details.vcard>summary{list-style:none;cursor:pointer;padding:10px 34px 10px 14px;min-height:48px;position:relative}
+details.vcard>summary::-webkit-details-marker{display:none}
+details.vcard>summary::after{content:"";position:absolute;right:16px;top:18px;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg)}
+details.vcard[open]>summary::after{top:22px;transform:rotate(-135deg)}
+details.vcard .vprev{-webkit-line-clamp:1;color:var(--mute);font-size:14px;margin-top:4px}
+details.vcard[open] .vprev{display:none}
+.vbody{padding:0 14px 12px}
+.fuset{margin-top:4px}.fuset summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:15px;color:var(--deep)}
 #fuVisGrp{scroll-margin-top:84px}
 .docnote span{font-size:13px;font-weight:700;color:#c0392b}
 .docnote p{margin:4px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -896,26 +908,18 @@ let tb = { dp: null, res: null, qty: null, wm: 30 };
 const diaperTask = () => tasks.find(t => /尿布/.test(t.name || ''));
 const lastDiaper = () => { const d = diaperTask(); return logs.find(l => (d && l.taskId === d.id) || l.diaper === 'changed'); };
 const QTY = [0, 5, 10, 20, 30, 50, 60, 100];
-/* 反抽有豆花狀、而且抽出量「大於或等於」這個 ml，這次就只能灌半罐；只限制當次，不影響下次（可依醫囑調整） */
-const FEED_HALF = { min: 50 };
-const needHalf = l => !!l.curd && l.residual >= FEED_HALF.min;
 const curdTxt = l => l.curd ? '・豆花狀' : '';
 /* 灌食時預設自動勾選的份量名稱（要和項目的選項文字完全一樣） */
 /* 灌食份量（單選）：安素固定有這兩個，第一個是預設；其他份量來自「管理項目」的選項 */
 const FEED_BASE_OPTS = ['一罐安素', '半罐安素'];
 const feedOpts = t => [...new Set([...(/安素/.test(t.name || '') ? FEED_BASE_OPTS : []), ...opts(t).filter(o => !isSaltOpt(o))])]; /* 份量裡的「加鹽」改由下面的按鈕記錄，不重複出現 */
-/* 只管安素：勾了豆花狀，一定要先選抽出量才能選份量、送出；達到 FEED_HALF.min 就只能選半罐 */
-const needQty = () => isMilk() && tb.curd && tb.qty == null;
+/* 抽出量和豆花狀只在「有未消化」時記錄；管灌安素勾了豆花狀，一定要選抽出量才能送出 */
 const isMilk = () => feedOpts(cur).includes(FEED_BASE_OPTS[1]);
-const onlyHalf = () => isMilk() && needHalf({ curd: tb.curd, residual: tb.qty });
-const feedLock = () => !isMilk() ? '' : needQty() ? 'qty' : onlyHalf() ? 'half' : '';
-/* 改豆花狀或抽出量：狀態有變時，份量回到該狀態的預設 */
-function setCurd(ch) { const was = feedLock(); Object.assign(tb, ch); if (feedLock() !== was) sel = defaultFeed(); }
-/* 預設勾一罐安素（這次豆花狀過多就勾半罐；還沒選抽出量時不勾）；沒有的話，只有一個選項時才自動勾 */
+const needQty = () => tb.res === 'wait' && isMilk() && tb.curd && tb.qty == null;
+/* 預設勾一罐安素；沒有的話，只有一個選項時才自動勾 */
 function defaultFeed() {
   const fo = feedOpts(cur);
-  if (feedLock() === 'qty') return new Set();
-  return new Set(onlyHalf() ? [FEED_BASE_OPTS[1]] : fo.includes(FEED_BASE_OPTS[0]) ? [FEED_BASE_OPTS[0]] : fo.length === 1 ? fo : []);
+  return new Set(fo.includes(FEED_BASE_OPTS[0]) ? [FEED_BASE_OPTS[0]] : fo.length === 1 ? fo : []);
 }
 function openTube(id) {
   cur = tasks.find(t => t.id === id); if (!cur) return;
@@ -933,14 +937,10 @@ function openTube(id) {
   renderTube(); openSheet('tubeSheet'); $('#tubeSheet .card').scrollTop = 0;
 }
 function renderCurd() {
-  const n = $('#tbCurdNote'), big = onlyHalf();
+  $('#tbAsp').hidden = tb.res !== 'wait';
   $('#tbQtyLab').textContent = tb.curd && isMilk() ? '抽出量（豆花狀一定要選）' : '抽出量（可不填）';
   $('#tbCurd').innerHTML = `<button class="opt" type="button" data-curd aria-pressed="${tb.curd}"><b>抽出物是豆花狀</b><small>有的話點一下</small></button>`;
-  n.hidden = !isMilk(); n.classList.toggle('due', big || needQty());
-  n.textContent = needQty() ? '請先選擇上面的抽出量，才能繼續'
-    : big ? `豆花狀 ${tb.qty} ml，已達 ${FEED_HALF.min} ml 以上：這次只能灌半罐`
-    : tb.curd ? `豆花狀未滿 ${FEED_HALF.min} ml，照平常的量`
-    : `註：反抽有豆花狀，要選抽出量；${FEED_HALF.min} ml 以上這次只能灌半罐`;
+  $('#tbCurdNote').hidden = !needQty();
 }
 const tubeSum = () => (tb.dp === 'changed' ? '換尿布＋' : '') + (tb.res === 'ok' ? '反抽正常＋灌食' + (sel.size ? ' ' + [...sel].join('、') : '') + (tb.salt ? '・有加鹽' : '') : '暫停，等 ' + tb.wm + ' 分再確認');
 /* keepQty：正在輸入抽出量時不重畫輸入框，游標才不會跳掉 */
@@ -953,13 +953,8 @@ function renderTube(keepQty) {
   if (!keepQty) $('#tbQty').innerHTML = QTY.map(q => `<button data-q="${q}" aria-pressed="${tb.qty === q}">${q}</button>`).join('')
     + `<input id="tbQtyIn" type="number" inputmode="numeric" min="0" max="999" placeholder="其他" value="${tb.qty != null && !QTY.includes(tb.qty) ? tb.qty : ''}"> ml`;
   renderCurd();
-  const lock = feedLock();
-  $('#tbHalf').hidden = !lock;
-  $('#tbHalf').textContent = lock === 'qty' ? '抽出物是豆花狀，請先回到第 2 步選擇抽出量'
-    : lock === 'half' ? `豆花狀 ${tb.qty} ml，這次只能選半罐安素`
-    : '';
   $('#tbFeed').hidden = !tb.dp || tb.res !== 'ok'; $('#tbWait').hidden = !tb.dp || tb.res !== 'wait';
-  $('#tbOpts').innerHTML = feedOpts(cur).map(o => `<button class="opt" data-opt="${esc(o)}" aria-pressed="${sel.has(o)}"${lock === 'qty' || (lock === 'half' && o !== FEED_BASE_OPTS[1]) ? ' disabled' : ''}><b>${esc(o)}</b><small>&nbsp;</small></button>`).join('')
+  $('#tbOpts').innerHTML = feedOpts(cur).map(o => `<button class="opt" data-opt="${esc(o)}" aria-pressed="${sel.has(o)}"><b>${esc(o)}</b><small>&nbsp;</small></button>`).join('')
     || '<div class="sub">此項目沒有份量選項，可在備註寫份量</div>';
   $('#tbWm').textContent = tb.wm + ' 分';
   const sTimes = saltTimes(dayKey(Date.now()));
@@ -971,14 +966,14 @@ function renderTube(keepQty) {
 }
 $('#tubeSheet').addEventListener('click', e => {
   const dp = e.target.closest('[data-dp]'); if (dp) { tb.dp = dp.dataset.dp; renderTube(); $('#tbStep2').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
-  const r = e.target.closest('[data-res]'); if (r) { tb.res = r.dataset.res; $('#tbHint').textContent = ''; return renderTube(); }
-  if (e.target.closest('[data-curd]')) { setCurd({ curd: !tb.curd }); return renderTube(); }
-  const q = e.target.closest('[data-q]'); if (q) { const v = +q.dataset.q; setCurd({ qty: tb.qty === v ? null : v }); return renderTube(); }
+  const r = e.target.closest('[data-res]'); if (r) { tb.res = r.dataset.res; if (tb.res === 'ok') { tb.qty = null; tb.curd = false; } /* 沒有殘留就沒有抽出物，清掉先前填的 */ $('#tbHint').textContent = ''; return renderTube(); }
+  if (e.target.closest('[data-curd]')) { tb.curd = !tb.curd; return renderTube(); }
+  const q = e.target.closest('[data-q]'); if (q) { const v = +q.dataset.q; tb.qty = tb.qty === v ? null : v; return renderTube(); }
   const w = e.target.closest('[data-w]'); if (w) { tb.wm = Math.min(180, Math.max(5, tb.wm + +w.dataset.w)); return renderTube(); }
   const o = e.target.closest('#tbOpts [data-opt]'); if (o) { sel = new Set([o.dataset.opt]); $('#tbHint').textContent = ''; return renderTube(); } /* 單選 */
 });
 $('#tubeSheet').addEventListener('input', e => {
-  if (e.target.id === 'tbQtyIn') { const v = e.target.value; setCurd({ qty: v === '' ? null : Math.max(0, Math.round(+v)) }); document.querySelectorAll('#tbQty [data-q]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === tb.qty && v === '')); renderTube(true); }
+  if (e.target.id === 'tbQtyIn') { const v = e.target.value; tb.qty = v === '' ? null : Math.max(0, Math.round(+v)); document.querySelectorAll('#tbQty [data-q]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === tb.qty && v === '')); renderTube(true); }
 });
 $('#tubeSheet').addEventListener('click', e => {
   const s = e.target.closest('[data-tsalt]'); if (!s) return;
@@ -2225,49 +2220,55 @@ function renderFu() {
     + '</div>';
 }
 /* 注意事項依醫師分類：visWho 空字串＝全部 */
-let visWho = '', visMax = 15;
+const VIS_PAGE = 5;
+let visWho = '', visMax = VIS_PAGE, nextOpen = null;
+const visOpen = new Set(); /* 展開中的來訪紀錄，重畫後保持展開 */
 const whoOf = v => (v.who || '').trim() || '未填姓名';
 const hasAdvice = v => !!v.doctorNote || (v.kind === 'clinic' && !!v.note);
-function pickWho(name, jump) {
-  visWho = name; visMax = 15; renderFuSheet();
-  if (jump) $('#fuVisGrp').scrollIntoView({ block: 'start' });
+function pickWho(name) { visWho = name; visMax = VIS_PAGE; renderFuSheet(); }
+/* 點「最近一次來訪」：帶到下方清單的那一筆並展開 */
+function goVisit(id) {
+  visWho = ''; visOpen.add(id); renderFuSheet();
+  const el = document.querySelector(`#fuVisits [data-vid="${CSS.escape(id)}"]`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 function renderFuSheet() {
   const admin = canFu(), open = fuOpen();
   $('#fuNext').innerHTML = `<b>下次回診：${esc(nextTxt())}</b>`
-    + (admin ? `<div class="nxt" style="margin-top:6px"><label class="fld">回診日期<input type="date" id="fuDate" value="${clinic && clinic.next ? dayKey(clinic.next) : ''}"></label><label class="fld">科別／醫生<input id="fuDoc" maxlength="20" value="${esc((clinic && clinic.doctor) || '')}" placeholder="例如：腫瘤科 林醫師"></label></div>`
-      + `<div class="cfb" style="grid-template-columns:1fr 1fr"><button class="alt" id="fuSaveNext">儲存回診日期</button><button class="alt" id="fuDone">這次回診看完了</button></div>` : '')
+    + (admin ? `<details class="fuset" id="fuSet"${(nextOpen == null ? !!(clinic && clinic.next && daysTo(clinic.next) <= 0) : nextOpen) ? ' open' : ''}><summary>設定回診日期／這次看完了</summary><div class="nxt"><label class="fld">回診日期<input type="date" id="fuDate" value="${clinic && clinic.next ? dayKey(clinic.next) : ''}"></label><label class="fld">科別／醫生<input id="fuDoc" maxlength="20" value="${esc((clinic && clinic.doctor) || '')}" placeholder="例如：腫瘤科 林醫師"></label></div>`
+      + `<div class="cfb" style="grid-template-columns:1fr 1fr"><button class="alt" id="fuSaveNext">儲存回診日期</button><button class="alt" id="fuDone">這次回診看完了</button></div></details>` : '')
     + `<div class="sub">摘要統計期間：${esc(md(fuSince()))} 起（上次回診後）</div>`;
   $('#fuLists').innerHTML = FU_CATS.map(c => {
-    const list = open.filter(f => f.category === c.id);
-    return `<div class="fugrp"><h4><span class="fcat" style="--fc:${c.color}">${esc(c.name)}</span>${list.length} 項</h4>${list.map(f => fuItem(f, admin)).join('') || '<div class="sub">目前沒有</div>'}</div>`;
-  }).join('');
+    const list = open.filter(f => f.category === c.id); if (!list.length) return '';
+    return `<div class="fugrp"><h4><span class="fcat" style="--fc:${c.color}">${esc(c.name)}</span>${list.length} 項</h4>${list.map(f => fuItem(f, admin)).join('')}</div>`;
+  }).join('') || '<div class="fugrp"><div class="sub">目前沒有要回報醫生的事項</div></div>';
   const done = fus.filter(f => f.status !== 'open').sort((a, b) => (b.resolvedAt || 0) - (a.resolvedAt || 0));
   $('#fuHist').innerHTML = `<summary>已處理的紀錄（${done.length}）</summary>` + done.slice(0, 60).map(f => `<div class="fuit">${fuTag(f)} <p style="display:inline">${esc(f.text)}</p><div class="last">${esc(f.result || '')}${f.resultNote ? '・' + esc(f.resultNote) : ''}（${esc(md(f.resolvedAt || f.created))}）</div><div class="sub">${esc(fuFrom(f))}</div>${isAdmin() ? `<div class="act"><button data-hedit="${esc(f.id)}">編輯</button></div>` : ''}</div>`).join('');
   const vis = visits.filter(v => v.kind !== 'doctor').sort((a, b) => (b.at || 0) - (a.at || 0));
   const top = vis[0];
-  const cardHtml = v => { const r = v.kind === 'clinic' ? { name: '回診看診', color: '#8a5cc2' } : roleOf(visitRole(v));
-    return `<div class="vhead"><span class="fcat" style="--fc:${r.color}">${esc(r.name)}</span><b>${esc(md(v.at))}</b>${v.who ? `<span class="sub">${esc(v.who)}</span>` : ''}${v.count ? `<span class="sub">・建議 ${v.count} 項</span>` : ''}</div>`
-      + (v.note ? `<p class="vnote">${esc(v.note)}</p>` : '')
-      + (v.doctorNote ? `<div class="docnote"><span>${v.kind === 'clinic' ? '藥物或劑量變化' : '醫師回覆注意事項'}</span><p>${esc(v.doctorNote)}</p></div>` : ''); };
+  const headHtml = v => { const r = v.kind === 'clinic' ? { name: '回診看診', color: '#8a5cc2' } : roleOf(visitRole(v));
+    return `<div class="vhead"><span class="fcat" style="--fc:${r.color}">${esc(r.name)}</span><b>${esc(md(v.at))}</b>${v.who ? `<span class="sub">${esc(v.who)}</span>` : ''}${v.count ? `<span class="sub">・建議 ${v.count} 項</span>` : ''}</div>`; };
+  const noteName = v => v.kind === 'clinic' ? '藥物或劑量變化' : '醫師回覆注意事項';
+  const bodyHtml = v => (v.note ? `<p class="vnote">${esc(v.note)}</p>` : '')
+    + (v.doctorNote ? `<div class="docnote"><span>${noteName(v)}</span><p>${esc(v.doctorNote)}</p></div>` : '');
+  /* 摘要：醫生交代的事優先，沒有才用當日資訊 */
+  const prevHtml = (v, label) => v.doctorNote ? `<p class="vprev">${label ? `<b>${noteName(v)}：</b>` : ''}${esc(v.doctorNote)}</p>` : v.note ? `<p class="vprev">${esc(v.note)}</p>` : '';
   const actions = v => canEditVis() ? `<div class="act"><button data-vedit="${esc(v.id)}">編輯</button><button data-vdel="${esc(v.id)}">刪除</button></div>` : '';
-  /* 最上面只放「最近一次」完整內容；下面列表從第二筆開始，不重複 */
+  /* 最上面「最近一次」只放兩行摘要，點了帶到下方清單的那一筆；完整內容只在清單出現一次 */
   const groups = new Map();
   vis.filter(hasAdvice).forEach(v => { const n = whoOf(v), g = groups.get(n) || { name: n, n: 0, role: roleOf(visitRole(v)) }; g.n++; groups.set(n, g); });
   if (visWho && !groups.has(visWho)) visWho = '';
   const people = [...groups.values()].sort((a, b) => (b.role.id === 'doctor') - (a.role.id === 'doctor')); /* 醫生排前面，其餘依最近日期 */
-  const topN = top && hasAdvice(top) ? groups.get(whoOf(top)).n : 0;
   $('#fuLast').innerHTML = top
-    ? `<div class="vlast"><div class="sub">最近一次來訪</div>${cardHtml(top)}${topN > 1 ? `<button class="whomore" data-who="${esc(whoOf(top))}" data-jump="1">看${esc(whoOf(top))}的全部注意事項（${topN} 筆）</button>` : ''}${actions(top)}</div>`
+    ? `<button type="button" class="vlast" data-vgo="${esc(top.id)}"><div class="sub">最近一次來訪</div>${headHtml(top)}${prevHtml(top, true)}<span class="vgo">看完整內容 ↓</span></button>`
     : '<div class="sub">還沒有來訪或看診紀錄</div>';
-  $('#fuWhoBox').hidden = !people.length;
+  $('#fuWhoBox').hidden = people.length < 2 && !visWho; /* 只有一位就不用分類 */
   $('#fuWho').innerHTML = people.length ? `<button class="chip" data-who="" aria-pressed="${!visWho}">全部</button>`
     + people.map(g => `<button class="chip" style="--fc:${g.role.color}" data-who="${esc(g.name)}" aria-pressed="${g.name === visWho}"><i></i><span>${esc(g.name)}</span><small>${g.n} 筆</small></button>`).join('') : '';
-  $('#fuVisTitle').textContent = visWho ? visWho + '的注意事項' : '之前的來訪與看診';
-  /* 選了某一位：列出他的全部注意事項（含最近一次）；全部：從第二筆開始，不和上面重複 */
-  const rows = visWho ? vis.filter(v => hasAdvice(v) && whoOf(v) === visWho) : vis.slice(1);
-  $('#fuVisits').innerHTML = (rows.slice(0, visMax).map(v => `<div class="vcard">${cardHtml(v)}${actions(v)}</div>`).join('')
-    || '<div class="sub">沒有更早的紀錄</div>')
+  $('#fuVisTitle').textContent = visWho ? visWho + '的注意事項' : '來訪與看診紀錄' + (vis.length ? '（' + vis.length + '）' : '');
+  /* 全部：收合成一行，點了才展開；選了某一位：直接展開，方便一次看完 */
+  const rows = visWho ? vis.filter(v => hasAdvice(v) && whoOf(v) === visWho) : vis;
+  $('#fuVisits').innerHTML = (rows.slice(0, visMax).map(v => `<details class="vcard" data-vid="${esc(v.id)}"${visWho || visOpen.has(v.id) ? ' open' : ''}><summary>${headHtml(v)}${prevHtml(v)}</summary><div class="vbody">${bodyHtml(v)}${actions(v)}</div></details>`).join('')
+    || '<div class="sub">還沒有紀錄</div>')
     + (rows.length > visMax ? `<button class="more" data-vismore>顯示更多（還有 ${rows.length - visMax} 筆）</button>` : '');
   $('#fuNv').hidden = !canEditVis();
   $('#barDoc').hidden = !canEditVis();
@@ -2359,7 +2360,12 @@ const onVisClick = async e => {
     try { await deleteVisit(v); } catch (er) { showToast(denied(er) ? '沒有權限刪除這筆紀錄' : '刪除失敗，請稍後再試'); } }
 };
 $('#fuVisits').addEventListener('click', onVisClick);
-$('#fuLast').addEventListener('click', onVisClick);
+/* 記住展開狀態（toggle 不會往上傳，所以用 capture） */
+$('#fuSheet').addEventListener('toggle', e => {
+  const d = e.target; if (!d.isConnected) return;
+  if (d.id === 'fuSet') nextOpen = d.open;
+  else if (d.dataset.vid && !visWho) d.open ? visOpen.add(d.dataset.vid) : visOpen.delete(d.dataset.vid);
+}, true);
 $('#veSave').addEventListener('click', async () => {
   const v = visits.find(x => x.id === veId); if (!v || !canEditVis()) return;
   const who = $('#veWho').value, note = $('#veNote').value.trim(), doctorNote = $('#veDocNote').value.trim();
@@ -2507,8 +2513,9 @@ $('#nvSave').addEventListener('click', async () => {
 /* 回診日期、回診完成（管理者） */
 $('#fuSheet').addEventListener('click', async e => {
   const rs = e.target.closest('[data-rs]'); if (rs) return openRs(rs.dataset.rs);
-  const wh = e.target.closest('[data-who]'); if (wh) return pickWho(wh.dataset.who, !!wh.dataset.jump);
-  if (e.target.closest('[data-vismore]')) { visMax += 15; return renderFuSheet(); }
+  const wh = e.target.closest('[data-who]'); if (wh) return pickWho(wh.dataset.who);
+  const vg = e.target.closest('[data-vgo]'); if (vg) return goVisit(vg.dataset.vgo);
+  if (e.target.closest('[data-vismore]')) { visMax += VIS_PAGE * 2; return renderFuSheet(); }
   const he = e.target.closest('[data-hedit]'); if (he) return openHe(he.dataset.hedit);
   if (e.target.id === 'fuNv') { closeSheet(); return openNv(); }
   if (e.target.id === 'smOpen') return openSm();
