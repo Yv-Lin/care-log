@@ -967,6 +967,10 @@ function stoolPair(l) {
 }
 let stl = { on: false, items: new Set() };
 const isStool = t => !!t && /大便|便便|排便/.test(t.name || ''); /* 便便的狀況是單選，選項彼此牴觸（例如正常和腹瀉） */
+/* 單選或多選：管理者在「管理項目」設定，存在 tasks 的 single；沒設定過的是多選。
+   便便和管灌份量的記錄方式固定單選，不開放改 */
+const fixedOne = t => isStool(t) || isTube(t);
+const isOne = t => !!t && (fixedOne(t) || t.single === true);
 const stoolTask = () => tasks.find(isStool);
 const isDiaper = t => !!t && /尿布/.test(t.name || '');
 const canStool = () => { const s = stoolTask(); return !!s && !!cur && s.id !== cur.id && (isDiaper(cur) || (isTube(cur) && tb.dp === 'changed' && !!diaperTask() && diaperTask().id !== s.id)); };
@@ -1226,12 +1230,12 @@ function openLog(id) {
   sel = new Set(); $('#lsHint').textContent = ''; $('#lsRestHint').textContent = ''; $('#lsPreName').value = ''; setConfirm(false);
   renderRest();
   $('#lsOpt').hidden = !opts(cur).length;
-  $('#lsOptLab').textContent = /藥/.test(cur.name) ? '這次吃了哪些？（可複選）' : isStool(cur) ? cur.name + '的狀況（選一個）' : '這次的內容？（點選一項，必要時可複選）';
+  $('#lsOptLab').textContent = isStool(cur) ? cur.name + '的狀況（選一個）' : /藥/.test(cur.name) ? (isOne(cur) ? '這次吃了哪一種？（選一個）' : '這次吃了哪些？（可複選）') : isOne(cur) ? '這次的內容？（選一個）' : '這次的內容？（可複選）';
   stl = { on: false, items: new Set() }; renderStool();
   renderOpts(); openSheet('logSheet');
 }
 function renderOpts() {
-  if (!cur) return; const one = isStool(cur), ps = one ? [] : presets(cur); /* 單選不需要常用組合 */
+  if (!cur) return; const one = isOne(cur), ps = one ? [] : presets(cur); /* 單選不需要常用組合 */
   $('#logSheet .savep').hidden = one || !isAdmin();
   $('#lsPreLab').hidden = !ps.length;
   $('#lsPre').innerHTML = ps.map((p, i) => { const on = p.items.length === sel.size && p.items.every(x => sel.has(x));
@@ -1304,7 +1308,7 @@ function setConfirm(on) {
   $('#lsNow').textContent = on ? '仍要以現在時間記錄' : '以現在時間送出';
 }
 $('#lsPre').addEventListener('click', e => { const b = e.target.closest('[data-pre]'); if (!b) return; const p = presets(cur)[+b.dataset.pre]; if (p) { sel = new Set(p.items.filter(x => opts(cur).includes(x))); $('#lsHint').textContent = ''; setConfirm(false); renderOpts(); } });
-$('#lsOpts').addEventListener('click', e => { const b = e.target.closest('[data-opt]'); if (!b) return; const o = b.dataset.opt; if (isStool(cur)) sel = new Set([o]); else sel.has(o) ? sel.delete(o) : sel.add(o); $('#lsHint').textContent = ''; setConfirm(false); renderOpts(); });
+$('#lsOpts').addEventListener('click', e => { const b = e.target.closest('[data-opt]'); if (!b) return; const o = b.dataset.opt; if (isOne(cur)) sel = new Set([o]); else sel.has(o) ? sel.delete(o) : sel.add(o); $('#lsHint').textContent = ''; setConfirm(false); renderOpts(); });
 
 /* ---------- 量血壓 ---------- */
 let bp = { arm: '' };
@@ -1474,7 +1478,8 @@ $('#tpAtBtn').addEventListener('click', () => {
 
 /* ---------- 寫入資料 ---------- */
 const taskData = (t, extra) => Object.assign({ name: t.name, color: t.color, order: t.order || 0, options: opts(t), presets: presets(t) }, extra);
-async function saveTask(t, extra) { try { await setDoc(doc(fs, 'tasks', t.id), taskData(t, extra)); return true; } catch (e) { failMsg('儲存', e); return false; } }
+/* 只寫有改的欄位，才不會洗掉其他設定（例如單選／多選） */
+async function saveTask(t, extra) { try { await setDoc(doc(fs, 'tasks', t.id), extra, { merge: true }); return true; } catch (e) { failMsg('儲存', e); return false; } }
 
 $('#lsPreBtn').addEventListener('click', async () => {
   const n = $('#lsPreName').value.trim();
@@ -1491,7 +1496,7 @@ function needPick() {
     $('#lsRestHint').textContent = '請先選擇' + stoolTask().name + '的狀況'; $('#lsRestHint').scrollIntoView({ block: 'center' });
     return true;
   }
-  $('#lsHint').textContent = '請先選擇內容' + (presets(cur).length && !isStool(cur) ? '，或點常用組合' : ''); $('#lsHint').scrollIntoView({ block: 'center' });
+  $('#lsHint').textContent = '請先選擇內容' + (presets(cur).length && !isOne(cur) ? '，或點常用組合' : ''); $('#lsHint').scrollIntoView({ block: 'center' });
   return true;
 }
 async function save(at) {
@@ -1636,10 +1641,11 @@ $('#tName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preven
 function renderTaskList() {
   $('#tList').innerHTML = tasks.map((t, i) => {
     const o = opts(t), ps = presets(t);
-    let h = `<div class="tr"><i style="--c:${esc(t.color)}"></i><span>${esc(t.name)}${o.length ? '<br><small class="sub">' + o.length + ' 個選項・' + ps.length + ' 個組合</small>' : ''}</span><button class="mv" data-mv="-1" data-id="${esc(t.id)}" aria-label="把 ${esc(t.name)} 往上移"${i === 0 ? ' disabled' : ''}>↑</button><button class="mv" data-mv="1" data-id="${esc(t.id)}" aria-label="把 ${esc(t.name)} 往下移"${i === tasks.length - 1 ? ' disabled' : ''}>↓</button><button class="ob" data-oed="${esc(t.id)}">${editing === t.id ? '收起' : '選項'}</button><button class="del" data-tdel="${esc(t.id)}" aria-label="刪除項目 ${esc(t.name)}">×</button></div>`;
+    let h = `<div class="tr"><i style="--c:${esc(t.color)}"></i><span>${esc(t.name)}${o.length ? '<br><small class="sub">' + o.length + ' 個選項・' + (isOne(t) ? '單選' : '多選' + (ps.length ? '・' + ps.length + ' 個組合' : '')) + '</small>' : ''}</span><button class="mv" data-mv="-1" data-id="${esc(t.id)}" aria-label="把 ${esc(t.name)} 往上移"${i === 0 ? ' disabled' : ''}>↑</button><button class="mv" data-mv="1" data-id="${esc(t.id)}" aria-label="把 ${esc(t.name)} 往下移"${i === tasks.length - 1 ? ' disabled' : ''}>↓</button><button class="ob" data-oed="${esc(t.id)}">${editing === t.id ? '收起' : '選項'}</button><button class="del" data-tdel="${esc(t.id)}" aria-label="刪除項目 ${esc(t.name)}">×</button></div>`;
     if (editing === t.id) h += `<div class="oed"><h4>可選擇的選項（例如藥名、份量）</h4><div>${o.map((x, i) => `<span class="tag">${esc(x)}<button data-orm="${i}" aria-label="移除 ${esc(x)}">×</button></span>`).join('') || '<span class="sub">尚無選項，沒有選項時按下就直接記錄</span>'}</div>
       <div class="inl"><input id="oNew" maxlength="12" placeholder="新增選項，例如：胃藥"><button id="oAdd">加入</button></div>
-      <h4 style="margin-top:12px">常用組合</h4><div>${ps.map((p, i) => `<span class="tag">${esc(p.name)}：${esc(p.items.join('、'))}<button data-prm="${i}" aria-label="刪除組合 ${esc(p.name)}">×</button></span>`).join('') || '<span class="sub">記錄時勾選後，可「存成常用組合」</span>'}</div></div>`;
+      ${isTemp(t) || isBP(t) ? '' : `<h4 style="margin-top:12px">記錄時可以選幾個？</h4>${fixedOne(t) ? '<div class="sub">這個項目固定只能選一個</div>' : `<div class="picks"><button data-one="1" aria-pressed="${isOne(t)}">只能選一個</button><button data-one="0" aria-pressed="${!isOne(t)}">可以選好幾個</button></div>`}`}
+      ${isOne(t) ? '</div>' : `<h4 style="margin-top:12px">常用組合</h4><div>${ps.map((p, i) => `<span class="tag">${esc(p.name)}：${esc(p.items.join('、'))}<button data-prm="${i}" aria-label="刪除組合 ${esc(p.name)}">×</button></span>`).join('') || '<span class="sub">記錄時勾選後，可「存成常用組合」</span>'}</div></div>`}`;
     return h; }).join('') || '<div class="sub">尚無項目</div>';
   if (focusNew && $('#oNew')) { $('#oNew').focus(); focusNew = false; }
 }
@@ -1661,6 +1667,8 @@ $('#tList').addEventListener('click', async e => {
   const ob = e.target.closest('[data-oed]'); if (ob) { editing = editing === ob.dataset.oed ? null : ob.dataset.oed; renderTaskList(); return; }
   const t = tasks.find(x => x.id === editing);
   if (t && e.target.id === 'oAdd') { await addOption(); return; }
+  const on = e.target.closest('[data-one]');
+  if (t && on) { const one = on.dataset.one === '1'; if (one !== isOne(t) && await saveTask(t, { single: one })) tMsg('「' + t.name + '」已改成' + (one ? '只能選一個' : '可以選好幾個')); return; }
   const or = e.target.closest('[data-orm]'); if (t && or) { const name = opts(t)[+or.dataset.orm]; await saveTask(t, { options: opts(t).filter(x => x !== name), presets: presets(t).map(p => ({ name: p.name, items: p.items.filter(x => x !== name) })).filter(p => p.items.length) }); return; }
   const pr = e.target.closest('[data-prm]'); if (t && pr) { const i = +pr.dataset.prm; await saveTask(t, { presets: presets(t).filter((_, j) => j !== i) }); return; }
   const b = e.target.closest('[data-tdel]'); if (!b) return;
@@ -1677,8 +1685,9 @@ $('#tList').addEventListener('click', async e => {
 $('#tAdd').addEventListener('click', async () => {
   const n = $('#tName').value.trim(); if (!n) { $('#tName').focus(); return; }
   const order = tasks.reduce((m, t) => Math.max(m, t.order || 0), 0) + 1;
-  try { await setDoc(doc(fs, 'tasks', uid()), { name: n, color: pick, order, options: [], presets: [] }); $('#tName').value = ''; pick = COLORS[(COLORS.indexOf(pick) + 1) % COLORS.length]; renderSw(); }
-  catch (err) { failMsg('新增', err); }
+  const id = uid(), was = editing; editing = id; /* 新增後直接打開選項設定 */
+  try { await setDoc(doc(fs, 'tasks', id), { name: n, color: pick, order, options: [], presets: [], single: false }); $('#tName').value = ''; tMsg('已新增「' + n + '」。需要選項的話，在上面加入，並選擇單選或多選'); renderTaskList(); pick = COLORS[(COLORS.indexOf(pick) + 1) % COLORS.length]; renderSw(); }
+  catch (err) { editing = was; failMsg('新增', err); }
 });
 
 /* ---------- 轉出 Excel 並寄給管理者 ----------
