@@ -57,12 +57,37 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 #paneCare[hidden],#paneFu[hidden]{display:none}
 .fupane{padding-top:4px}
 .ncard{margin:12px 0;padding:14px;border-radius:16px;border:2px solid #3f8f4f;background:color-mix(in srgb,#3f8f4f 6%,var(--bg))}.ncard h3{margin:0 0 2px;font-size:19px}.ncard textarea{margin-top:8px}.ncbtns{display:flex;gap:8px;margin-top:8px}.ncbtns .big{flex:1}.ncbtns button[hidden]{display:none}.nlist{margin-top:10px}.nitem{padding:10px 0;border-top:1px solid var(--line)}.nitem p{margin:4px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}.nhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.nitem .act{display:flex;gap:8px;margin-top:6px}.nitem .act button{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}#clinBox .fch h4{color:#8a5cc2}
-.fubar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 4px}.fubtn{min-height:52px;padding:6px 4px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-size:14px;line-height:1.3}.fubtn b{font-size:14px}.fubtn[hidden]{display:none}.famgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:8px;align-items:start}.fcard{border-radius:14px;padding:10px 12px;border:2px solid}.fcard .sub{font-size:14px;line-height:1.4}.fcard .big{height:44px;margin-top:6px}.fcard .fld{margin-top:6px}.fcard[hidden]{display:none}.fcard.doc{border-color:#c0392b;background:color-mix(in srgb,#c0392b 6%,var(--bg))}.fcard.clin{border-color:#8a5cc2;background:color-mix(in srgb,#8a5cc2 6%,var(--bg))}.fcard.fam{border-color:#2f6fa8;background:color-mix(in srgb,#2f6fa8 7%,var(--bg))}.fch{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}.fci{font-size:28px;line-height:1}.fch h4{margin:0 0 2px;font-size:19px}.fcard .nxt{margin-top:6px}.fcard .hint{min-height:0}#famCancel[hidden]{display:none}.docbox{margin-top:12px;padding:14px;border-radius:16px;border:2px solid #c0392b;background:color-mix(in srgb,#c0392b 6%,var(--bg))}.docbox h4{margin:0 0 4px;font-size:18px;color:#c0392b}.docbox[hidden]{display:none}.staffbox{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);background:var(--panel)}.staffbox h4{margin:0 0 4px;font-size:16px}.staffbox[hidden]{display:none}.vcard .act,.vlast .act{display:flex;gap:8px;margin-top:10px}.vcard .act button,.vlast .act button{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:15px}.srow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.srow button{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.tbadge.nw{background:#2f7a40}
+.rembar[hidden],.fudock[hidden],#nvBody[hidden]{display:none}
+.rembar{display:block;width:100%;margin:0 0 12px;padding:10px 38px 10px 16px;border:2px solid var(--deep);border-radius:16px;background:var(--bg);text-align:left;position:relative}
+.rembar::after{content:"";position:absolute;right:18px;top:50%;width:9px;height:9px;margin-top:-5px;border:solid var(--mute);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.rembar b{display:block;font-size:19px;line-height:1.4;overflow-wrap:anywhere}.rembar .sub{display:block;margin:0}
+.fudock{position:fixed;z-index:5;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom))}
+.fudock>div{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fudock button{min-height:56px;padding:4px 6px;border-radius:14px;border:1px solid var(--ink);background:var(--bg);font-size:17px;font-weight:700}.fudock button:first-child{border-color:#d4532f;background:#d4532f;color:#fff}
+body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+.fugrp .fuh4{font-size:18px}
+.adv{border:1px solid var(--line);border-radius:16px;padding:12px 16px 4px;margin-top:10px;scroll-margin-top:84px}
+.adv.hit,.fuit.hit{border-color:var(--deep);box-shadow:0 0 0 2px var(--deep)}.fuit{scroll-margin-top:84px}
+.adv h5{margin:8px 0 0;font-size:15px;font-weight:500;color:var(--mute)}.adv h5.no{color:var(--acc);font-weight:700}
+.adv ul{margin:2px 0;padding-left:20px}.adv li{font-size:17px;overflow-wrap:anywhere}
+.advnew{display:inline-block;padding:0 8px;border-radius:99px;background:#2f7a40;color:#fff;font-size:13px;font-weight:700;line-height:22px}
+.advfull{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border-radius:12px;padding:12px;margin-top:8px;font-size:16px}
+.advlnk{display:flex;flex-wrap:wrap;gap:0 20px}.advlnk button{min-height:44px;border:0;background:none;color:var(--deep);font-weight:700;padding:0;font-size:15px}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:6px}
+.picks button,.askold button,.pkk button{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:6px 8px;font-size:16px}
+.picks button[aria-pressed=true],.askold button[aria-pressed=true],.pkk button[aria-pressed=true]{border-color:var(--deep);background:color-mix(in srgb,var(--deep) 13%,var(--bg));font-weight:700}
+.askold{display:grid;gap:8px;margin-top:6px}.askold button{text-align:left;padding:8px 12px}
+.pkit{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}.pkit>b{overflow-wrap:anywhere}
+.pkk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.pkit input{width:100%;height:48px;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
+.nxt:has(>#nvDocBox[hidden]):has(>#nvOtherBox[hidden]){display:none}
+.vans{margin:8px 0 0;font-size:15px;overflow-wrap:anywhere}.famgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:8px;align-items:start}.fcard{border-radius:14px;padding:10px 12px;border:2px solid}.fcard .sub{font-size:14px;line-height:1.4}.fcard .big{height:44px;margin-top:6px}.fcard .fld{margin-top:6px}.fcard[hidden]{display:none}.fcard.doc{border-color:#c0392b;background:color-mix(in srgb,#c0392b 6%,var(--bg))}.fcard.clin{border-color:#8a5cc2;background:color-mix(in srgb,#8a5cc2 6%,var(--bg))}.fcard.fam{border-color:#2f6fa8;background:color-mix(in srgb,#2f6fa8 7%,var(--bg))}.fch{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}.fci{font-size:28px;line-height:1}.fch h4{margin:0 0 2px;font-size:19px}.fcard .nxt{margin-top:6px}.fcard .hint{min-height:0}.docbox{margin-top:12px;padding:14px;border-radius:16px;border:2px solid #c0392b;background:color-mix(in srgb,#c0392b 6%,var(--bg))}.docbox h4{margin:0 0 4px;font-size:18px;color:#c0392b}.docbox[hidden]{display:none}.staffbox{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);background:var(--panel)}.staffbox h4{margin:0 0 4px;font-size:16px}.staffbox[hidden]{display:none}.vcard .act{display:flex;gap:8px;margin-top:10px}.vcard .act button{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:15px}.srow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.srow button{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
 .fupane .card{max-height:none;overflow:visible;background:transparent;box-shadow:none;padding:0;width:auto}
 </style>
 <nav class="tabs" id="tabs" role="tablist">
   <button class="tab on" role="tab" data-tab="care" aria-selected="true">照護紀錄</button>
-  <button class="tab" role="tab" data-tab="fu" aria-selected="false">回診交接<span class="tbadge" id="fuBadge" hidden></span></button>
+  <button class="tab" role="tab" data-tab="fu" aria-selected="false">回診交接<span class="tbadge" id="fuBadge" hidden></span><span class="tbadge nw" id="fuNew" hidden>新</span></button>
 </nav>
 <div id="paneCare">
 <style>
@@ -79,6 +104,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 @keyframes flash{0%,40%{background:color-mix(in srgb,#2f6fa8 22%,transparent)}100%{background:transparent}}
 </style>
 <div id="waitBars"></div>
+<button type="button" class="rembar" id="remBar" hidden></button>
 
 <style>
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -147,61 +173,39 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 </section>
 </div>
 <div id="paneFu" hidden>
-<div class="fubar" id="fuBar">
-  <button class="fubtn" id="barClin" hidden><b>🏥 回診後紀錄</b></button>
-  <button class="fubtn" id="barDoc" hidden><b>🩺 醫生來家看診</b></button>
-  <button class="fubtn" id="barFam" hidden><b>📝 要跟醫生說</b></button>
-  <div class="sheet" id="clinSheet" role="dialog" aria-modal="true"><div class="card">
-    <div class="fch"><span class="fci">🏥</span><div><h4>回診看完醫生後</h4><div class="sub">記下醫生說的重點，家人都看得到。存好後，之後的回診摘要會從這一天重新算。</div></div></div>
-    <div class="nxt">
-      <label class="fld">回診日期<input type="date" id="clDate"></label>
-      <label class="fld">哪一位醫師<select id="clWho"></select></label>
-    </div>
-    <label class="fld">醫生說了什麼（重點）<textarea id="clSay" rows="2" maxlength="500" placeholder="例如：傷口恢復得很好；血色素偏低，下次抽血追蹤"></textarea></label>
-    <label class="fld">藥物或劑量有變嗎？（沒有可不填）<textarea id="clMed" rows="2" maxlength="300" placeholder="例如：止瀉藥改成每天一次"></textarea></label>
-    <label class="fld">下次回診日期（可不填，不填則保留原日期）<input type="date" id="clNext"></label>
-    <div class="hint" id="clHint" role="status"></div>
-    <button class="big" id="clSave">儲存回診紀錄</button>
-  <button class="ghost" data-close>關閉</button></div></div>
-  <div class="sheet" id="docSheet" role="dialog" aria-modal="true"><div class="card">
-    <div class="fch"><span class="fci">🩺</span><div><h4>醫生來家裡看診後</h4><div class="sub">醫生交代的注意事項記在這裡，家人在外地也看得到</div></div></div>
-    <div class="nxt">
-      <label class="fld">哪一位醫師<select id="docWho"></select></label>
-      <label class="fld">看診日期<input type="date" id="docDate"></label>
-    </div>
-    <label class="fld">醫生交代的注意事項<textarea id="docNoteIn" rows="2" maxlength="500" placeholder="例如：下次回診前先抽血；藥量先不調整；發燒超過 38 度就打電話"></textarea></label>
-    <div class="hint" id="docHint" role="status"></div>
-    <button class="big" id="docSave">儲存醫生的注意事項</button>
-  <button class="ghost" data-close>關閉</button></div></div>
-  <div class="sheet" id="famSheet" role="dialog" aria-modal="true"><div class="card">
-    <div class="fch"><span class="fci">📝</span><div><h4>下次回診要跟醫生說</h4><div class="sub">家人看到的狀況或想問的事，先記在這裡，回診時一起告訴醫生</div></div></div>
-    <div class="qty" id="famCat"></div>
-    <label class="fld">寫下要跟醫生說的事<textarea id="famText" rows="2" maxlength="200" placeholder="例如：這兩天比較嗜睡，晚上睡不好；想問鼻胃管什麼時候要更換"></textarea></label>
-    <button class="big" id="famAdd" style="margin-top:8px">加入</button>
-    <div class="hint" id="famHint" role="status"></div>
-    <button class="ghost" id="famCancel" hidden>取消修改</button>
-  <button class="ghost" data-close>關閉</button></div></div>
-</div>
-<details class="staffbox" id="staffBox" hidden>
-  <summary>醫師名單（管理者）</summary>
-  <div class="sub">楊政達、營養師、復健師、長庚安寧照護為固定選項。要新增醫師，請在這裡輸入名字。</div>
-  <div class="inl" style="margin-top:8px"><input id="staffNew" maxlength="20" placeholder="例如：王醫師"><button id="staffAdd">新增醫師</button></div>
-  <div class="sub" id="staffList"></div>
-  <div class="hint" id="staffHint" role="status"></div>
-</details>
 <div class="fupane" id="fuSheet">
   <div class="card">
     <h3 id="fuTitle">回診交接</h3>
     <div class="rule" id="fuNext"></div>
-    <div id="fuLast"></div>
-<div id="fuLists"></div>
-<div class="fugrp" id="fuVisGrp"><h4 id="fuVisTitle">來訪與看診紀錄</h4><div id="fuWhoBox" hidden><div class="sub">點名字，只看那一位的注意事項</div><div class="whochips" id="fuWho"></div></div><div id="fuVisits"></div></div>
+    <div class="fugrp"><h4 class="fuh4">現在照這樣做</h4><div id="fuNow"></div></div>
+    <div id="fuLists"></div>
     <div class="hint" id="fuHint" role="status"></div>
-    <button class="big" id="smOpen">產生回診摘要（給醫生看）</button>
-    <button class="alt" id="fuNv" hidden>＋ 記錄來訪／看診</button>
+    <button class="alt" id="smOpen">產生回診摘要（給醫生看）</button>
+    <div class="fugrp" id="fuVisGrp"><h4 class="fuh4" id="fuVisTitle">以前的來訪與看診</h4><div id="fuWhoBox" hidden><div class="sub">點名字，只看那一位的建議</div><div class="whochips" id="fuWho"></div></div><div id="fuVisits"></div></div>
     <details class="fuhist" id="fuHist"></details>
+    <details class="staffbox" id="staffBox" hidden>
+      <summary>醫師名單（管理者）</summary>
+      <div class="sub">楊政達、護理師、營養師、復健師、長庚安寧照護為固定選項。要新增醫師，請在這裡輸入名字。</div>
+      <div class="inl" style="margin-top:8px"><input id="staffNew" maxlength="20" placeholder="例如：王醫師"><button id="staffAdd">新增醫師</button></div>
+      <div class="sub" id="staffList"></div>
+      <div class="hint" id="staffHint" role="status"></div>
+    </details>
   </div>
 </div>
+<div class="fudock" id="fuDock" hidden><div><button id="fuNv">＋ 記錄來訪／回診</button><button id="fuAsk">＋ 我想問…</button></div></div>
+<div class="sheet" id="famSheet" role="dialog" aria-modal="true" aria-labelledby="famTitle"><div class="card">
+  <h3 id="famTitle">我想問…</h3>
+  <div class="lab">要問誰？</div>
+  <div class="picks" id="famTo"></div>
+  <label class="fld">想問什麼？<textarea id="famText" rows="3" maxlength="200" placeholder="例如：晚上睡不好，可以怎麼幫忙？"></textarea></label>
+  <div class="lab">從哪天開始？（問題和日期無關就跳過）</div>
+  <div class="picks" id="famDay"></div>
+  <label class="fld" id="famDateBox">日期<input type="date" id="famDate"></label>
+  <div class="sub" id="famTip" style="margin-top:12px"></div>
+  <div class="hint" id="famHint" role="status"></div>
+  <button class="big" id="famAdd" style="margin-top:8px">加入</button>
+  <button class="ghost" data-close>取消</button>
+</div></div>
 </div>
 </div>
 
@@ -621,7 +625,6 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 .fuit .act{display:flex;gap:8px;margin-top:8px}.fuit .act button{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:14px}
 .fuit .act .go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .fuhist{margin-top:16px;font-size:14px}.fuhist summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--mute)}
-.nvl{margin-top:8px}.nvl div{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}.nvl div span:nth-child(2){flex:1;overflow-wrap:anywhere}
 .sm{font-size:18px;line-height:1.6}.sm h4{font-size:19px;margin:16px 0 4px;border-bottom:2px solid var(--ink);padding-bottom:2px}
 .sm ol,.sm ul{margin:4px 0;padding-left:1.4em}.sm li{margin:4px 0}
 .sm .meta{font-size:15px;color:var(--mute)}
@@ -629,8 +632,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 </style>
 <style>
 textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);resize:vertical;margin-top:4px}
-.vlast,.vcard{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;background:var(--bg)}
-.vlast b{font-size:18px}
+.vcard{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;background:var(--bg)}
 .vhead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 .vnote{margin:8px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
 .docnote{margin-top:8px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#c0392b 9%,var(--bg));border-left:4px solid #c0392b}
@@ -638,10 +640,8 @@ textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px sol
 .whochips .chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;height:auto;max-width:100%;padding:6px 14px;text-align:left;overflow-wrap:anywhere}
 .whochips .chip i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--fc)}
 .whochips .chip small{font-size:13px;opacity:.75;white-space:nowrap}
-.vlast{display:block;width:100%;text-align:left}
 .vprev{margin:6px 0 0;font-size:15px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .vprev b{font-size:inherit;color:#c0392b}
-.vgo{display:block;margin-top:6px;font-size:14px;font-weight:700;color:var(--deep)}
 details.vcard{padding:0;scroll-margin-top:84px}
 details.vcard>summary{list-style:none;cursor:pointer;padding:10px 34px 10px 14px;min-height:48px;position:relative}
 details.vcard>summary::-webkit-details-marker{display:none}
@@ -676,8 +676,8 @@ details.vcard[open] .vprev{display:none}
       <label class="fld">哪一位<select id="veWho"></select></label>
       <label class="fld">日期<input type="date" id="veDate"></label>
     </div>
-    <label class="fld">當日接收到的資訊（可不填）<textarea id="veNote" rows="3" maxlength="300"></textarea></label>
-    <label class="fld">醫師回覆注意事項（可不填）<textarea id="veDocNote" rows="4" maxlength="500"></textarea></label>
+    <label class="fld">說了什麼（全文）<textarea id="veNote" rows="6" maxlength="2000"></textarea></label>
+    <label class="fld" id="veDocBox"><span id="veDocLab"></span><textarea id="veDocNote" rows="4" maxlength="500"></textarea></label>
     <div class="hint" id="veHint" role="status"></div>
     <button class="big" id="veSave">儲存修改</button>
     <button class="alt" id="veDel" style="color:#c0392b">刪除這筆紀錄</button>
@@ -686,20 +686,39 @@ details.vcard[open] .vprev{display:none}
 </div>
 <div class="sheet" id="nvSheet" role="dialog" aria-modal="true" aria-labelledby="nvTitle">
   <div class="card">
-    <h3 id="nvTitle">記錄來訪／看診</h3>
-    <div class="nxt" style="margin-top:10px">
-      <label class="fld">是哪一位來訪？<select id="nvWho"></select></label>
-      <label class="fld">探訪／看診日期<input type="date" id="nvDate"></label>
+    <h3 id="nvTitle">記錄來訪／回診</h3>
+    <div class="lab">是誰？</div>
+    <div class="picks" id="nvWho"></div>
+    <div class="sub" id="nvFirst" style="margin-top:12px">先選是誰，下面才會出現要填的欄位。</div>
+    <div id="nvBody" hidden>
+      <div class="nxt">
+        <label class="fld" id="nvDocBox">哪一位醫師<select id="nvDoc"></select></label>
+        <label class="fld" id="nvOtherBox">名字（可不填）<input id="nvOther" maxlength="20" placeholder="例如：居服員"></label>
+      </div>
+      <div class="lab">哪一天？</div>
+      <div class="picks" id="nvDay"></div>
+      <label class="fld" id="nvDateBox">日期<input type="date" id="nvDate"></label>
+      <label class="fld"><span id="nvSay"></span><textarea id="nvFull" rows="5" maxlength="2000" placeholder="直接寫，或把 LINE 訊息整段貼上，不用整理"></textarea></label>
+      <div class="sub" style="margin-top:12px">下面都可以跳過，直接按儲存也行。</div>
+      <label class="fld">有什麼千萬不能做的？<input id="nvWarn" maxlength="60" placeholder="例如：不要拉右肩"></label>
+      <div id="nvOld"></div>
+      <div id="nvAsks"></div>
+      <label class="fld" id="nvNextBox"><span id="nvNextLab"></span><input type="date" id="nvNext"></label>
+      <div class="sub" id="nvClin" style="margin-top:8px">存好後，回診摘要會從這一天重新統計。</div>
+      <div class="hint" id="nvHint" role="status"></div>
+      <button class="big" id="nvSave">儲存</button>
     </div>
-    <label class="fld">今天接收到的資訊（可不填）<textarea id="nvNote" rows="3" maxlength="300" placeholder="例如：血壓偏低、食量變少、傷口已癒合"></textarea></label>
-    <div class="lab">建議事項（選類別，一條一條加入）</div>
-    <div class="qty" id="nvCat"></div>
-    <div class="inl" style="margin-top:8px"><input id="nvText" maxlength="120" placeholder="例如：止瀉藥快用完，回診請醫生續開"><button id="nvAdd">加入</button></div>
-    <div class="nvl" id="nvList"></div>
-    <label class="fld">醫師回覆注意事項（可不填）<textarea id="nvDocNote" rows="3" maxlength="500" placeholder="例如：下次回診前先抽血，藥量先不調整"></textarea></label>
-    <label class="fld">下次回診日期（可不填）<input type="date" id="nvNext"></label>
-    <div class="hint" id="nvHint" role="status"></div>
-    <button class="big" id="nvSave">儲存這次紀錄</button>
+    <button class="ghost" data-close>取消</button>
+  </div>
+</div>
+<div class="sheet" id="pkSheet" role="dialog" aria-modal="true" aria-labelledby="pkTitle">
+  <div class="card">
+    <h3 id="pkTitle">挑重點</h3>
+    <div class="sub" id="pkSub"></div>
+    <div id="pkList"></div>
+    <div class="hint" id="pkHint" role="status"></div>
+    <button class="big" id="pkSave">儲存重點</button>
+    <button class="alt" id="pkStop">這次的建議都不用照做了</button>
     <button class="ghost" data-close>取消</button>
   </div>
 </div>
@@ -2240,9 +2259,9 @@ function natSummaryHtml(days) {
 }
 
 /* ---------- 回診交接 ----------
-   護理師建議 → 待回報清單 → 回診摘要 → 記錄醫生回覆。家人可以查看；
-   新增和修改限「回診交接名單」（Firestore → config → handover → emails）和管理者。
-   資料：visits（護理師來訪、回診完成）、followups（每一條建議）、config/clinic（下次回診日期） */
+   記錄來訪（只有「誰」和「全文」必填）→ 現在照這樣做（重點＋全文）→ 首頁每天提醒一條。
+   待問事項 followups 用 to 分辨要問誰；沒有 to 的舊資料都是問醫生。
+   資料：visits（來訪、回診）、followups（待問事項與舊的建議）、config/clinic（下次回診日期） */
 const FU_CATS = [
   { id: 'med', name: '要拿的藥', color: '#8a5cc2', hint: '例如：止瀉藥快用完，請醫生續開' },
   { id: 'ask', name: '問醫生', color: '#2f6fa8', hint: '例如：鼻胃管什麼時候要更換' },
@@ -2260,18 +2279,27 @@ const VIS_ROLES = [
 ];
 const roleOf = id => VIS_ROLES.find(r => r.id === id) || VIS_ROLES[0];
 const visitRole = v => v.role || 'nurse';
-const FAM_CATS = [
-  { id: 'care', name: '身體狀況變化', hint: '例如：這兩天比較嗜睡、解便變少' },
-  { id: 'med', name: '藥的問題', hint: '例如：止瀉藥快用完了' },
-  { id: 'ask', name: '想問醫生的事', hint: '例如：鼻胃管什麼時候要更換' }
-];
-let famCat = 'care', famEditId = null;
+/* 「我想問…」可以問的人 */
+const ASK_TO = [{ id: 'doctor', name: '醫生' }, { id: 'nurse', name: '護理師' }, { id: 'nutri', name: '營養師' }, { id: 'rehab', name: '復健師' }];
+const toOf = f => ASK_TO.find(a => a.id === f.to) || ASK_TO[0];
+let famTo = 'doctor', famEditId = null;
 const canEditVis = () => family || canFu(); /* 家人、回診交接名單、管理者都能新增／修改／刪除來訪紀錄 */
 const FIXED_STAFF = [
   { name: '楊政達', role: 'doctor' },
   { name: '營養師', role: 'nutri' },
   { name: '復健師', role: 'rehab' },
-  { name: '長庚安寧照護', role: 'palliative' }
+  { name: '長庚安寧照護', role: 'palliative' },
+  { name: '護理師', role: 'nurse' }
+];
+/* 「記錄來訪／回診」的選項；name 會存成 visits.who，醫生和其他另外選或填 */
+const NV_WHO = [
+  { id: 'nurse', label: '護理師', role: 'nurse', name: '護理師', ask: 'nurse' },
+  { id: 'nutri', label: '營養師', role: 'nutri', name: '營養師', ask: 'nutri' },
+  { id: 'rehab', label: '復健師', role: 'rehab', name: '復健師', ask: 'rehab' },
+  { id: 'home', label: '醫生到家', role: 'doctor', ask: 'doctor' },
+  { id: 'clinic', label: '門診回診', role: 'doctor', ask: 'doctor' },
+  { id: 'pall', label: '安寧照護', role: 'palliative', name: '長庚安寧照護', ask: '' },
+  { id: 'other', label: '其他', role: 'other', ask: '' }
 ];
 let staffDoctors = []; /* 管理者在 config/staff 新增的醫師 */
 const staffOptions = () => [...FIXED_STAFF, ...staffDoctors.filter(n => !FIXED_STAFF.some(s => s.name === n)).map(n => ({ name: n, role: 'doctor' }))];
@@ -2279,32 +2307,98 @@ const staffRole = name => (staffOptions().find(s => s.name === name) || { role: 
 const fillStaff = (id, sel) => { const el = $('#' + id); if (!el) return; const opts = staffOptions(); if (sel && !opts.some(s => s.name === sel)) opts.push({ name: sel, role: 'other' }); el.innerHTML = opts.map(s => `<option value="${esc(s.name)}"${s.name === sel ? ' selected' : ''}>${esc(s.name)}</option>`).join(''); };
 let handoverEmails = []; /* 登入後從 config/handover 讀取 */
 const canFu = () => isAdmin() || !!(me && me.email && handoverEmails.includes(me.email.toLowerCase()));
-let visits = [], fus = [], clinic = null, fuReady = false, nv = { cat: 'med', items: [] }, rsCur = null, rsPick = '';
+let visits = [], fus = [], clinic = null, fuReady = false, nv = { who: '', rep: false, ans: {} }, rsCur = null, rsPick = '';
 const catOf = id => FU_CATS.find(c => c.id === id) || FU_CATS[1];
 const dateMs = v => v ? new Date(v + 'T12:00').getTime() : null;
 const md = t => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + '（' + WK[d.getDay()] + '）'; };
 const daysTo = t => Math.round((new Date(dayKey(t) + 'T00:00') - new Date(dayKey(Date.now()) + 'T00:00')) / 864e5);
 const fuOpen = () => fus.filter(f => f.status === 'open').sort((a, b) => FU_CATS.findIndex(c => c.id === a.category) - FU_CATS.findIndex(c => c.id === b.category) || a.created - b.created);
-const fuTell = () => fuOpen().filter(f => f.category !== 'care');
+/* 照護調整＝專業人員的建議；家人以前用「身體狀況變化」寫的也是 care，但那是要跟醫生說的事 */
+const isCare = f => f.category === 'care' && f.from !== 'family';
+const fuAsks = () => fuOpen().filter(f => !isCare(f));
+const fuTell = () => fuAsks().filter(f => toOf(f).id === 'doctor');
+const catName = f => f.category === 'ask' ? '問' + toOf(f).name : f.category === 'care' && !isCare(f) ? '身體狀況變化' : catOf(f.category).name;
+const resList = f => isCare(f) ? FU_RESULTS.care : toOf(f).id !== 'doctor' ? ['已回答', '下次再問'] : FU_RESULTS[f.category === 'med' ? 'med' : 'ask'];
+const canReply = f => canFu() || (canEditVis() && !isCare(f) && toOf(f).id !== 'doctor'); /* 問醫生的回覆仍限交接名單 */
 const fuSince = () => (clinic && clinic.last) || (visits.find(v => v.kind === 'doctor') || {}).at || Date.now() - 30 * 864e5;
 function nextTxt() {
   if (!clinic || !clinic.next) return '還沒設定下次回診日期';
   const n = daysTo(clinic.next);
   return md(clinic.next) + (clinic.doctor ? ' ' + clinic.doctor : '') + (n === 0 ? '・就是今天' : n === 1 ? '・明天' : n > 0 ? '・還有 ' + n + ' 天' : '・已過 ' + -n + ' 天');
 }
-const fuTag = f => `<span class="fcat" style="--fc:${catOf(f.category).color}">${esc(catOf(f.category).name)}</span>`;
-const fuFrom = f => f.from === 'family' ? (f.source || '家人') + ' ' + md(f.at || f.created) + ' 提出' : (f.from === 'nurse' ? (f.source || '護理師') : f.source || '家人') + ' ' + md(f.at || f.created) + ' 建議';
+const fuTag = f => `<span class="fcat" style="--fc:${catOf(f.category).color}">${esc(catName(f))}</span>`;
+const sinceTxt = f => f.since ? md(f.since) + ' 開始' : '';
+const fuFrom = f => f.from === 'family' ? (f.since ? sinceTxt(f) + '・' : '') + (f.source || '家人') + ' ' + md(f.at || f.created) + ' 寫下' : (f.from === 'nurse' ? (f.source || '護理師') : f.source || '家人') + ' ' + md(f.at || f.created) + ' 建議';
+
+/* ---------- 現在照這樣做 ----------
+   visits.note 是全文；pts 是家人挑的重點 [{ k: 'do'|'no', t, src }]；live 是還要不要照做。
+   沒有 live 的舊紀錄：每個人只有最近一筆算還在照做。 */
+const vText = v => (v.kind === 'clinic' ? [v.note, v.doctorNote && '藥物或劑量變化：' + v.doctorNote] : [v.doctorNote, v.note]).filter(Boolean).join('\n');
+const vLines = t => t.split(/\n|。|；/).map(x => x.replace(/^\s*(?:[-•・*]|[①-⑳]|[（(]\d+[)）]|\d+[.、)](?!\d))\s*/, '').trim()).filter(Boolean);
+const cutTxt = (t, n) => t.length > n ? t.slice(0, n) + '…' : t;
+const byNew = (a, b) => (b.at || 0) - (a.at || 0) || (b.created || 0) - (a.created || 0);
+const isCur = v => v.kind !== 'doctor' && !!vText(v) && (v.live === true
+  || (v.live === undefined && [...visits].sort(byNew).find(o => o.kind !== 'doctor' && whoOf(o) === whoOf(v) && vText(o)) === v));
+const curVis = () => visits.filter(isCur).sort((a, b) => VIS_ROLES.indexOf(roleOf(visitRole(a))) - VIS_ROLES.indexOf(roleOf(visitRole(b))) || whoOf(a).localeCompare(whoOf(b)) || byNew(a, b));
+const isOlder = (v, cur) => cur.some(o => o !== v && whoOf(o) === whoOf(v) && byNew(o, v) < 0);
+const ptsOf = v => Array.isArray(v.pts) ? v.pts : [];
+/* 還沒挑「每天要做」時，用全文補上，主要的建議才不會被藏起來 */
+const restOf = v => ptsOf(v).some(p => p.k === 'do') ? [] : vLines(vText(v)).filter(t => !ptsOf(v).some(p => p.src === t));
+const visTag = v => v.kind === 'clinic' ? { name: '回診看診', color: '#8a5cc2' } : roleOf(visitRole(v));
+const visName = v => ['nurse', 'nutri', 'rehab'].includes(visitRole(v)) && v.kind !== 'clinic' ? visTag(v).name : v.who || visTag(v).name;
+const advOpen = new Set(); let advHit = '';
+function advHtml(v, cur) {
+  const r = visTag(v), all = vLines(vText(v)), rest = restOf(v), pts = ptsOf(v), open = advOpen.has(v.id), old = isOlder(v, cur);
+  const ul = (h, k, l) => l.length ? (h ? `<h5${k === 'no' ? ' class="no"' : ''}>${h}</h5>` : '') + `<ul>${l.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
+  return `<div class="adv${advHit === v.id ? ' hit' : ''}" id="adv-${esc(v.id)}"><div class="vhead"><span class="fcat" style="--fc:${r.color}">${esc(r.name)}</span><b>${esc(md(v.at))}</b>${v.who && v.who !== r.name ? `<span class="sub">${esc(v.who)}</span>` : ''}${freshVis.has(v.id) ? '<span class="advnew">新</span>' : ''}${old ? '<span class="sub">較早的建議</span>' : ''}</div>`
+    + ul('要注意', 'no', pts.filter(p => p.k === 'no').map(p => p.t)) + ul('每天要做', 'do', pts.filter(p => p.k !== 'no').map(p => p.t))
+    + (open ? `<div class="advfull">${esc(vText(v))}</div>` : ul(pts.length ? '其他建議' : '', '', rest.slice(0, 2).map(t => cutTxt(t, 80))))
+    + `<div class="advlnk"><button data-advfull="${esc(v.id)}" aria-expanded="${open}">${open ? '收起全文' : '看全文' + (all.length > 1 ? `（${all.length} 項）` : '')}</button>${canEditVis() ? `<button data-advpick="${esc(v.id)}">${pts.length ? '修改重點' : '挑重點'}</button>` : ''}</div></div>`;
+}
+/* 首頁「今天記得」：一天一條，要注意的排前面；有新建議的那天從頭開始輪 */
+const dayNo = t => Math.round(Date.parse(dayKey(t) + 'T00:00Z') / 864e5);
+function renderRem() {
+  const cur = curVis().sort(byNew), no = [], yes = [];
+  cur.forEach(v => { const old = isOlder(v, cur), from = visName(v) + ' ' + md(v.at);
+    ptsOf(v).forEach(p => { if (p.k === 'no') no.push({ id: 'adv-' + v.id, t: p.t, from }); else if (!old) yes.push({ id: 'adv-' + v.id, t: p.t, from }); });
+    if (!old) restOf(v).slice(0, 1).forEach(t => yes.push({ id: 'adv-' + v.id, t: cutTxt(t, 60), from })); });
+  fuOpen().filter(isCare).forEach(f => yes.push({ id: 'fu-' + f.id, t: cutTxt(f.text, 60), from: (f.source || '護理師') + ' ' + md(f.at || f.created) }));
+  const list = [...no, ...yes], el = $('#remBar'); el.hidden = !list.length; if (!list.length) return;
+  const start = cur.length ? Math.max(...cur.map(v => v.created || v.at || 0)) : 0;
+  const x = list[Math.max(0, dayNo(Date.now()) - dayNo(start)) % list.length];
+  el.dataset.go = x.id; el.innerHTML = `<span class="sub">今天記得</span><b>${esc(x.t)}</b><span class="sub">${esc(x.from)}</span>`;
+}
+$('#remBar').addEventListener('click', () => { const id = $('#remBar').dataset.go; advHit = id.replace(/^(adv|fu)-/, ''); showTab('fu'); const el = document.getElementById(id); if (el) el.scrollIntoView({ block: 'start' }); });
+/* 分頁上的「新」：每支手機各自記住看過哪些，切到回診交接就算看過 */
+let seenVis = null, visLoaded = false; const freshVis = new Set();
+const seenKey = () => 'care-fu-seen-' + (me ? me.uid : '');
+const newVis = () => seenVis ? visits.filter(v => v.kind !== 'doctor' && !seenVis.has(v.id) && (v.created || v.at) > Date.now() - 14 * 864e5) : [];
+function saveSeen() { try { localStorage.setItem(seenKey(), JSON.stringify([...seenVis].slice(-300))); } catch (e) {} }
+function checkSeen() {
+  if (!visLoaded || !me) return;
+  if (!seenVis) {
+    let a = null; try { a = JSON.parse(localStorage.getItem(seenKey())); } catch (e) {}
+    seenVis = new Set(Array.isArray(a) ? a : visits.map(v => v.id)); if (!Array.isArray(a)) saveSeen(); /* 第一次使用：原有的都算看過 */
+  }
+  if (!$('#paneFu').hidden && !document.hidden) { const n = newVis(); if (n.length) { n.forEach(v => { freshVis.add(v.id); seenVis.add(v.id); }); saveSeen(); } }
+  $('#fuNew').hidden = !newVis().length;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) renderFu(); });
 
 function renderFu() {
   if (!fuReady) return;
-  const tell = fuTell(), bd = $('#fuBadge');
-  bd.hidden = !tell.length; bd.textContent = tell.length;
+  const n = fuAsks().length, bd = $('#fuBadge');
+  bd.hidden = !n; bd.textContent = n;
+  checkSeen(); renderRem();
   if (!$('#paneFu').hidden) renderFuSheet();
-}function fuItem(f, admin) {
+}
+/* 還沒問的事：預計什麼時候問 */
+const askWhen = f => toOf(f).id !== 'doctor' ? '下次' + toOf(f).name + '來訪時問' : clinic && clinic.next && daysTo(clinic.next) >= 0 ? '預計 ' + md(clinic.next) + ' 回診時問' : '下次回診時問';
+function fuItem(f) {
   const last = f.result ? `<div class="last">上次結果：${esc(f.result)}${f.resultNote ? '・' + esc(f.resultNote) : ''}（${esc(md(f.resolvedAt))}）</div>` : '';
   const mine = f.from === 'family' && canEditVis();
-  return `<div class="fuit"><p>${esc(f.text)}</p><div class="sub">${esc(fuFrom(f))}</div>${last}`
-    + (admin ? `<div class="act"><button class="go" data-rs="${esc(f.id)}">${f.category === 'care' ? '更新狀態' : '記錄醫生回覆'}</button></div>` : '')
+  return `<div class="fuit${advHit === f.id ? ' hit' : ''}" id="fu-${esc(f.id)}"><p>${f.category === 'ask' ? `<b>問${esc(toOf(f).name)}：</b>` : isCare(f) ? '' : fuTag(f) + ' '}${esc(f.text)}</p><div class="sub">${esc(fuFrom(f))}</div>${isCare(f) ? '' : `<div class="sub">${esc(askWhen(f))}</div>`}${last}`
+    + (canReply(f) ? `<div class="act"><button class="go" data-rs="${esc(f.id)}">${isCare(f) ? '更新狀態' : toOf(f).id === 'doctor' ? '記錄醫生回覆' : '記下回答'}</button></div>` : '')
     + (mine ? `<div class="act"><button data-fedit="${esc(f.id)}">修改</button><button data-fdel="${esc(f.id)}">刪除</button></div>` : '')
     + '</div>';
 }
@@ -2313,63 +2407,49 @@ const VIS_PAGE = 5;
 let visWho = '', visMax = VIS_PAGE, nextOpen = null;
 const visOpen = new Set(); /* 展開中的來訪紀錄，重畫後保持展開 */
 const whoOf = v => (v.who || '').trim() || '未填姓名';
-const hasAdvice = v => !!v.doctorNote || (v.kind === 'clinic' && !!v.note);
+const hasAdvice = v => !!vText(v);
 function pickWho(name) { visWho = name; visMax = VIS_PAGE; renderFuSheet(); }
-/* 點「最近一次來訪」：帶到下方清單的那一筆並展開 */
-function goVisit(id) {
-  visWho = ''; visOpen.add(id); renderFuSheet();
-  const el = document.querySelector(`#fuVisits [data-vid="${CSS.escape(id)}"]`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
-}
 function renderFuSheet() {
-  const admin = canFu(), open = fuOpen();
+  const admin = canFu(), cur = curVis(), care = fuOpen().filter(isCare), asks = fuAsks();
   $('#fuNext').innerHTML = `<b>下次回診：${esc(nextTxt())}</b>`
     + (admin ? `<details class="fuset" id="fuSet"${(nextOpen == null ? !!(clinic && clinic.next && daysTo(clinic.next) <= 0) : nextOpen) ? ' open' : ''}><summary>設定回診日期／這次看完了</summary><div class="nxt"><label class="fld">回診日期<input type="date" id="fuDate" value="${clinic && clinic.next ? dayKey(clinic.next) : ''}"></label><label class="fld">科別／醫生<input id="fuDoc" maxlength="20" value="${esc((clinic && clinic.doctor) || '')}" placeholder="例如：腫瘤科 林醫師"></label></div>`
       + `<div class="cfb" style="grid-template-columns:1fr 1fr"><button class="alt" id="fuSaveNext">儲存回診日期</button><button class="alt" id="fuDone">這次回診看完了</button></div></details>` : '')
     + `<div class="sub">摘要統計期間：${esc(md(fuSince()))} 起（上次回診後）</div>`;
-  $('#fuLists').innerHTML = FU_CATS.map(c => {
-    const list = open.filter(f => f.category === c.id); if (!list.length) return '';
-    return `<div class="fugrp"><h4><span class="fcat" style="--fc:${c.color}">${esc(c.name)}</span>${list.length} 項</h4>${list.map(f => fuItem(f, admin)).join('')}</div>`;
-  }).join('') || '<div class="fugrp"><div class="sub">目前沒有要回報醫生的事項</div></div>';
+  $('#fuNow').innerHTML = cur.map(v => advHtml(v, cur)).join('') + care.map(fuItem).join('')
+    || `<div class="sub">還沒有建議${canEditVis() ? '。按下面的「記錄來訪／回診」加入' : ''}</div>`;
+  $('#fuLists').innerHTML = `<div class="fugrp"><h4 class="fuh4">還沒問的事${asks.length ? '（' + asks.length + '）' : ''}</h4>${asks.map(fuItem).join('') || '<div class="sub">目前沒有要問的事</div>'}</div>`;
   const done = fus.filter(f => f.status !== 'open').sort((a, b) => (b.resolvedAt || 0) - (a.resolvedAt || 0));
   $('#fuHist').innerHTML = `<summary>已處理的紀錄（${done.length}）</summary>` + done.slice(0, 60).map(f => `<div class="fuit">${fuTag(f)} <p style="display:inline">${esc(f.text)}</p><div class="last">${esc(f.result || '')}${f.resultNote ? '・' + esc(f.resultNote) : ''}（${esc(md(f.resolvedAt || f.created))}）</div><div class="sub">${esc(fuFrom(f))}</div>${isAdmin() ? `<div class="act"><button data-hedit="${esc(f.id)}">編輯</button></div>` : ''}</div>`).join('');
-  const vis = visits.filter(v => v.kind !== 'doctor').sort((a, b) => (b.at || 0) - (a.at || 0));
-  const top = vis[0];
-  const headHtml = v => { const r = v.kind === 'clinic' ? { name: '回診看診', color: '#8a5cc2' } : roleOf(visitRole(v));
-    return `<div class="vhead"><span class="fcat" style="--fc:${r.color}">${esc(r.name)}</span><b>${esc(md(v.at))}</b>${v.who ? `<span class="sub">${esc(v.who)}</span>` : ''}${v.count ? `<span class="sub">・建議 ${v.count} 項</span>` : ''}</div>`; };
-  const noteName = v => v.kind === 'clinic' ? '藥物或劑量變化' : '醫師回覆注意事項';
+  const vis = visits.filter(v => v.kind !== 'doctor').sort(byNew);
+  const headHtml = v => { const r = visTag(v);
+    return `<div class="vhead"><span class="fcat" style="--fc:${r.color}">${esc(r.name)}</span><b>${esc(md(v.at))}</b>${v.who && v.who !== r.name ? `<span class="sub">${esc(v.who)}</span>` : ''}${v.live === false ? '<span class="sub">已不用照做</span>' : ''}</div>`; };
   const bodyHtml = v => (v.note ? `<p class="vnote">${esc(v.note)}</p>` : '')
-    + (v.doctorNote ? `<div class="docnote"><span>${noteName(v)}</span><p>${esc(v.doctorNote)}</p></div>` : '');
-  /* 摘要：醫生交代的事優先，沒有才用當日資訊 */
-  const prevHtml = (v, label) => v.doctorNote ? `<p class="vprev">${label ? `<b>${noteName(v)}：</b>` : ''}${esc(v.doctorNote)}</p>` : v.note ? `<p class="vprev">${esc(v.note)}</p>` : '';
-  const actions = v => canEditVis() ? `<div class="act"><button data-vedit="${esc(v.id)}">編輯</button><button data-vdel="${esc(v.id)}">刪除</button></div>` : '';
-  /* 最上面「最近一次」只放兩行摘要，點了帶到下方清單的那一筆；完整內容只在清單出現一次 */
+    + (v.doctorNote ? `<div class="docnote"><span>${v.kind === 'clinic' ? '藥物或劑量變化' : '醫師回覆注意事項'}</span><p>${esc(v.doctorNote)}</p></div>` : '')
+    + (Array.isArray(v.ans) ? v.ans.map(a => `<p class="vans">問：${esc(a.q)}<br><b>答：${esc(a.a)}</b></p>`).join('') : '');
+  const prevHtml = v => { const t = vLines(vText(v))[0] || (v.ans && v.ans.length ? '回答了家人的問題' : ''); return t ? `<p class="vprev">${esc(t)}</p>` : ''; };
+  const actions = v => canEditVis() ? `<div class="act"><button data-vedit="${esc(v.id)}">編輯</button><button data-vdel="${esc(v.id)}">刪除</button>${vText(v) && !isCur(v) ? `<button data-vlive="${esc(v.id)}">恢復照做</button>` : ''}</div>` : '';
   const groups = new Map();
   vis.filter(hasAdvice).forEach(v => { const n = whoOf(v), g = groups.get(n) || { name: n, n: 0, role: roleOf(visitRole(v)) }; g.n++; groups.set(n, g); });
   if (visWho && !groups.has(visWho)) visWho = '';
   const people = [...groups.values()].sort((a, b) => (b.role.id === 'doctor') - (a.role.id === 'doctor')); /* 醫生排前面，其餘依最近日期 */
-  $('#fuLast').innerHTML = top
-    ? `<button type="button" class="vlast" data-vgo="${esc(top.id)}"><div class="sub">最近一次來訪</div>${headHtml(top)}${prevHtml(top, true)}<span class="vgo">看完整內容 ↓</span></button>`
-    : '<div class="sub">還沒有來訪或看診紀錄</div>';
   $('#fuWhoBox').hidden = people.length < 2 && !visWho; /* 只有一位就不用分類 */
   $('#fuWho').innerHTML = people.length ? `<button class="chip" data-who="" aria-pressed="${!visWho}">全部</button>`
     + people.map(g => `<button class="chip" style="--fc:${g.role.color}" data-who="${esc(g.name)}" aria-pressed="${g.name === visWho}"><i></i><span>${esc(g.name)}</span><small>${g.n} 筆</small></button>`).join('') : '';
-  $('#fuVisTitle').textContent = visWho ? visWho + '的注意事項' : '來訪與看診紀錄' + (vis.length ? '（' + vis.length + '）' : '');
+  $('#fuVisTitle').textContent = visWho ? visWho + '的建議' : '以前的來訪與看診' + (vis.length ? '（' + vis.length + '）' : '');
   /* 全部：收合成一行，點了才展開；選了某一位：直接展開，方便一次看完 */
   const rows = visWho ? vis.filter(v => hasAdvice(v) && whoOf(v) === visWho) : vis;
   $('#fuVisits').innerHTML = (rows.slice(0, visMax).map(v => `<details class="vcard" data-vid="${esc(v.id)}"${visWho || visOpen.has(v.id) ? ' open' : ''}><summary>${headHtml(v)}${prevHtml(v)}</summary><div class="vbody">${bodyHtml(v)}${actions(v)}</div></details>`).join('')
     || '<div class="sub">還沒有紀錄</div>')
     + (rows.length > visMax ? `<button class="more" data-vismore>顯示更多（還有 ${rows.length - visMax} 筆）</button>` : '');
-  $('#fuNv').hidden = !canEditVis();
-  $('#barDoc').hidden = !canEditVis();
-  $('#barFam').hidden = !canEditVis();
-  $('#barClin').hidden = !canEditVis();
+  $('#fuDock').hidden = !canEditVis();
   renderStaff();
 }
 function showTab(name) {
   const fu = name === 'fu';
   $('#paneCare').hidden = fu; $('#paneFu').hidden = !fu;
   document.querySelectorAll('#tabs .tab').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
-  if (fu) { $('#fuHint').textContent = ''; $('#docDate').value = dayKey(Date.now()); fillStaff('docWho', staffOptions()[0].name); $('#clDate').value = dayKey(Date.now()); fillStaff('clWho', staffOptions()[0].name); renderFam(); renderFuSheet(); }
+  document.body.classList.toggle('fuon', fu);
+  if (fu) { $('#fuHint').textContent = ''; if (fuReady) renderFu(); else renderFuSheet(); } else { freshVis.clear(); advHit = ''; }
   window.scrollTo(0, 0);
 }
 function openFu() { showTab('fu'); }
@@ -2389,50 +2469,77 @@ $('#staffList').addEventListener('click', async e => {
   const b = e.target.closest('[data-sdel]'); if (!b || !isAdmin()) return;
   try { await setDoc(doc(fs, 'config', 'staff'), { doctors: arrayRemove(b.dataset.sdel) }, { merge: true }); showToast('已移除「' + b.dataset.sdel + '」'); }
   catch (e) { $('#staffHint').textContent = denied(e) ? '沒有權限：只有管理者可以移除。' : '移除失敗，請稍後再試。'; }
-});function renderFam() {
-  $('#famCat').innerHTML = FAM_CATS.map(c => `<button data-fcat="${c.id}" aria-pressed="${famCat === c.id}">${esc(c.name)}</button>`).join('');
-  $('#famText').placeholder = FAM_CATS.find(c => c.id === famCat).hint;
-  $('#famAdd').textContent = famEditId ? '儲存修改' : '加入';
-  $('#famCancel').hidden = !famEditId;
+});
+/* 日期快選：今天／昨天／其他日期。值存在 <id>Date；canSkip 可以不選，再點一次取消 */
+const dayOther = {};
+const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayKey(d); };
+function renderDay(id) {
+  const v = $('#' + id + 'Date').value, today = dayKey(Date.now()), yd = yesterday(), other = !!dayOther[id] || (!!v && v !== today && v !== yd);
+  $('#' + id + 'Day').innerHTML = [['today', '今天', !other && v === today], ['yd', '昨天', !other && v === yd], ['other', '其他日期', other]]
+    .map(([k, n, on]) => `<button type="button" data-day="${k}" aria-pressed="${on}">${n}</button>`).join('');
+  $('#' + id + 'Date').max = today; $('#' + id + 'DateBox').hidden = !other;
 }
-$('#famCat').addEventListener('click', e => { const b = e.target.closest('[data-fcat]'); if (b) { famCat = b.dataset.fcat; renderFam(); } });
-$('#famCancel').addEventListener('click', () => { famEditId = null; $('#famText').value = ''; $('#famHint').textContent = ''; renderFam(); });
+function setDay(id, v) { dayOther[id] = false; $('#' + id + 'Date').value = v; renderDay(id); }
+function bindDay(id, canSkip, done) {
+  $('#' + id + 'Day').addEventListener('click', e => {
+    const b = e.target.closest('[data-day]'); if (!b) return;
+    const k = b.dataset.day, off = canSkip && b.getAttribute('aria-pressed') === 'true';
+    if (off) setDay(id, ''); else if (k === 'other') { dayOther[id] = true; if (canSkip) $('#' + id + 'Date').value = ''; renderDay(id); } else setDay(id, k === 'today' ? dayKey(Date.now()) : yesterday());
+    if (done) done();
+  });
+  $('#' + id + 'Date').addEventListener('change', () => { dayOther[id] = true; renderDay(id); if (done) done(); });
+}
+bindDay('fam', true);
+/* 我想問…：f 有值是修改這一條 */
+function openAsk(f) {
+  if (!canEditVis()) return;
+  if (f || famEditId) { $('#famText').value = f ? f.text : ''; setDay('fam', f && f.since ? dayKey(f.since) : ''); } /* 沒存的新問題保留草稿 */
+  else if (!$('#famText').value.trim()) setDay('fam', ''); else renderDay('fam');
+  famEditId = f ? f.id : null; if (f) famTo = toOf(f).id; $('#famHint').textContent = ''; renderFam(); openSheet('famSheet');
+}
+function renderFam() {
+  const to = ASK_TO.find(a => a.id === famTo);
+  $('#famTo').innerHTML = ASK_TO.map(a => `<button data-fto="${a.id}" aria-pressed="${famTo === a.id}">${a.name}</button>`).join('');
+  $('#famTip').textContent = '下次記錄' + to.name + (famTo === 'doctor' ? '到家或回診' : '來訪') + '時，這個問題會自動出現。';
+  $('#famTitle').textContent = famEditId ? '修改這個問題' : '我想問…'; $('#famAdd').textContent = famEditId ? '儲存修改' : '加入';
+}
+$('#famTo').addEventListener('click', e => { const b = e.target.closest('[data-fto]'); if (b) { famTo = b.dataset.fto; renderFam(); } });
 $('#famAdd').addEventListener('click', async () => {
   if (!canEditVis()) return;
   const text = $('#famText').value.trim(), hint = $('#famHint');
-  if (!text) { hint.textContent = '請先輸入想跟醫生說的事'; return; }
-  const now = Date.now(), who = (me && (me.displayName || me.email)) || '家人';
+  if (!text) { hint.textContent = '請先寫下想問的事'; return; }
+  const since = dateMs($('#famDate').value) || null;
+  if (dayOther.fam && !since) { hint.textContent = '請選日期；不需要的話，再點一次「其他日期」取消'; return; }
+  if (since && dayKey(since) > dayKey(Date.now())) { hint.textContent = '日期還沒到，請確認一下'; return; }
+  const now = Date.now(), who = (me && (me.displayName || me.email)) || '家人', to = ASK_TO.find(a => a.id === famTo);
   $('#famAdd').disabled = true; hint.textContent = '';
   try {
-    if (famEditId) { await setDoc(doc(fs, 'followups', famEditId), { category: famCat, text, updated: now, updatedBy: who }, { merge: true }); showToast('已修改這一條'); }
-    else { await setDoc(doc(fs, 'followups', uid() + 'f'), { category: famCat, text, from: 'family', source: who, visitId: null, at: now, status: 'open', by: me.uid, byName: who, created: now }); showToast('已加入，回診時會一起提醒'); }
-    famEditId = null; $('#famText').value = ''; renderFam(); closeSheet();
+    if (famEditId) {
+      const old = fus.find(x => x.id === famEditId), ref = doc(fs, 'followups', famEditId);
+      if (!old) { hint.textContent = '這一條已經被刪除了'; $('#famAdd').disabled = false; return; }
+      await setDoc(ref, { to: famTo, text, since, updated: now, updatedBy: who, ...(famTo !== 'doctor' ? { category: 'ask' } : {}) }, { merge: true });
+      undoId = null; undoRestore = () => setDoc(ref, strip(old)); showToast('已修改這一條');
+    } else {
+      const ref = doc(fs, 'followups', uid() + 'f');
+      await setDoc(ref, { category: 'ask', to: famTo, text, since, from: 'family', source: who, visitId: null, at: now, status: 'open', by: me.uid, byName: who, created: now });
+      undoId = null; undoRestore = () => deleteDoc(ref); showToast('已加入，要問' + to.name);
+    }
+    famEditId = null; $('#famText').value = ''; setDay('fam', ''); famTo = 'doctor'; closeSheet();
   } catch (er) { hint.textContent = denied(er) ? '沒有權限加入這一條。' : '儲存失敗（' + (er && (er.code || er.message) || '未知') + '）'; }
   $('#famAdd').disabled = false;
 });
 $('#fuLists').addEventListener('click', async e => {
   const ed = e.target.closest('[data-fedit]'), dl = e.target.closest('[data-fdel]');
-  if (ed) { const f = fus.find(x => x.id === ed.dataset.fedit); if (!f || !canEditVis()) return; famEditId = f.id; famCat = f.category; $('#famText').value = f.text; renderFam(); openSheet('famSheet'); $('#famText').focus(); return; }
+  if (ed) { const f = fus.find(x => x.id === ed.dataset.fedit); if (!f || !canEditVis()) return; openAsk(f); return; }
   if (dl) { const f = fus.find(x => x.id === dl.dataset.fdel); if (!f || !canEditVis()) return;
     const ok = await askConfirm('刪除這一條？', `<b>${esc(f.text)}</b>`, '刪除後無法復原。', '刪除', true); if (!ok) return;
     try { await deleteDoc(doc(fs, 'followups', f.id)); showToast('已刪除這一條'); } catch (er) { showToast(denied(er) ? '沒有權限刪除' : '刪除失敗，請稍後再試'); } }
 });
-$('#docSave').addEventListener('click', async () => {
-  if (!canEditVis()) return;
-  const text = $('#docNoteIn').value.trim(), hint = $('#docHint');
-  if (!text) { hint.textContent = '請先輸入醫生交代的注意事項'; return; }
-  const docWho = $('#docWho').value, at = dateMs($('#docDate').value) || Date.now(), now = Date.now();
-  $('#docSave').disabled = true; hint.textContent = '';
-  try {
-    await setDoc(doc(fs, 'visits', uid() + 'm'), { kind: 'visit', role: staffRole(docWho), at, who: docWho, note: '', doctorNote: text, count: 0, by: me.uid, byName: me.displayName || me.email, created: now });
-    $('#docNoteIn').value = ''; showToast('已記錄醫生的注意事項'); closeSheet();
-  } catch (e) { hint.textContent = denied(e) ? '沒有權限：只有回診交接名單裡的人可以記錄。' : '儲存失敗（' + (e && (e.code || e.message) || '未知') + '），請把這行文字告訴我。'; }
-  $('#docSave').disabled = false;
-});let veId = null;
+let veId = null;
 function openVe(v) {
   veId = v.id;
   $('#veDate').value = dayKey(v.at || Date.now()); fillStaff('veWho', v.who || staffOptions()[0].name);
-  $('#veNote').value = v.note || ''; $('#veDocNote').value = v.doctorNote || ''; $('#veHint').textContent = '';
+  $('#veNote').value = v.note || ''; $('#veDocNote').value = v.doctorNote || ''; $('#veDocBox').hidden = !v.doctorNote; $('#veDocLab').textContent = v.kind === 'clinic' ? '藥物或劑量變化' : '醫師回覆注意事項'; $('#veHint').textContent = '';
   openSheet('veSheet'); $('#veSheet .card').scrollTop = 0;
 }
 async function deleteVisit(v) {
@@ -2443,7 +2550,8 @@ async function deleteVisit(v) {
   await b.commit(); showToast('已刪除這筆紀錄'); return true;
 }
 const onVisClick = async e => {
-  const ed = e.target.closest('[data-vedit]'), dl = e.target.closest('[data-vdel]');
+  const ed = e.target.closest('[data-vedit]'), dl = e.target.closest('[data-vdel]'), lv = e.target.closest('[data-vlive]');
+  if (lv) return setLive(lv.dataset.vlive, true);
   if (ed) { const v = visits.find(x => x.id === ed.dataset.vedit); if (v && canEditVis()) openVe(v); return; }
   if (dl) { const v = visits.find(x => x.id === dl.dataset.vdel); if (!v || !canEditVis()) return;
     try { await deleteVisit(v); } catch (er) { showToast(denied(er) ? '沒有權限刪除這筆紀錄' : '刪除失敗，請稍後再試'); } }
@@ -2458,29 +2566,48 @@ $('#fuSheet').addEventListener('toggle', e => {
 $('#veSave').addEventListener('click', async () => {
   const v = visits.find(x => x.id === veId); if (!v || !canEditVis()) return;
   const who = $('#veWho').value, note = $('#veNote').value.trim(), doctorNote = $('#veDocNote').value.trim();
-  if (!note && !doctorNote) { $('#veHint').textContent = '請填寫當日資訊或醫師注意事項'; return; }
-  try { await setDoc(doc(fs, 'visits', veId), { at: dateMs($('#veDate').value) || v.at, who, role: staffRole(who), note, doctorNote, updated: Date.now(), updatedBy: me.displayName || me.email }, { merge: true }); closeSheet(); showToast('已更新紀錄'); }
+  if (!note && !doctorNote && !(v.ans && v.ans.length)) { $('#veHint').textContent = '請寫下說了什麼'; return; }
+  try { await setDoc(doc(fs, 'visits', veId), { at: dateMs($('#veDate').value) || v.at, who, role: who === v.who ? visitRole(v) : staffRole(who), note, doctorNote, updated: Date.now(), updatedBy: me.displayName || me.email }, { merge: true }); closeSheet(); showToast('已更新紀錄'); }
   catch (er) { $('#veHint').textContent = denied(er) ? '沒有權限修改這筆紀錄。' : '儲存失敗（' + (er && (er.code || er.message) || '未知') + '）'; }
 });
 $('#veDel').addEventListener('click', async () => {
   const v = visits.find(x => x.id === veId); if (!v || !canEditVis()) return;
   try { if (await deleteVisit(v)) closeSheet(); } catch (er) { $('#veHint').textContent = denied(er) ? '沒有權限刪除這筆紀錄。' : '刪除失敗，請稍後再試。'; }
 });
-$('#clSave').addEventListener('click', async () => {
-  if (!canEditVis()) return;
-  const say = $('#clSay').value.trim(), med = $('#clMed').value.trim(), hint = $('#clHint');
-  const when = dateMs($('#clDate').value), next = dateMs($('#clNext').value), who = $('#clWho').value;
-  if (!when) { hint.textContent = '請選擇回診日期'; return; }
-  if (!say && !med) { hint.textContent = '請寫下醫生說了什麼'; return; }
-  const now = Date.now(); $('#clSave').disabled = true; hint.textContent = '';
-  try {
-    const b = writeBatch(fs), vid = uid() + 'c', byName = me.displayName || me.email;
-    b.set(doc(fs, 'visits', vid), { kind: 'clinic', role: 'doctor', at: when, who, note: say, doctorNote: med, count: 0, by: me.uid, byName, created: now });
-    const upd = { last: when, doctor: who, updated: now }; if (next) upd.next = next;
-    b.set(doc(fs, 'config', 'clinic'), upd, { merge: true });
-    await b.commit(); $('#clSay').value = ''; $('#clMed').value = ''; $('#clNext').value = ''; showToast('已記錄回診紀錄'); closeSheet();
-  } catch (er) { hint.textContent = denied(er) ? '沒有權限儲存，請確認你在家人名單中。' : '儲存失敗（' + (er && (er.code || er.message) || '未知') + '）'; }
-  $('#clSave').disabled = false;
+/* 還要不要照做：全文和重點都留著，只改 live */
+async function setLive(id, on) {
+  const v = visits.find(x => x.id === id); if (!v || !canEditVis()) return false;
+  const ref = doc(fs, 'visits', id);
+  try { await setDoc(ref, { live: on }, { merge: true }); undoId = null; undoRestore = () => setDoc(ref, { live: !on }, { merge: true }); showToast(on ? '已放回「現在照這樣做」' : '已移到以前的紀錄'); return true; }
+  catch (er) { showToast(denied(er) ? '沒有權限修改這筆紀錄' : '儲存失敗，請稍後再試', true); return false; }
+}
+/* 挑重點：把全文拆成一行一行，點要照做的；沒點的留在全文 */
+let pk = { id: '', items: [] }, pkBusy = false;
+function openPick(id) {
+  const v = visits.find(x => x.id === id); if (!v || !canEditVis()) return;
+  const ls = [...new Set(vLines(vText(v)))], pts = ptsOf(v);
+  pk = { id, items: [...pts.filter(p => !ls.includes(p.src)).map(p => ({ ...p })), ...ls.map(t => ({ k: '', t: t.slice(0, 100), src: t, ...pts.find(p => p.src === t) }))] };
+  $('#pkSub').textContent = visName(v) + ' ' + md(v.at) + '。點要照做的就好，沒點的還是留在全文裡。'; $('#pkHint').textContent = '';
+  renderPick(); openSheet('pkSheet'); $('#pkSheet .card').scrollTop = 0;
+}
+function renderPick() {
+  $('#pkList').innerHTML = pk.items.map((it, i) => `<div class="pkit"><b>${esc(it.src)}</b><div class="pkk"><button data-pk="do" data-i="${i}" aria-pressed="${it.k === 'do'}">每天要做</button><button data-pk="no" data-i="${i}" aria-pressed="${it.k === 'no'}">要注意</button></div>${it.k ? `<input data-pt="${i}" maxlength="100" aria-label="重點文字，可以改短" value="${esc(it.t)}">` : ''}</div>`).join('');
+}
+$('#pkList').addEventListener('click', e => { const b = e.target.closest('[data-pk]'); if (!b) return; const it = pk.items[+b.dataset.i]; it.k = it.k === b.dataset.pk ? '' : b.dataset.pk; renderPick(); });
+$('#pkList').addEventListener('input', e => { if (e.target.dataset.pt) pk.items[+e.target.dataset.pt].t = e.target.value; });
+$('#pkStop').addEventListener('click', async () => { const id = pk.id; closeSheet(); await setLive(id, false); });
+$('#pkSave').addEventListener('click', async () => {
+  const v = visits.find(x => x.id === pk.id); if (pkBusy || !canEditVis()) return;
+  if (!v) { $('#pkHint').textContent = '這筆紀錄已經被刪除了'; return; }
+  const ref = doc(fs, 'visits', v.id), old = ptsOf(v), pts = pk.items.filter(i => i.k).map(i => ({ k: i.k, t: i.t.trim() || i.src.slice(0, 100), src: i.src }));
+  pkBusy = true; $('#pkSave').disabled = true; $('#pkHint').textContent = '';
+  try { await setDoc(ref, { pts, updated: Date.now(), updatedBy: me.displayName || me.email }, { merge: true }); closeSheet(); undoId = null; undoRestore = () => setDoc(ref, { pts: old }, { merge: true }); showToast('已儲存重點'); }
+  catch (er) { $('#pkHint').textContent = denied(er) ? '沒有權限修改這筆紀錄。' : '儲存失敗，請稍後再試。'; }
+  pkBusy = false; $('#pkSave').disabled = false;
+});
+$('#fuNow').addEventListener('click', e => {
+  const f = e.target.closest('[data-advfull]'); if (f) { const id = f.dataset.advfull; advOpen.has(id) ? advOpen.delete(id) : advOpen.add(id); return renderFuSheet(); }
+  const p = e.target.closest('[data-advpick]'); if (p) openPick(p.dataset.advpick);
 });
 let careNotes = [], noteEditId = null;
 function renderNotes() {
@@ -2550,52 +2677,85 @@ $('#noteList').addEventListener('click', e => {
   if (dl) deleteNote(dl.dataset.ndel);
 });
 $('#log').addEventListener('click', e => { const b = e.target.closest('[data-ndel]'); if (b) deleteNote(b.dataset.ndel); });
-const BAR_SHEETS = { barClin: 'clinSheet', barDoc: 'docSheet', barFam: 'famSheet' };
-$('#fuBar').addEventListener('click', e => { const b = e.target.closest('[id^="bar"]'); if (b && BAR_SHEETS[b.id]) { if (b.id === 'barFam') renderFam(); openSheet(BAR_SHEETS[b.id]); } });
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) showTab(b.dataset.tab); });
 
 
-/* 護理師來訪（管理者） */
+/* ---------- 記錄來訪／回診 ---------- */
+const nvW = () => NV_WHO.find(w => w.id === nv.who);
+const nvName = () => { const w = nvW(); return w.role === 'doctor' ? $('#nvDoc').value : w.id === 'other' ? $('#nvOther').value.trim() || '其他' : w.name; };
+const nvSame = () => curVis().filter(v => whoOf(v) === nvName());
+/* 補記較早的來訪時，不能蓋掉日期更新的建議：只問同一天或更早的那些 */
+const nvNewer = v => dayKey(v.at) > ($('#nvDate').value || dayKey(Date.now()));
+const nvOld = () => nvSame().filter(v => !nvNewer(v));
+const nvAsks = () => { const a = nvW().ask; return a ? fuAsks().filter(f => toOf(f).id === a) : []; };
 function openNv() {
   if (!canEditVis()) return;
-  nv = { cat: 'med', items: [], role: 'nurse' };
-  $('#nvDate').value = dayKey(Date.now()); fillStaff('nvWho', staffOptions()[0].name); $('#nvText').value = '';
-  $('#nvNext').value = clinic && clinic.next ? dayKey(clinic.next) : ''; $('#nvNote').value = ''; $('#nvDocNote').value = ''; $('#nvHint').textContent = '';
+  if (!$('#nvFull').value.trim() && !$('#nvWarn').value.trim()) { /* 有寫到一半的就接著寫 */
+    nv = { who: '', rep: false, ans: {} };
+    setDay('nv', dayKey(Date.now())); $('#nvOther').value = ''; $('#nvNext').value = ''; $('#nvFull').value = ''; $('#nvWarn').value = '';
+  }
+  const doctors = staffOptions().filter(s => s.role === 'doctor'), was = $('#nvDoc').value;
+  $('#nvDoc').innerHTML = doctors.map(s => `<option${s.name === was ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
+  renderDay('nv'); $('#nvHint').textContent = '';
   renderNv(); openSheet('nvSheet'); $('#nvSheet .card').scrollTop = 0;
 }
+function renderNvOld() {
+  const old = nvOld(), newer = nvSame().filter(nvNewer); if (!old.length) nv.rep = false;
+  $('#nvOld').innerHTML = (newer.length ? `<div class="rule">已經有較新的建議（${newer.map(v => esc(md(v.at))).join('、')}），會繼續保留；這次補記的會標成「較早的建議」。</div>` : '') + (old.length ? `<div class="lab">之前${esc(nvName())}說的（${old.map(v => esc(md(v.at))).join('、')}）</div><div class="askold"><button data-old="0" aria-pressed="${!nv.rep}">保留，繼續照做</button><button data-old="1" aria-pressed="${nv.rep}">不用了，改照這次的</button></div>` : '');
+}
 function renderNv() {
-  $('#nvCat').innerHTML = FU_CATS.map(c => `<button data-nc="${c.id}" aria-pressed="${nv.cat === c.id}">${esc(c.name)}</button>`).join('');
-  $('#nvText').placeholder = catOf(nv.cat).hint;
-  $('#nvList').innerHTML = nv.items.map((x, i) => `<div><span class="fcat" style="--fc:${catOf(x.cat).color}">${esc(catOf(x.cat).name)}</span><span>${esc(x.text)}</span><button class="del" data-nr="${i}" aria-label="移除">×</button></div>`).join('');
-  $('#nvSave').textContent = nv.items.length ? `儲存這次紀錄（${nv.items.length} 項建議）` : '儲存這次紀錄';
+  const w = nvW();
+  $('#nvWho').innerHTML = NV_WHO.map(x => `<button data-nw="${x.id}" aria-pressed="${nv.who === x.id}">${x.label}</button>`).join('');
+  $('#nvBody').hidden = !w; $('#nvFirst').hidden = !!w; if (!w) return;
+  const isDoc = w.role === 'doctor';
+  $('#nvDocBox').hidden = !isDoc; $('#nvOtherBox').hidden = w.id !== 'other';
+  $('#nvSay').textContent = (isDoc ? '醫生' : w.id === 'other' ? '對方' : w.label) + '說了什麼？';
+  $('#nvNextBox').hidden = !isDoc; $('#nvClin').hidden = w.id !== 'clinic';
+  $('#nvNextLab').textContent = '下次回診日期（' + (clinic && clinic.next && daysTo(clinic.next) > 0 ? '不填就維持 ' + md(clinic.next) : '可不填') + '）';
+  renderNvOld();
+  const asks = nvAsks();
+  $('#nvAsks').innerHTML = asks.length ? `<div class="lab">家人想問的事（問到了就寫下回答）</div>` + asks.map(f => `<label class="fld">${esc(f.text)}${f.since ? '（' + esc(sinceTxt(f)) + '）' : ''}<input data-nans="${esc(f.id)}" maxlength="200" placeholder="還沒問就留空白" value="${esc(nv.ans[f.id] || '')}"></label>`).join('') : '';
 }
-function nvAdd() {
-  const t = $('#nvText').value.trim(); if (!t) { $('#nvText').focus(); return; }
-  nv.items.push({ cat: nv.cat, text: t }); $('#nvText').value = ''; $('#nvHint').textContent = ''; renderNv(); $('#nvText').focus();
-}
+$('#fuDock').addEventListener('click', e => { if (e.target.id === 'fuNv') openNv(); if (e.target.id === 'fuAsk') openAsk(); });
 $('#nvSheet').addEventListener('click', e => {
-  const c = e.target.closest('[data-nc]'); if (c) { nv.cat = c.dataset.nc; renderNv(); $('#nvText').focus(); return; }
-  const r = e.target.closest('[data-nr]'); if (r) { nv.items.splice(+r.dataset.nr, 1); renderNv(); return; }
-  if (e.target.id === 'nvAdd') nvAdd();
+  const w = e.target.closest('[data-nw]'); if (w) { if (nv.who !== w.dataset.nw) { nv.who = w.dataset.nw; nv.rep = false; } $('#nvHint').textContent = ''; return renderNv(); }
+  const o = e.target.closest('[data-old]'); if (o) { nv.rep = o.dataset.old === '1'; renderNvOld(); }
 });
-$('#nvText').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nvAdd(); } });
+$('#nvSheet').addEventListener('input', e => { if (e.target.dataset.nans) nv.ans[e.target.dataset.nans] = e.target.value; });
+bindDay('nv', false, () => { nv.rep = false; if (nvW()) renderNvOld(); });
+$('#nvDoc').addEventListener('change', () => { nv.rep = false; renderNvOld(); });
+$('#nvOther').addEventListener('change', () => { nv.rep = false; renderNvOld(); });
 let nvBusy = false;
 $('#nvSave').addEventListener('click', async () => {
-  if (!canEditVis() || nvBusy) return;
-  if ($('#nvText').value.trim()) nvAdd();
-  const at = dateMs($('#nvDate').value), nurse = $('#nvWho').value, next = dateMs($('#nvNext').value);
-  if (!at) { $('#nvHint').textContent = '請填來訪日期'; return; }
-  if (!nv.items.length && !$('#nvNote').value.trim() && !$('#nvDocNote').value.trim() && !next) { $('#nvHint').textContent = '請至少加入一條建議，或填備註、下次回診日期'; return; }
-  nvBusy = true; $('#nvSave').disabled = true;
+  const w = nvW(); if (!canEditVis() || nvBusy || !w) return;
+  const hint = $('#nvHint'), at = dateMs($('#nvDate').value), full = $('#nvFull').value.trim(), warn = $('#nvWarn').value.trim(), text = full || warn, who = nvName();
+  const asks = nvAsks().filter(f => (nv.ans[f.id] || '').trim()), next = w.role === 'doctor' ? dateMs($('#nvNext').value) : null;
+  if (!text && !asks.length) { hint.textContent = '請先寫下說了什麼'; return; }
+  if (!at) { hint.textContent = '請選擇日期'; return; }
+  if (dayKey(at) > dayKey(Date.now())) { hint.textContent = '日期還沒到，請確認一下'; return; }
+  nvBusy = true; $('#nvSave').disabled = true; hint.textContent = '';
+  const now = Date.now(), byName = me.displayName || me.email, vid = uid() + (w.id === 'clinic' ? 'c' : 'v'), b = writeBatch(fs), cRef = doc(fs, 'config', 'clinic');
+  const olds = text ? nvSame() : [], gone = v => nv.rep && !nvNewer(v), drop = new Set(olds.filter(gone).map(v => v.id)), wasClinic = clinic;
+  const upd = {}; if (w.id === 'clinic') { upd.doctor = who; if (!(clinic && clinic.last > at)) upd.last = Math.min(at, now); if (clinic && clinic.next && dayKey(clinic.next) <= dayKey(at)) upd.next = null; } if (next) upd.next = next;
+  b.set(doc(fs, 'visits', vid), { kind: w.id === 'clinic' ? 'clinic' : 'visit', role: w.role, at, who, note: text, doctorNote: '', count: 0, live: !!text,
+    pts: warn ? [{ k: 'no', t: warn, src: warn }] : [], ans: asks.map(f => ({ q: f.text + (f.since ? '（' + sinceTxt(f) + '）' : ''), a: nv.ans[f.id].trim() })), by: me.uid, byName, created: now });
+  olds.forEach(v => b.set(doc(fs, 'visits', v.id), { live: !drop.has(v.id) }, { merge: true }));
+  asks.forEach(f => { const a = nv.ans[f.id].trim(), result = toOf(f).id === 'doctor' ? '醫生已回覆' : '已回答';
+    b.set(doc(fs, 'followups', f.id), { status: 'done', result, resultNote: a, resolvedAt: now, resolvedBy: byName, history: (Array.isArray(f.history) ? f.history : []).concat([{ result, note: a, at: now, by: byName }]).slice(-20) }, { merge: true }); });
+  if (Object.keys(upd).length) b.set(cRef, { ...upd, updated: now }, { merge: true });
+  if (seenVis) { seenVis.add(vid); saveSeen(); } /* 自己寫的不用提醒自己 */
   try {
-    const b = writeBatch(fs), vid = uid() + 'v', now = Date.now(), who = me.displayName || me.email;
-    b.set(doc(fs, 'visits', vid), { kind: 'visit', role: staffRole(nurse), at, who: nurse, note: $('#nvNote').value.trim(), doctorNote: $('#nvDocNote').value.trim(), count: nv.items.length, by: me.uid, byName: who, created: now });
-    nv.items.forEach((x, i) => b.set(doc(fs, 'followups', vid + '_' + i), { category: x.cat, text: x.text, from: 'nurse', source: nurse, visitId: vid, at, status: 'open', by: me.uid, byName: who, created: now + i }));
-    if (next) b.set(doc(fs, 'config', 'clinic'), { next, updated: now }, { merge: true });
     await b.commit();
-    
-    closeSheet(); showToast('已記錄護理師來訪' + (nv.items.length ? '，' + nv.items.length + ' 項建議' : ''));
-  } catch (e) { console.error('nvSave', e); $('#nvHint').textContent = denied(e) ? '沒有權限：只有回診交接名單裡的人可以記錄，或 Firestore 規則還沒更新。' : '儲存失敗（' + (e && (e.code || e.message) || '未知') + '），請把這行文字告訴我。'; }
+    nv = { who: '', rep: false, ans: {} }; $('#nvFull').value = ''; $('#nvWarn').value = ''; closeSheet(); undoId = null;
+    undoRestore = async () => {
+      const u = writeBatch(fs); u.delete(doc(fs, 'visits', vid)); olds.forEach(v => u.set(doc(fs, 'visits', v.id), { live: true }, { merge: true }));
+      asks.forEach(f => u.set(doc(fs, 'followups', f.id), strip(f)));
+      if (Object.keys(upd).length) u.set(cRef, Object.fromEntries(Object.keys(upd).map(k => [k, (wasClinic && wasClinic[k]) || null])), { merge: true });
+      await u.commit();
+    };
+    showToast('已儲存' + who + (text ? '的建議' : '的回答'));
+    const el = document.getElementById('adv-' + vid); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  } catch (e) { console.error('nvSave', e); hint.textContent = denied(e) ? '沒有權限儲存，請確認你在家人名單中。' : '儲存失敗（' + (e && (e.code || e.message) || '未知') + '），請把這行文字告訴我。'; }
   nvBusy = false; $('#nvSave').disabled = false;
 });
 
@@ -2603,10 +2763,8 @@ $('#nvSave').addEventListener('click', async () => {
 $('#fuSheet').addEventListener('click', async e => {
   const rs = e.target.closest('[data-rs]'); if (rs) return openRs(rs.dataset.rs);
   const wh = e.target.closest('[data-who]'); if (wh) return pickWho(wh.dataset.who);
-  const vg = e.target.closest('[data-vgo]'); if (vg) return goVisit(vg.dataset.vgo);
   if (e.target.closest('[data-vismore]')) { visMax += VIS_PAGE * 2; return renderFuSheet(); }
   const he = e.target.closest('[data-hedit]'); if (he) return openHe(he.dataset.hedit);
-  if (e.target.id === 'fuNv') { closeSheet(); return openNv(); }
   if (e.target.id === 'smOpen') return openSm();
   if (!canFu()) return;
   if (e.target.id === 'fuSaveNext') {
@@ -2640,7 +2798,7 @@ function openHe(id) {
   $('#heHint').textContent = ''; renderHe(); $('#heSheet').classList.add('on');
 }
 function renderHe() {
-  const list = FU_RESULTS[catOf(heCur.category).id].slice();
+  const list = resList(heCur).slice();
   if (heCur.result && !list.includes(heCur.result)) list.push(heCur.result);
   $('#heRes').innerHTML = list.map(r => `<button data-hr="${esc(r)}" aria-pressed="${r === hePick}">${esc(r)}</button>`).join('');
   $('#heSave').textContent = FU_KEEP.includes(hePick) ? '儲存，移回清單追蹤' : '儲存';
@@ -2673,14 +2831,14 @@ $('#heSheet').addEventListener('click', async e => {
 
 /* 記錄醫生回覆（管理者） */
 function openRs(id) {
-  if (!canFu()) return;
-  rsCur = fus.find(f => f.id === id); if (!rsCur) return; rsPick = '';
-  $('#rsTitle').textContent = rsCur.category === 'care' ? '更新照護調整' : '記錄醫生回覆';
+  const f = fus.find(x => x.id === id); if (!f || !canReply(f)) return;
+  rsCur = f; rsPick = '';
+  $('#rsTitle').textContent = isCare(rsCur) ? '更新照護調整' : toOf(rsCur).id === 'doctor' ? '記錄醫生回覆' : '記下' + toOf(rsCur).name + '的回答';
   $('#rsItem').innerHTML = `${fuTag(rsCur)}<b style="margin-top:6px">${esc(rsCur.text)}</b><div class="sub">${esc(fuFrom(rsCur))}</div>`;
   $('#rsNote').value = ''; $('#rsHint').textContent = ''; renderRs(); $('#rsSheet').classList.add('on');
 }
 function renderRs() {
-  $('#rsRes').innerHTML = FU_RESULTS[rsCur.category].map(r => `<button data-rr="${esc(r)}" aria-pressed="${r === rsPick}">${esc(r)}</button>`).join('');
+  $('#rsRes').innerHTML = resList(rsCur).map(r => `<button data-rr="${esc(r)}" aria-pressed="${r === rsPick}">${esc(r)}</button>`).join('');
   $('#rsSave').textContent = rsPick ? (FU_KEEP.includes(rsPick) ? '儲存，繼續追蹤' : '儲存，完成這一條') : '請先選結果';
 }
 $('#rsSheet').addEventListener('click', async e => {
@@ -2710,7 +2868,7 @@ function buildSummary() {
   const days = Math.max(1, Math.round((now - from) / 864e5));
   const lines = [], add = (h, arr) => { if (arr.length) lines.push([h, arr]); };
   const tell = fuTell();
-  add('要跟醫生說', tell.map(f => `【${catOf(f.category).name}】${f.text}（${fuFrom(f)}）`));
+  add('要跟醫生說', tell.map(f => `【${catName(f)}】${f.text}（${fuFrom(f)}）`));
   const stat = [];
   const tp = L.filter(l => l.kind === 'temp' && isFinite(l.value));
   if (tp.length) { const mx = tp.reduce((a, b) => b.value > a.value ? b : a), fv = tp.filter(isFever).length;
@@ -2728,7 +2886,9 @@ function buildSummary() {
   add('期間紀錄摘要', stat);
   const [md2] = countItems(/藥/);
   add('期間用藥次數', Object.entries(md2).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}：${v} 次`));
-  add('照護調整（進行中）', fuOpen().filter(f => f.category === 'care').map(f => f.text + (f.result ? `（${f.result}）` : '')));
+  const cur = curVis().filter(v => v.kind !== 'clinic'); /* 門診醫生自己說的不用再列給醫生看 */
+  add('照護調整（進行中）', [...cur.filter(v => !isOlder(v, cur) || ptsOf(v).some(p => p.k === 'no')).flatMap(v => [...ptsOf(v).filter(p => p.k === 'no' || !isOlder(v, cur)).map(p => p.t), ...(isOlder(v, cur) ? [] : restOf(v).slice(0, 2).map(t => cutTxt(t, 80)))].map(t => `${t}（${visName(v)} ${md(v.at)}）`)),
+    ...fuOpen().filter(isCare).map(f => f.text + (f.result ? `（${f.result}）` : ''))]);
   const head = `回診摘要　${md(from)} ～ ${md(now)}（${days} 天）` + (clinic && clinic.doctor ? '　' + clinic.doctor : '');
   const html = `<div class="meta">${esc(head.replace('回診摘要　', '期間：'))}</div>` + (lines.length ? lines.map(([h, arr]) => `<h4>${esc(h)}</h4>${h === '要跟醫生說' ? '<ol>' : '<ul>'}${arr.map(x => `<li>${esc(x)}</li>`).join('')}${h === '要跟醫生說' ? '</ol>' : '</ul>'}`).join('') : '<p>這段期間沒有紀錄</p>');
   const text = head + '\n' + lines.map(([h, arr]) => '\n■ ' + h + '\n' + arr.map((x, i) => (h === '要跟醫生說' ? (i + 1) + '. ' : '・') + x).join('\n')).join('\n');
@@ -2745,7 +2905,7 @@ $('#smBack').addEventListener('click', () => { closeSheet(); openFu(); });
 onAuthStateChanged(auth, u => {
   unsubs.forEach(f => f()); unsubs = []; tasks = []; logs = []; logsAll = false; mailAuth = null; adminEmails = []; family = false; symDays = []; symCustom = []; saltDays = []; natDays = []; natItems = NUT_DEFAULT;
   me = u;
-  visits = []; fus = []; clinic = null; fuReady = false; handoverEmails = [];
+  visits = []; fus = []; clinic = null; fuReady = false; handoverEmails = []; seenVis = null; visLoaded = false; freshVis.clear(); $('#remBar').hidden = true; $('#fuNew').hidden = true;
   showRoleParts();
   $('#gate').hidden = !!u; $('#main').hidden = !u;
   $('#me').innerHTML = u ? `<b>${esc(u.displayName || u.email)}</b><button id="logout">登出</button>` : '';
@@ -2769,7 +2929,7 @@ onAuthStateChanged(auth, u => {
   const fuErr = n => e => { if (!denied(e)) console.error(n, e); fuIn(); };
   unsubs.push(onSnapshot(doc(fs, 'config', 'clinic'), s => { clinic = s.exists() ? s.data() : null; fuIn(); }, fuErr('config/clinic')));
   unsubs.push(onSnapshot(collection(fs, 'followups'), s => { fus = s.docs.map(d => ({ id: d.id, ...d.data() })); fuIn(); }, fuErr('followups')));
-  unsubs.push(onSnapshot(query(collection(fs, 'visits'), orderBy('at', 'desc'), qLimit(100)), s => { visits = s.docs.map(d => ({ id: d.id, ...d.data() })); fuIn(); }, fuErr('visits')));
+  unsubs.push(onSnapshot(query(collection(fs, 'visits'), orderBy('at', 'desc'), qLimit(100)), s => { visits = s.docs.map(d => ({ id: d.id, ...d.data() })); visLoaded = true; fuIn(); }, fuErr('visits')));
   unsubs.push(onSnapshot(collection(fs, 'tasks'), s => {
     tasks = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0)); ready(); renderAll();
   }, e => failMsg('讀取項目', e)));
@@ -2811,7 +2971,7 @@ onAuthStateChanged(auth, u => {
   }, e => failMsg('讀取攝取', e)));
 });
 
-setInterval(() => { showToday(); if (me) { renderWaitBars(); renderKeys(); renderSaltToday(); } }, 30000);
+setInterval(() => { showToday(); if (me) { renderWaitBars(); renderKeys(); renderSaltToday(); if (fuReady) renderRem(); } }, 30000);
 </script>
 </body>
 </html>
