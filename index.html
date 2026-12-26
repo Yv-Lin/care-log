@@ -196,7 +196,8 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 <div class="sheet" id="nxSheet" role="dialog" aria-modal="true" aria-labelledby="nxTitle"><div class="card">
   <h3 id="nxTitle">設定下次回診</h3>
   <label class="fld">哪一天回診？<input type="date" id="nxDate"></label>
-  <label class="fld">看哪一科、哪位醫生？（可不填）<input id="nxDoc" maxlength="20" placeholder="例如：腫瘤科 林醫師"></label>
+  <label class="fld">哪一位醫生？<select id="nxDoc"></select></label>
+  <label class="fld" id="nxOtherBox" hidden>醫生或科別<input id="nxOther" maxlength="20" placeholder="例如：腫瘤科 林醫師"></label>
   <div class="hint" id="nxHint" role="status"></div>
   <button class="big" id="nxSave" style="margin-top:8px">儲存</button>
   <button class="ghost" data-close>不改了</button>
@@ -2705,7 +2706,8 @@ function openNv(who) {
     setDay('nv', dayKey(Date.now())); $('#nvOther').value = ''; $('#nvNext').value = ''; $('#nvFull').value = ''; $('#nvWarn').value = '';
     if (who === 'clinic') { nv.who = who; if (clinic && clinic.next && daysTo(clinic.next) <= 0) setDay('nv', dayKey(clinic.next)); } /* 從「看完了」進來：直接帶回診那天 */
   }
-  const doctors = staffOptions().filter(s => s.role === 'doctor'), was = $('#nvDoc').value;
+  const doctors = staffOptions().filter(s => s.role === 'doctor'), booked = who === 'clinic' && nv.who === 'clinic' && clinic && clinic.doctor,
+    was = booked && doctors.some(s => s.name === booked) ? booked : $('#nvDoc').value; /* 從「看完了」進來：帶出約好的那位醫生 */
   $('#nvDoc').innerHTML = doctors.map(s => `<option${s.name === was ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
   renderDay('nv'); $('#nvHint').textContent = '';
   renderNv(); openSheet('nvSheet'); $('#nvSheet .card').scrollTop = 0;
@@ -2780,18 +2782,26 @@ const clinicBack = keys => { const old = clinic || {}; return Object.fromEntries
 function openNx() {
   const next = clinic && clinic.next;
   $('#nxTitle').textContent = next ? '改回診日期' : '設定下次回診'; $('#nxHint').textContent = '';
-  $('#nxDate').min = dayKey(Date.now()); $('#nxDate').value = next && daysTo(next) >= 0 ? dayKey(next) : ''; $('#nxDoc').value = (clinic && clinic.doctor) || '';
+  $('#nxDate').min = dayKey(Date.now()); $('#nxDate').value = next && daysTo(next) >= 0 ? dayKey(next) : ''; 
+  /* 帶出醫師名單；以前自己打的名字不在名單裡，也保留成一個選項 */
+  const was = (clinic && clinic.doctor) || '', names = staffOptions().filter(s => s.role === 'doctor').map(s => s.name);
+  if (was && !names.includes(was)) names.push(was);
+  $('#nxDoc').innerHTML = '<option value="">還不確定</option>' + names.map(n => `<option value="${esc(n)}"${n === was ? ' selected' : ''}>${esc(n)}</option>`).join('') + '<option value="__other">其他（自己輸入）</option>';
+  $('#nxOther').value = ''; $('#nxOtherBox').hidden = true;
   openSheet('nxSheet');
 }
+$('#nxDoc').addEventListener('change', () => { const o = $('#nxDoc').value === '__other'; $('#nxOtherBox').hidden = !o; if (o) $('#nxOther').focus(); });
 $('#nxSave').addEventListener('click', async () => {
   if (!canFu() || nxBusy) return;
   const hint = $('#nxHint'), next = dateMs($('#nxDate').value);
   if (!next) { hint.textContent = '請選擇日期'; return; }
   if (daysTo(next) < 0) { hint.textContent = '這一天已經過了，請確認一下'; return; }
+  const other = $('#nxDoc').value === '__other', docName = other ? $('#nxOther').value.trim() : $('#nxDoc').value;
+  if (other && !docName) { hint.textContent = '請輸入醫生或科別'; return; }
   nxBusy = true; $('#nxSave').disabled = true;
   const back = clinicBack(['next', 'doctor']);
   try {
-    await setDoc(clinicRef(), { next, doctor: $('#nxDoc').value.trim(), updated: Date.now() }, { merge: true });
+    await setDoc(clinicRef(), { next, doctor: docName, updated: Date.now() }, { merge: true });
     closeSheet(); $('#fuHint').textContent = ''; undoId = null; undoRestore = () => setDoc(clinicRef(), back, { merge: true }); showToast('下次回診：' + md(next));
   } catch (er) { hint.textContent = nxErr(er); }
   nxBusy = false; $('#nxSave').disabled = false;
