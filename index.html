@@ -176,7 +176,7 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 <div class="fupane" id="fuSheet">
   <div class="card">
     <h3 id="fuTitle">回診交接</h3>
-    <div class="rule" id="fuNext"></div>
+    <div class="rule nxcard" id="fuNext"></div>
     <div class="fugrp"><h4 class="fuh4">現在照這樣做</h4><div id="fuNow"></div></div>
     <div id="fuLists"></div>
     <div class="hint" id="fuHint" role="status"></div>
@@ -193,6 +193,14 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
   </div>
 </div>
 <div class="fudock" id="fuDock" hidden><div><button id="fuNv">＋ 記錄來訪／回診</button><button id="fuAsk">＋ 我想問…</button></div></div>
+<div class="sheet" id="nxSheet" role="dialog" aria-modal="true" aria-labelledby="nxTitle"><div class="card">
+  <h3 id="nxTitle">設定下次回診</h3>
+  <label class="fld">哪一天回診？<input type="date" id="nxDate"></label>
+  <label class="fld">看哪一科、哪位醫生？（可不填）<input id="nxDoc" maxlength="20" placeholder="例如：腫瘤科 林醫師"></label>
+  <div class="hint" id="nxHint" role="status"></div>
+  <button class="big" id="nxSave" style="margin-top:8px">儲存</button>
+  <button class="ghost" data-close>不改了</button>
+</div></div>
 <div class="sheet" id="famSheet" role="dialog" aria-modal="true" aria-labelledby="famTitle"><div class="card">
   <h3 id="famTitle">我想問…</h3>
   <div class="lab">要問誰？</div>
@@ -650,7 +658,7 @@ details.vcard[open]>summary::after{top:22px;transform:rotate(-135deg)}
 details.vcard .vprev{-webkit-line-clamp:1;color:var(--mute);font-size:14px;margin-top:4px}
 details.vcard[open] .vprev{display:none}
 .vbody{padding:0 14px 12px}
-.fuset{margin-top:4px}.fuset summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:15px;color:var(--deep)}
+.nxday{font-size:24px;font-weight:700;line-height:1.35}.nxcard .big,.nxcard .alt{margin-top:10px;height:50px;font-size:17px}.nxrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.nxcard .sub{margin-top:6px}.nxcard .nxlast{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 #fuVisGrp{scroll-margin-top:84px}
 .docnote span{font-size:13px;font-weight:700;color:#c0392b}
 .docnote p{margin:4px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -2321,10 +2329,16 @@ const catName = f => f.category === 'ask' ? '問' + toOf(f).name : f.category ==
 const resList = f => isCare(f) ? FU_RESULTS.care : toOf(f).id !== 'doctor' ? ['已回答', '下次再問'] : FU_RESULTS[f.category === 'med' ? 'med' : 'ask'];
 const canReply = f => canFu() || (canEditVis() && !isCare(f) && toOf(f).id !== 'doctor'); /* 問醫生的回覆仍限交接名單 */
 const fuSince = () => (clinic && clinic.last) || (visits.find(v => v.kind === 'doctor') || {}).at || Date.now() - 30 * 864e5;
-function nextTxt() {
-  if (!clinic || !clinic.next) return '還沒設定下次回診日期';
-  const n = daysTo(clinic.next);
-  return md(clinic.next) + (clinic.doctor ? ' ' + clinic.doctor : '') + (n === 0 ? '・就是今天' : n === 1 ? '・明天' : n > 0 ? '・還有 ' + n + ' 天' : '・已過 ' + -n + ' 天');
+/* 下次回診卡片：沒設定／還沒到／到了或過了，三種畫面 */
+function nextHtml() {
+  const next = clinic && clinic.next, n = next ? daysTo(next) : 0, can = canFu(), due = next && n <= 0;
+  const btn = (k, t, c) => `<button class="${c || 'alt'}" data-nx="${k}">${t}</button>`;
+  const left = n === 0 ? '就是今天' : n === 1 ? '明天' : n > 0 ? '還有 ' + n + ' 天' : '已經過了 ' + -n + ' 天';
+  return '<b>下次回診</b>'
+    + (next ? `<div class="nxday">${esc(md(next))}</div><div>${esc([clinic.doctor, left].filter(Boolean).join('・'))}</div>` : '<div>還沒設定日期</div>')
+    + (due && canEditVis() ? '<div class="sub">看完醫生了嗎？</div>' + btn('note', '看完了，記錄醫生說的', 'big') + (can ? btn('done', '看完了，沒有要記錄的') : '') : '')
+    + (can ? next ? `<div class="nxrow">${btn('set', due ? '改到別天' : '改日期')}${btn('cancel', due ? '沒有去，取消' : '取消這次回診')}</div>` : btn('set', '設定回診日期') : '')
+    + `<div class="sub nxlast">${clinic && clinic.last ? `上次回診：${esc(md(clinic.last))}。「產生回診摘要」會整理這天以後的紀錄` : `「產生回診摘要」會整理 ${esc(md(fuSince()))} 以後的紀錄`}</div>`;
 }
 const fuTag = f => `<span class="fcat" style="--fc:${catOf(f.category).color}">${esc(catName(f))}</span>`;
 const sinceTxt = f => f.since ? md(f.since) + ' 開始' : '';
@@ -2404,17 +2418,14 @@ function fuItem(f) {
 }
 /* 注意事項依醫師分類：visWho 空字串＝全部 */
 const VIS_PAGE = 5;
-let visWho = '', visMax = VIS_PAGE, nextOpen = null;
+let visWho = '', visMax = VIS_PAGE;
 const visOpen = new Set(); /* 展開中的來訪紀錄，重畫後保持展開 */
 const whoOf = v => (v.who || '').trim() || '未填姓名';
 const hasAdvice = v => !!vText(v);
 function pickWho(name) { visWho = name; visMax = VIS_PAGE; renderFuSheet(); }
 function renderFuSheet() {
-  const admin = canFu(), cur = curVis(), care = fuOpen().filter(isCare), asks = fuAsks();
-  $('#fuNext').innerHTML = `<b>下次回診：${esc(nextTxt())}</b>`
-    + (admin ? `<details class="fuset" id="fuSet"${(nextOpen == null ? !!(clinic && clinic.next && daysTo(clinic.next) <= 0) : nextOpen) ? ' open' : ''}><summary>設定回診日期／這次看完了</summary><div class="nxt"><label class="fld">回診日期<input type="date" id="fuDate" value="${clinic && clinic.next ? dayKey(clinic.next) : ''}"></label><label class="fld">科別／醫生<input id="fuDoc" maxlength="20" value="${esc((clinic && clinic.doctor) || '')}" placeholder="例如：腫瘤科 林醫師"></label></div>`
-      + `<div class="cfb" style="grid-template-columns:1fr 1fr"><button class="alt" id="fuSaveNext">儲存回診日期</button><button class="alt" id="fuDone">這次回診看完了</button></div></details>` : '')
-    + `<div class="sub">摘要統計期間：${esc(md(fuSince()))} 起（上次回診後）</div>`;
+  const cur = curVis(), care = fuOpen().filter(isCare), asks = fuAsks();
+  $('#fuNext').innerHTML = nextHtml();
   $('#fuNow').innerHTML = cur.map(v => advHtml(v, cur)).join('') + care.map(fuItem).join('')
     || `<div class="sub">還沒有建議${canEditVis() ? '。按下面的「記錄來訪／回診」加入' : ''}</div>`;
   $('#fuLists').innerHTML = `<div class="fugrp"><h4 class="fuh4">還沒問的事${asks.length ? '（' + asks.length + '）' : ''}</h4>${asks.map(fuItem).join('') || '<div class="sub">目前沒有要問的事</div>'}</div>`;
@@ -2560,8 +2571,7 @@ $('#fuVisits').addEventListener('click', onVisClick);
 /* 記住展開狀態（toggle 不會往上傳，所以用 capture） */
 $('#fuSheet').addEventListener('toggle', e => {
   const d = e.target; if (!d.isConnected) return;
-  if (d.id === 'fuSet') nextOpen = d.open;
-  else if (d.dataset.vid && !visWho) d.open ? visOpen.add(d.dataset.vid) : visOpen.delete(d.dataset.vid);
+  if (d.dataset.vid && !visWho) d.open ? visOpen.add(d.dataset.vid) : visOpen.delete(d.dataset.vid);
 }, true);
 $('#veSave').addEventListener('click', async () => {
   const v = visits.find(x => x.id === veId); if (!v || !canEditVis()) return;
@@ -2688,11 +2698,12 @@ const nvSame = () => curVis().filter(v => whoOf(v) === nvName());
 const nvNewer = v => dayKey(v.at) > ($('#nvDate').value || dayKey(Date.now()));
 const nvOld = () => nvSame().filter(v => !nvNewer(v));
 const nvAsks = () => { const a = nvW().ask; return a ? fuAsks().filter(f => toOf(f).id === a) : []; };
-function openNv() {
+function openNv(who) {
   if (!canEditVis()) return;
   if (!$('#nvFull').value.trim() && !$('#nvWarn').value.trim()) { /* 有寫到一半的就接著寫 */
     nv = { who: '', rep: false, ans: {} };
     setDay('nv', dayKey(Date.now())); $('#nvOther').value = ''; $('#nvNext').value = ''; $('#nvFull').value = ''; $('#nvWarn').value = '';
+    if (who === 'clinic') { nv.who = who; if (clinic && clinic.next && daysTo(clinic.next) <= 0) setDay('nv', dayKey(clinic.next)); } /* 從「看完了」進來：直接帶回診那天 */
   }
   const doctors = staffOptions().filter(s => s.role === 'doctor'), was = $('#nvDoc').value;
   $('#nvDoc').innerHTML = doctors.map(s => `<option${s.name === was ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
@@ -2733,6 +2744,7 @@ $('#nvSave').addEventListener('click', async () => {
   if (!text && !asks.length) { hint.textContent = '請先寫下說了什麼'; return; }
   if (!at) { hint.textContent = '請選擇日期'; return; }
   if (dayKey(at) > dayKey(Date.now())) { hint.textContent = '日期還沒到，請確認一下'; return; }
+  if (next && dayKey(next) <= dayKey(at)) { hint.textContent = '下次回診日期要比這次晚，請確認一下'; return; }
   nvBusy = true; $('#nvSave').disabled = true; hint.textContent = '';
   const now = Date.now(), byName = me.displayName || me.email, vid = uid() + (w.id === 'clinic' ? 'c' : 'v'), b = writeBatch(fs), cRef = doc(fs, 'config', 'clinic');
   const olds = text ? nvSame() : [], gone = v => nv.rep && !nvNewer(v), drop = new Set(olds.filter(gone).map(v => v.id)), wasClinic = clinic;
@@ -2759,31 +2771,68 @@ $('#nvSave').addEventListener('click', async () => {
   nvBusy = false; $('#nvSave').disabled = false;
 });
 
-/* 回診日期、回診完成（管理者） */
+/* 下次回診：設定、改日期、取消、看完了（回診交接名單、管理者） */
+let nxBusy = false;
+const clinicRef = () => doc(fs, 'config', 'clinic');
+const nxErr = er => denied(er) ? '沒有權限：只有回診交接名單裡的人可以修改。' : '儲存失敗，請稍後再試。';
+/* 復原時只寫回這次改過的欄位 */
+const clinicBack = keys => { const old = clinic || {}; return Object.fromEntries(keys.map(k => [k, old[k] || (k === 'doctor' ? '' : null)])); };
+function openNx() {
+  const next = clinic && clinic.next;
+  $('#nxTitle').textContent = next ? '改回診日期' : '設定下次回診'; $('#nxHint').textContent = '';
+  $('#nxDate').min = dayKey(Date.now()); $('#nxDate').value = next && daysTo(next) >= 0 ? dayKey(next) : ''; $('#nxDoc').value = (clinic && clinic.doctor) || '';
+  openSheet('nxSheet');
+}
+$('#nxSave').addEventListener('click', async () => {
+  if (!canFu() || nxBusy) return;
+  const hint = $('#nxHint'), next = dateMs($('#nxDate').value);
+  if (!next) { hint.textContent = '請選擇日期'; return; }
+  if (daysTo(next) < 0) { hint.textContent = '這一天已經過了，請確認一下'; return; }
+  nxBusy = true; $('#nxSave').disabled = true;
+  const back = clinicBack(['next', 'doctor']);
+  try {
+    await setDoc(clinicRef(), { next, doctor: $('#nxDoc').value.trim(), updated: Date.now() }, { merge: true });
+    closeSheet(); $('#fuHint').textContent = ''; undoId = null; undoRestore = () => setDoc(clinicRef(), back, { merge: true }); showToast('下次回診：' + md(next));
+  } catch (er) { hint.textContent = nxErr(er); }
+  nxBusy = false; $('#nxSave').disabled = false;
+});
+async function cancelNext() {
+  if (!clinic || !clinic.next) return;
+  const p = askConfirm('取消這次回診？', `<b>${esc(md(clinic.next))}${clinic.doctor ? ' ' + esc(clinic.doctor) : ''}</b><div class="sub">會變回「還沒設定日期」。要問醫生的事都會留著</div>`, '', '確定取消回診');
+  $('#cfNo').textContent = '保留回診';
+  if (!await p) return;
+  const back = clinicBack(['next']);
+  try { await setDoc(clinicRef(), { next: null, updated: Date.now() }, { merge: true }); $('#fuHint').textContent = ''; undoId = null; undoRestore = () => setDoc(clinicRef(), back, { merge: true }); showToast('已取消這次回診'); }
+  catch (er) { $('#fuHint').textContent = nxErr(er); }
+}
+async function doneNext() {
+  if (!clinic || !clinic.next) return;
+  const n = fuTell().length, now = Date.now(), at = Math.min(clinic.next, now);
+  const p = askConfirm('這次回診看完了？', `<b>${esc(md(at))} 已經看完</b><div class="sub">下次的回診摘要，會從這一天開始整理</div>`, n ? `還有 ${n} 件要問醫生的事沒寫回答，會留到下次回診。` : '', '看完了', true);
+  $('#cfNo').textContent = '還沒';
+  if (!await p) return;
+  const back = clinicBack(['last', 'next']), vRef = doc(fs, 'visits', uid() + 'd');
+  try {
+    const b = writeBatch(fs);
+    b.set(vRef, { kind: 'doctor', at, who: (clinic && clinic.doctor) || '', note: '', count: 0, by: me.uid, byName: me.displayName || me.email, created: now });
+    b.set(clinicRef(), { last: Math.max(at, back.last || 0), next: null, updated: now }, { merge: true });
+    await b.commit(); $('#fuHint').textContent = ''; undoId = null;
+    undoRestore = async () => { const u = writeBatch(fs); u.delete(vRef); u.set(clinicRef(), back, { merge: true }); await u.commit(); };
+    showToast('已記錄回診看完了');
+  } catch (er) { $('#fuHint').textContent = nxErr(er); }
+}
+$('#fuNext').addEventListener('click', e => {
+  const b = e.target.closest('[data-nx]'); if (!b) return;
+  if (b.dataset.nx === 'note') return openNv('clinic');
+  if (!canFu()) return;
+  ({ set: openNx, cancel: cancelNext, done: doneNext })[b.dataset.nx]();
+});
 $('#fuSheet').addEventListener('click', async e => {
   const rs = e.target.closest('[data-rs]'); if (rs) return openRs(rs.dataset.rs);
   const wh = e.target.closest('[data-who]'); if (wh) return pickWho(wh.dataset.who);
   if (e.target.closest('[data-vismore]')) { visMax += VIS_PAGE * 2; return renderFuSheet(); }
   const he = e.target.closest('[data-hedit]'); if (he) return openHe(he.dataset.hedit);
   if (e.target.id === 'smOpen') return openSm();
-  if (!canFu()) return;
-  if (e.target.id === 'fuSaveNext') {
-    try { await setDoc(doc(fs, 'config', 'clinic'), { next: dateMs($('#fuDate').value), doctor: $('#fuDoc').value.trim(), updated: Date.now() }, { merge: true }); $('#fuHint').textContent = ''; showToast('已儲存下次回診日期'); }
-    catch (er) { $('#fuHint').textContent = denied(er) ? '沒有權限：只有回診交接名單裡的人可以修改，或規則還沒更新。' : '儲存失敗，請稍後再試。'; }
-  }
-  if (e.target.id === 'fuDone') {
-    const n = fuTell().length;
-    const ok = await askConfirm('這次回診看完了？', `<b>回診日期記為今天 ${esc(md(Date.now()))}</b><div class="sub">之後的回診摘要，會從今天開始重新統計</div>`,
-      n ? `還有 ${n} 項沒有記錄醫生回覆，會保留到下次回診。可以先逐條記錄完再按。` : '可以在上面先填好下一次回診日期。', '回診完成', true);
-    if (!ok) return;
-    try {
-      const b = writeBatch(fs), now = Date.now();
-      b.set(doc(fs, 'visits', uid() + 'd'), { kind: 'doctor', at: now, who: (clinic && clinic.doctor) || '', note: '', count: 0, by: me.uid, byName: me.displayName || me.email, created: now });
-      const nx = dateMs($('#fuDate').value);
-      b.set(doc(fs, 'config', 'clinic'), { last: now, next: nx && nx > now ? nx : null, updated: now }, { merge: true });
-      await b.commit(); showToast('已記錄回診完成');
-    } catch (er) { $('#fuHint').textContent = denied(er) ? '沒有權限：只有回診交接名單裡的人可以記錄，或規則還沒更新。' : '儲存失敗，請稍後再試。'; }
-  }
 });
 
 /* 編輯已處理的紀錄（只有管理者）：只寫有改的欄位，並在 history 留下修改者 */
