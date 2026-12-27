@@ -720,6 +720,7 @@ details.vcard[open] .vprev{display:none}
     <div id="nvBody" hidden>
       <div class="nxt">
         <label class="fld" id="nvDocBox">哪一位醫師<select id="nvDoc"></select></label>
+        <label class="fld" id="nvDocOtherBox" hidden>醫生或科別<input id="nvDocOther" maxlength="20" placeholder="例如：腫瘤科 林醫師"></label>
         <label class="fld" id="nvOtherBox">名字（可不填）<input id="nvOther" maxlength="20" placeholder="例如：居服員"></label>
       </div>
       <div class="lab">哪一天？</div>
@@ -2409,7 +2410,9 @@ const NV_WHO = [
   { id: 'other', label: '其他', role: 'other', ask: '' }
 ];
 let staffDoctors = []; /* 管理者在 config/staff 新增的醫師 */
-const staffOptions = () => [...FIXED_STAFF, ...staffDoctors.filter(n => !FIXED_STAFF.some(s => s.name === n)).map(n => ({ name: n, role: 'doctor' }))];
+/* 家人在選單「其他（自己輸入）」打過的醫生，存在 config/clinic 的 docs（家人不能改 config/staff） */
+const typedDocs = () => (clinic && Array.isArray(clinic.docs) ? clinic.docs : []).filter(n => n && typeof n === 'string' && !staffDoctors.includes(n));
+const staffOptions = () => [...FIXED_STAFF, ...[...staffDoctors, ...typedDocs()].filter(n => !FIXED_STAFF.some(s => s.name === n)).map(n => ({ name: n, role: 'doctor' }))];
 const staffRole = name => (staffOptions().find(s => s.name === name) || { role: 'other' }).role;
 const fillStaff = (id, sel) => { const el = $('#' + id); if (!el) return; const opts = staffOptions(); if (sel && !opts.some(s => s.name === sel)) opts.push({ name: sel, role: 'other' }); el.innerHTML = opts.map(s => `<option value="${esc(s.name)}"${s.name === sel ? ' selected' : ''}>${esc(s.name)}</option>`).join(''); };
 let handoverEmails = []; /* 登入後從 config/handover 讀取 */
@@ -2438,7 +2441,8 @@ const plans = () => { const c = clinic || {}, a = Object.entries(c.plans || {}).
 const planTxt = p => md(p.at) + (p.doc ? ' ' + p.doc : '');
 /* 要改的回診日期 ch：{ 代號: { at, doc } 或 null（拿掉）}；回傳要寫入的內容，以及復原用的內容。
    只寫有改到的那幾筆，兩個人同時改不會互相蓋掉。plans 是空的就不能放進去，否則會把全部清掉 */
-function planPatch(ch) {
+const newDocs = a => [...new Set(a)].filter(n => n && !staffOptions().some(s => s.name === n));
+function planPatch(ch, who) {
   const now = plans(), put = { updated: Date.now() }, back = {}, a = {}, z = {};
   Object.entries(ch).forEach(([id, v]) => {
     const was = now.find(p => p.id === id);
@@ -2446,10 +2450,15 @@ function planPatch(ch) {
     a[id] = v || deleteField(); z[id] = was ? { at: was.at, doc: was.doc } : deleteField();
   });
   if (Object.keys(a).length) { put.plans = a; back.plans = z; }
+  /* 名單外的醫生記下來，這筆回診看完或取消後，選單裡還是選得到 */
+  const add = newDocs([who, ...Object.entries(ch).map(([id, v]) => v ? v.doc : (now.find(p => p.id === id) || {}).doc)]);
+  if (add.length) { put.docs = arrayUnion(...add); back.docs = arrayRemove(...add); }
   return { put, back };
 }
 /* 醫生選單：醫師名單＋已經約好的醫生 */
 const docNames = extra => [...new Set([...staffOptions().filter(s => s.role === 'doctor').map(s => s.name), ...plans().map(p => p.doc), extra || ''])].filter(Boolean);
+/* 「新增回診日期」和「記錄來訪／回診」共用；first 是最上面那個還沒選的選項 */
+const docOpts = (sel, first) => (first ? `<option value="">${first}</option>` : '') + docNames().map(n => `<option value="${esc(n)}"${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('') + `<option value="__other"${sel === '__other' ? ' selected' : ''}>其他（自己輸入）</option>`;
 /* 上次回診是哪天；有指定醫生就只看那一位。找不到就從 30 天前開始 */
 const wentVis = d => visits.filter(v => (v.kind === 'clinic' || v.kind === 'doctor') && (!d || v.who === d));
 const lastWent = d => Math.min(Date.now(), Math.max(0, ...wentVis(d).map(v => v.at || 0), clinic && clinic.last && (!d || clinic.doctor === d) ? clinic.last : 0));
@@ -2595,7 +2604,8 @@ function showTab(name) {
 function openFu() { showTab('fu'); }
 function renderStaff() {
   $('#staffBox').hidden = !isAdmin();
-  $('#staffList').innerHTML = staffDoctors.length ? staffDoctors.map(n => `<div class="srow"><span>${esc(n)}</span><button data-sdel="${esc(n)}">移除</button></div>`).join('') : '<div class="sub">目前沒有新增的醫師</div>';
+  const all = [...staffDoctors, ...typedDocs()];
+  $('#staffList').innerHTML = all.length ? all.map(n => `<div class="srow"><span>${esc(n)}${staffDoctors.includes(n) ? '' : '（家人輸入的）'}</span><button data-sdel="${esc(n)}">移除</button></div>`).join('') : '<div class="sub">目前沒有新增的醫師</div>';
 }
 $('#staffAdd').addEventListener('click', async () => {
   if (!isAdmin()) return;
@@ -2607,7 +2617,10 @@ $('#staffAdd').addEventListener('click', async () => {
 });
 $('#staffList').addEventListener('click', async e => {
   const b = e.target.closest('[data-sdel]'); if (!b || !isAdmin()) return;
-  try { await setDoc(doc(fs, 'config', 'staff'), { doctors: arrayRemove(b.dataset.sdel) }, { merge: true }); showToast('已移除「' + b.dataset.sdel + '」'); }
+  const n = b.dataset.sdel, w = writeBatch(fs);
+  if (staffDoctors.includes(n)) w.set(doc(fs, 'config', 'staff'), { doctors: arrayRemove(n) }, { merge: true });
+  if (clinic && Array.isArray(clinic.docs) && clinic.docs.includes(n)) w.set(clinicRef(), { docs: arrayRemove(n) }, { merge: true });
+  try { await w.commit(); showToast('已移除「' + b.dataset.sdel + '」'); }
   catch (e) { $('#staffHint').textContent = denied(e) ? '沒有權限：只有管理者可以移除。' : '移除失敗，請稍後再試。'; }
 });
 /* 日期快選：今天／昨天／其他日期。值存在 <id>Date；canSkip 可以不選，再點一次取消 */
@@ -2825,7 +2838,7 @@ $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); 
 
 /* ---------- 記錄來訪／回診 ---------- */
 const nvW = () => NV_WHO.find(w => w.id === nv.who);
-const nvName = () => { const w = nvW(); return w.role === 'doctor' ? $('#nvDoc').value : w.id === 'other' ? $('#nvOther').value.trim() || '其他' : w.name; };
+const nvName = () => { const w = nvW(); return w.role === 'doctor' ? ($('#nvDoc').value === '__other' ? $('#nvDocOther').value.trim() : $('#nvDoc').value) : w.id === 'other' ? $('#nvOther').value.trim() || '其他' : w.name; };
 const nvSame = () => curVis().filter(v => whoOf(v) === nvName());
 /* 補記較早的來訪時，不能蓋掉日期更新的建議：只問同一天或更早的那些 */
 const nvNewer = v => dayKey(v.at) > ($('#nvDate').value || dayKey(Date.now()));
@@ -2833,18 +2846,20 @@ const nvOld = () => nvSame().filter(v => !nvNewer(v));
 const nvAsks = () => { const a = nvW().ask; return a ? fuAsks().filter(f => toOf(f).id === a && (a !== 'doctor' || forDoc(f, nvName()))) : []; };
 const nvAp = () => nv.who === 'clinic' && nv.ap ? plans().find(p => p.id === nv.ap) : null; /* 從哪一筆回診的「看完了」進來 */
 /* 這位醫生之後已經約好的那一筆：填了新日期就改這一筆，不會重複 */
-const nvPlan = () => { const d = $('#nvDate').value || dayKey(Date.now()); return plans().find(p => p.doc === nvName() && p.id !== nv.ap && dayKey(p.at) > d); };
+const nvPlan = () => { if (!nvName()) return; const d = $('#nvDate').value || dayKey(Date.now()); return plans().find(p => p.doc === nvName() && p.id !== nv.ap && dayKey(p.at) > d); };
 function openNv(pid) {
   if (!canEditVis()) return;
-  if (!$('#nvFull').value.trim() && !$('#nvWarn').value.trim()) { /* 有寫到一半的就接著寫 */
+  const fresh = !$('#nvFull').value.trim() && !$('#nvWarn').value.trim();
+  if (fresh) { /* 有寫到一半的就接著寫 */
     nv = { who: '', rep: false, ans: {} };
-    setDay('nv', dayKey(Date.now())); $('#nvOther').value = ''; $('#nvNext').value = ''; $('#nvFull').value = ''; $('#nvWarn').value = '';
+    setDay('nv', dayKey(Date.now())); $('#nvOther').value = ''; $('#nvDocOther').value = ''; $('#nvNext').value = ''; $('#nvFull').value = ''; $('#nvWarn').value = '';
   }
   else if (pid && nv.who !== 'clinic') { openSheet('nvSheet'); $('#nvHint').textContent = '這一筆還沒存。先存好，再按一次「看完了」'; $('#nvHint').scrollIntoView({ block: 'center' }); return; }
   const ap = pid && plans().find(p => p.id === pid);
-  if (ap) { nv.who = 'clinic'; nv.ap = pid; setDay('nv', dayKey(ap.at)); } /* 從「看完了」進來：帶出約好的日期和醫生 */
-  const was = ap && ap.doc ? ap.doc : $('#nvDoc').value;
-  $('#nvDoc').innerHTML = docNames().map(n => `<option value="${esc(n)}"${n === was ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  const again = ap && nv.ap === pid; /* 同一筆寫到一半又打開，保留選好的醫生 */
+  if (ap) { nv.who = 'clinic'; nv.ap = pid; nv.pick = !ap.doc; /* 約的時候「還不確定」，要請家人選，不能自動帶第一位 */ setDay('nv', dayKey(ap.at)); } /* 從「看完了」進來：帶出約好的日期和醫生 */
+  const cur = $('#nvDoc').value, was = ap && ap.doc ? ap.doc : nv.pick && ap && !again || fresh && cur === '__other' ? '' : cur;
+  $('#nvDoc').innerHTML = docOpts(was, nv.pick ? '請選擇醫師' : '');
   $('#nvMore').open = !!$('#nvWarn').value.trim();
   renderDay('nv'); $('#nvHint').textContent = '';
   renderNv(); openSheet('nvSheet'); $('#nvSheet .card').scrollTop = 0;
@@ -2860,7 +2875,7 @@ function renderNv() {
   $('#nvWho').innerHTML = NV_WHO.map(x => `<button data-nw="${x.id}" aria-pressed="${nv.who === x.id}">${x.label}</button>`).join('');
   $('#nvBody').hidden = !w; $('#nvFirst').hidden = !!w; if (!w) return;
   const isDoc = w.role === 'doctor';
-  $('#nvDocBox').hidden = !isDoc; $('#nvOtherBox').hidden = w.id !== 'other';
+  $('#nvDocBox').hidden = !isDoc; $('#nvDocOtherBox').hidden = !isDoc || $('#nvDoc').value !== '__other'; $('#nvOtherBox').hidden = w.id !== 'other';
   $('#nvSay').textContent = (isDoc ? '醫生' : w.id === 'other' ? '對方' : w.label) + '說了什麼？';
   $('#nvNextBox').hidden = !isDoc; if (nvAp()) $('#nvSay').textContent = '醫生說了什麼？（沒有要記的就空著，直接按儲存）';
   $('#nvNextLab').textContent = '下次回診日期（' + (isDoc && nvPlan() ? '不填就維持 ' + md(nvPlan().at) : '沒有約就空著') + '）';
@@ -2875,7 +2890,8 @@ $('#nvSheet').addEventListener('click', e => {
 });
 $('#nvSheet').addEventListener('input', e => { if (e.target.dataset.nans) nv.ans[e.target.dataset.nans] = e.target.value; });
 bindDay('nv', false, () => { nv.rep = false; if (nvW()) renderNv(); });
-$('#nvDoc').addEventListener('change', () => { nv.rep = false; renderNv(); });
+$('#nvDoc').addEventListener('change', () => { nv.rep = false; $('#nvHint').textContent = ''; renderNv(); if ($('#nvDoc').value === '__other') $('#nvDocOther').focus(); });
+$('#nvDocOther').addEventListener('input', () => { nv.rep = false; renderNv(); });
 $('#nvOther').addEventListener('change', () => { nv.rep = false; renderNvOld(); });
 let nvBusy = false;
 $('#nvSave').addEventListener('click', async () => {
@@ -2883,6 +2899,7 @@ $('#nvSave').addEventListener('click', async () => {
   const hint = $('#nvHint'), at = dateMs($('#nvDate').value), full = $('#nvFull').value.trim(), warn = $('#nvWarn').value.trim(), text = full || warn, who = nvName();
   const asks = nvAsks().filter(f => (nv.ans[f.id] || '').trim()), next = w.role === 'doctor' ? dateMs($('#nvNext').value) : null;
   const ap = nvAp();
+  if (w.role === 'doctor' && !who) { const o = $('#nvDoc').value === '__other'; hint.textContent = o ? '請輸入醫生或科別' : '請選擇醫師'; $(o ? '#nvDocOther' : '#nvDoc').focus(); return; }
   if (!text && !asks.length && !ap) { hint.textContent = '請先寫下說了什麼'; return; }
   if (!at) { hint.textContent = '請選擇日期'; return; }
   if (dayKey(at) > dayKey(Date.now())) { hint.textContent = '日期還沒到，請確認一下'; return; }
@@ -2895,7 +2912,7 @@ $('#nvSave').addEventListener('click', async () => {
   if (ap) ch[ap.id] = null;
   else if (isClin) { const due = plans().filter(p => dayKey(p.at) <= dayKey(at)), mine = due.filter(p => p.doc === who); (mine.length ? mine : due.filter(p => !p.doc)).forEach(p => { ch[p.id] = null; }); }
   if (next) ch[keep ? keep.id : uid() + 'p'] = { at: next, doc: who };
-  const pp = Object.keys(ch).length ? planPatch(ch) : null;
+  const mem = w.role === 'doctor' ? who : '', pp = Object.keys(ch).length || newDocs([mem]).length ? planPatch(ch, mem) : null;
   b.set(doc(fs, 'visits', vid), { kind: bare ? 'doctor' : isClin ? 'clinic' : 'visit', role: w.role, at, who, note: text, doctorNote: '', count: 0, live: !!text,
     pts: warn ? [{ k: 'no', t: warn, src: warn }] : [], ans: asks.map(f => ({ q: f.text + (f.since ? '（' + sinceTxt(f) + '）' : ''), a: nv.ans[f.id].trim() })), by: me.uid, byName, created: now });
   olds.forEach(v => b.set(doc(fs, 'visits', v.id), { live: !drop.has(v.id) }, { merge: true }));
@@ -2927,7 +2944,7 @@ function openNx(id) {
   const p = plans().find(x => x.id === id), was = p ? p.doc : ''; nxId = p ? id : '';
   $('#nxTitle').textContent = p ? '改回診日期' : '新增回診日期'; $('#nxHint').textContent = '';
   $('#nxDate').min = dayKey(Date.now()); $('#nxDate').value = p && daysTo(p.at) >= 0 ? dayKey(p.at) : '';
-  $('#nxDoc').innerHTML = '<option value="">還不確定</option>' + docNames().map(n => `<option value="${esc(n)}"${n === was ? ' selected' : ''}>${esc(n)}</option>`).join('') + '<option value="__other">其他（自己輸入）</option>';
+  $('#nxDoc').innerHTML = docOpts(was, '還不確定');
   $('#nxOther').value = ''; $('#nxOtherBox').hidden = true;
   openSheet('nxSheet');
 }
@@ -3143,7 +3160,7 @@ onAuthStateChanged(auth, u => {
   }, e => { handoverEmails = []; if (!denied(e)) console.error('config/handover', e); renderFu(); }));
   let fuGot = 0; const fuIn = () => { if (++fuGot >= 3) fuReady = true; renderFu(); };
   const fuErr = n => e => { if (!denied(e)) console.error(n, e); fuIn(); };
-  unsubs.push(onSnapshot(doc(fs, 'config', 'clinic'), s => { clinic = s.exists() ? s.data() : null; fuIn(); }, fuErr('config/clinic')));
+  unsubs.push(onSnapshot(doc(fs, 'config', 'clinic'), s => { clinic = s.exists() ? s.data() : null; renderStaff(); fuIn(); }, fuErr('config/clinic')));
   unsubs.push(onSnapshot(collection(fs, 'followups'), s => { fus = s.docs.map(d => ({ id: d.id, ...d.data() })); fuIn(); }, fuErr('followups')));
   unsubs.push(onSnapshot(query(collection(fs, 'visits'), orderBy('at', 'desc'), qLimit(100)), s => { visits = s.docs.map(d => ({ id: d.id, ...d.data() })); visLoaded = true; fuIn(); }, fuErr('visits')));
   unsubs.push(onSnapshot(collection(fs, 'tasks'), s => {
