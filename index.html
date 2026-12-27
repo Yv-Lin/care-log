@@ -130,7 +130,7 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .day .cnt{font-size:14px;font-weight:400;color:var(--mute)}.day .dal{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px}
 .day .dal span{font-size:13px;color:var(--acc);border:1px solid var(--acc);border-radius:8px;padding:2px 8px}
 .dgap{padding:10px 0;font-size:14px;color:var(--mute);border-bottom:1px solid var(--line)}
-.lfoot{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}.lfoot button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:15px}.lfoot [hidden]{display:none}
+.lfoot{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}.lfoot button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:15px}.lfoot[hidden],.lfoot [hidden]{display:none}
 .row{display:grid;grid-template-columns:4.2em 12px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
 .row time{font-size:20px;font-weight:700;line-height:1.3}
 .dot{width:12px;height:12px;border-radius:50%;margin-top:8px;background:var(--c)}
@@ -184,15 +184,14 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 <div class="fupane" id="fuSheet">
   <div class="card">
     <h3 id="fuTitle">回診交接</h3>
-    <details class="guide" id="fuGuide" hidden><summary>第一次用？看這裡</summary>
+    <details class="guide" id="fuGuide" hidden><summary><span class="gic" aria-hidden="true">💡</span>第一次用？看這裡</summary>
       <ul>
-        <li><b>有人來過，或看完醫生</b>按最下面「＋ 記錄來訪／回診」，寫下對方說的話</li>
-        <li><b>想到要問的事</b>按最下面「＋ 我想問…」，下次就會提醒大家問</li>
-        <li><b>約好下次看診</b>按「＋ 新增回診日期」，可以設好幾個</li>
-        <li><b>要去看醫生前</b>按「產生回診摘要」，可以貼到 LINE 或直接給醫生看</li>
+        <li><span class="gic" aria-hidden="true">📝</span><div><b>有人來過，或看完醫生</b>按「＋ 記錄來訪／回診」</div></li>
+        <li><span class="gic" aria-hidden="true">❓</span><div><b>想到要問的事</b>按「＋ 我想問…」</div></li>
+        <li><span class="gic" aria-hidden="true">📅</span><div><b>約好下次看診</b>按「＋ 新增回診日期」</div></li>
+        <li><span class="gic" aria-hidden="true">📋</span><div><b>要去看醫生前</b>按「產生回診摘要」</div></li>
       </ul>
       <div class="sub">按錯沒關係，8 秒內按「復原」就好。</div>
-      <button class="alt" id="fuGuideOk">知道了，收起來</button>
     </details>
     <div class="rule nxcard" id="fuNext"></div>
     <div class="fugrp"><h4 class="fuh4">現在照這樣做</h4><div id="fuNow"></div></div>
@@ -352,7 +351,7 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .row.wrow{background:color-mix(in srgb,#d4932a 9%,transparent);border-radius:10px;padding-inline:8px;margin-inline:-8px}
 .row .sub2{font-size:14px;color:var(--ink);margin-top:2px}
 .badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;margin-right:6px;font-weight:500;vertical-align:1px}
-.badge.ok{background:color-mix(in srgb,#2f6fa8 16%,var(--bg));color:var(--deep)}
+.badge.st{font-size:14px;padding:2px 10px}.badge.ok{background:color-mix(in srgb,#2f6fa8 16%,var(--bg));color:var(--deep)}
 .badge.wt{background:color-mix(in srgb,#d4932a 22%,var(--bg));color:light-dark(#8a5a10,#f0c070)}
 </style>
 <div class="sheet" id="tubeSheet" role="dialog" aria-modal="true" aria-labelledby="tbTitle">
@@ -678,7 +677,7 @@ details.vcard[open]>summary::after{top:22px;transform:rotate(-135deg)}
 details.vcard .vprev{-webkit-line-clamp:1;color:var(--mute);font-size:14px;margin-top:4px}
 details.vcard[open] .vprev{display:none}
 .vbody{padding:0 14px 12px}
-.nxday{font-size:24px;font-weight:700;line-height:1.35}.nxcard .big,.nxcard .alt{margin-top:10px;height:50px;font-size:17px}.nxrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.nxcard .sub{margin-top:6px}.nxcard .nxrow .alt{height:44px;margin-top:8px;font-size:15px;border-color:var(--line)}.nxp+.nxp{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.guide{margin:0 0 12px;border:1px solid var(--line);border-radius:14px;padding:0 14px;background:var(--panel)}.guide summary,.nvmore summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--deep)}.guide ul{list-style:none;margin:0;padding:0}.guide li{padding:8px 0;border-top:1px solid var(--line)}.guide li b{display:block}.guide .alt{margin:10px 0 14px}.guide[hidden]{display:none}.nvmore{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:0 12px}.nvmore[open]{padding-bottom:12px}.nvmore summary{font-weight:500}.fudock small{display:block;font-size:13px;font-weight:400}
+.nxday{font-size:24px;font-weight:700;line-height:1.35}.nxcard .big,.nxcard .alt{margin-top:10px;height:50px;font-size:17px}.nxrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.nxcard .sub{margin-top:6px}.nxcard .nxrow .alt{height:44px;margin-top:8px;font-size:15px;border-color:var(--line)}.nxp+.nxp{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.guide{margin:0 0 12px;border:1px solid var(--line);border-radius:14px;padding:0 14px;background:var(--panel)}.guide summary,.nvmore summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--deep)}.guide ul{list-style:none;margin:0;padding:0}.guide li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.guide li b{display:block}.guide summary{gap:10px;min-height:56px;list-style:none}.guide summary::-webkit-details-marker{display:none}.guide summary::after{content:'▸';margin-left:auto;color:var(--mute)}.guide[open] summary::after{content:'▾'}.gic{flex:none;width:36px;height:36px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:20px}.guide .sub{padding:8px 0 14px}.guide[hidden]{display:none}.nvmore{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:0 12px}.nvmore[open]{padding-bottom:12px}.nvmore summary{font-weight:500}.fudock small{display:block;font-size:13px;font-weight:400}
 #fuVisGrp{scroll-margin-top:84px}
 .docnote span{font-size:13px;font-weight:700;color:#c0392b}
 .docnote p{margin:4px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -977,14 +976,17 @@ function defaultFeed() {
 }
 /* ---------- 換尿布時一起記便便 ----------
    送出時另外存一筆「便便」（和直接按便便按鈕的紀錄一樣），腹瀉次數、止瀉藥條件和摘要才算得到 */
-const STOOL_DUP_MIN = 30; /* 前後幾分鐘內已有便便紀錄，送出時就問「是不是另外一次」；不限制次數 */
+const STOOL_DUP_MIN = 30; /* 前後幾分鐘內已有便便（或換尿布）紀錄，送出時就問「是不是另外一次」；不限制次數 */
 const STOOL_NOTE = '換尿布時記錄'; /* 也用來認出「和換尿布一起記」的便便，改字會讓舊紀錄對不起來 */
-/* 刪除時找出一起記的另一筆：時間相同、同一人、同一次送出，而且便便那筆有上面的備註 */
-function stoolPair(l) {
+/* 找出一起記的另一筆（刪除時要兩筆都能刪；show＝只是顯示，不看能不能刪）：時間相同、同一人、同一次送出，而且便便那筆有上面的備註 */
+function stoolPair(l, show) {
   const isS = x => !x.kind && x.note === STOOL_NOTE, isD = x => !x.kind && x.note !== STOOL_NOTE && /尿布/.test(x.task || '');
   const want = isS(l) ? isD : isD(l) ? isS : null; if (!want) return null;
-  return logs.find(x => x.id !== l.id && want(x) && x.at === l.at && x.by === l.by && Math.abs(x.created - l.created) < 2000 && canDelete(x)) || null;
+  return logs.find(x => x.id !== l.id && want(x) && x.at === l.at && x.by === l.by && Math.abs(x.created - l.created) < 2000 && (show || canDelete(x))) || null;
 }
+/* 這次換尿布的便便，只用來顯示：一起記的那筆，或選「同一次」時記下的關聯。
+   家人不能改既有的紀錄，所以關聯都寫在新存的那筆：換尿布的 stoolId，或便便的 diaperId */
+const stoolOf = l => stoolPair(l, true) || (l.stoolId && logs.find(x => x.id === l.stoolId)) || logs.find(x => x.diaperId === l.id) || null;
 let stl = { on: false, items: new Set() };
 const isStool = t => !!t && /大便|便便|排便/.test(t.name || ''); /* 便便的狀況是單選，選項彼此牴觸（例如正常和腹瀉） */
 /* 單選或多選：管理者在「管理項目」設定，存在 tasks 的 single；沒設定過的是多選。
@@ -1002,13 +1004,23 @@ const stoolDesc = l => l.task + (Array.isArray(l.items) && l.items.length ? '：
 /* 這次要記便便，而且時間相近的已經有一筆：回傳最接近的那筆 */
 const nearStool = at => { const s = stoolTask(); if (!s || !(stoolOn() || cur.id === s.id)) return null;
   return logs.filter(l => l.taskId === s.id && Math.abs(l.at - at) < STOOL_DUP_MIN * 6e4).sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0] || null; };
-/* 回傳 true＝記錄、'alt'＝同一次（不重複記便便）、false＝取消 */
-async function askStool(at) {
+/* 要記換尿布，而且時間相近的已經有一筆：問是不是同一次。回傳 null＝照常記錄、那筆紀錄＝同一次、false＝取消 */
+async function askDiaper(at) {
+  const d = isDiaper(cur) ? cur : isTube(cur) && tb.dp === 'changed' ? diaperTask() : null; if (!d) return null;
+  const l = logs.filter(x => x.taskId === d.id && Math.abs(x.at - at) < STOOL_DUP_MIN * 6e4).sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0]; if (!l) return null;
+  const sp = stoolOf(l), k = dayKey(at), n = logs.filter(x => x.taskId === d.id && dayKey(x.at) === k).length, tube = isTube(cur), note = !tube && $('#lsNote').value.trim();
+  const a = await askConfirm('這是另外一次' + d.name + '嗎？',
+    `<b>${esc(shortWhen(l.at))} 已記過「${esc(stoolDesc(l))}」${sp ? '，有' + esc(stoolDesc(sp)) : ''}</b><div class="sub">${esc(l.who || '家人')} 記錄・${k === dayKey(Date.now()) ? '今天' : '那天'}目前共 ${n} 次</div>`,
+    `選「同一次」就不會再記一筆${d.name}` + (tube ? '，管灌照常記錄。' : note ? '，這次打的備註也不會存。' : '。'), '是，另外一次', true, '不是，同一次');
+  return a === 'alt' ? l : a ? null : false;
+}
+/* 回傳 true＝記錄、'alt'＝同一次（不重複記便便）、false＝取消；same＝換尿布已經選了同一次 */
+async function askStool(at, same) {
   const l = nearStool(at); if (!l) return true;
   const s = stoolTask(), k = dayKey(at), n = logs.filter(x => x.taskId === s.id && dayKey(x.at) === k).length, own = cur.id === s.id;
   return askConfirm('這是另外一次' + s.name + '嗎？',
     `<b>${esc(shortWhen(l.at))} 已記過「${esc(stoolDesc(l))}」</b><div class="sub">${k === dayKey(Date.now()) ? '今天' : '那天'}目前共 ${n} 次</div>`,
-    own ? '選「同一次」就不會再記一筆。' : `選「同一次」就不會再記${s.name}，${isTube(cur) ? '換尿布和管灌' : '換尿布'}照常記錄。`, '是，另外一次', true, '不是，同一次');
+    own ? '選「同一次」就不會再記一筆。' : `選「同一次」就不會再記${s.name}` + (isTube(cur) ? (same ? '，管灌照常記錄。' : '，換尿布和管灌照常記錄。') : same ? '。' : '，換尿布照常記錄。'), '是，另外一次', true, '不是，同一次');
 }
 const stoolRec = (at, who) => { const s = stoolTask(), r = { taskId: s.id, task: s.name, at, created: Date.now(), note: STOOL_NOTE, who, by: me.uid };
   if (opts(s).length) r.items = stoolItems(); return r; };
@@ -1088,7 +1100,9 @@ const needFeedAmt = () => { const no = tb.res === 'ok' && feedOpts(cur).length &
 async function saveTube(at) {
   if (!me || !tb.dp || !tb.res || needQty() || needStool() || needFeedAmt()) return;
   if (at > Date.now() + 6e4) { $('#tmHint').textContent = shortWhen(at) + ' 還沒到，請確認日期和時間'; return; }
-  const sa = await askStool(at - 6e4); if (!sa) return;
+  const dl = await askDiaper(at - 6e4); if (dl === false) return; /* dl＝同一次換尿布的那筆，不再另外記 */
+  const sa = await askStool(at - 6e4, dl); if (!sa) return;
+  const sl = sa === 'alt' ? nearStool(at - 6e4) : null;
   if (sa === 'alt') stl.on = false; /* 同一次：只記換尿布和管灌 */
   const addSalt = tb.res === 'ok' && tb.salt;
   const rec = { taskId: cur.id, task: cur.name, at, created: Date.now(), note: $('#tbNote').value.trim(), who: me.displayName || me.email, by: me.uid, check: tb.res, diaper: tb.dp };
@@ -1096,17 +1110,18 @@ async function saveTube(at) {
   if (tb.curd) rec.curd = true;
   if (tb.res === 'ok') { rec.kind = 'feed'; if (feedOpts(cur).length) rec.items = feedOpts(cur).filter(o => sel.has(o)); }
   else { rec.kind = 'check'; rec.waitMin = tb.wm; }
-  const id = uid(), dt = tb.dp === 'changed' ? diaperTask() : null, did = dt ? uid() + 'd' : null;
+  const id = uid(), dt = tb.dp === 'changed' ? diaperTask() : null, did = dt && !dl ? uid() + 'd' : null;
   const sr = dt && stoolOn() ? stoolRec(at - 6e4, rec.who) : null, sid = sr ? uid() + 's' : null;
+  if (sr && dl) sr.diaperId = dl.id;
   const saltDayKey = dayKey(at), saltEntry = addSalt ? { id: uid(), at, type: SALT_FEED, note: cur.name, who: rec.who, by: me.uid } : null;
-  const res = tb.res, wm = tb.wm, dpTxt = (tb.dp === 'changed' ? '換尿布、' : '') + (sr ? stoolTxt() + '、' : '');
+  const res = tb.res, wm = tb.wm, dpTxt = (did ? '換尿布、' : '') + (sr ? stoolTxt() + '、' : '');
   closeSheet();
   try {
     const b = writeBatch(fs);
     b.set(doc(fs, 'logs', id), rec);
     if (saltEntry) b.set(doc(fs, 'intake', saltDayKey), { day: saltDayKey, entries: arrayUnion(saltEntry) }, { merge: true });
     /* 換尿布另外記一筆，時間早 1 分鐘，紀錄裡會排在灌食前面 */
-    if (dt) b.set(doc(fs, 'logs', did), { taskId: dt.id, task: dt.name, at: at - 6e4, created: Date.now(), note: '灌食前更換', who: rec.who, by: me.uid });
+    if (did) b.set(doc(fs, 'logs', did), { taskId: dt.id, task: dt.name, at: at - 6e4, created: Date.now(), note: '灌食前更換', who: rec.who, by: me.uid, ...(sl ? { stoolId: sl.id } : {}) });
     if (sr) b.set(doc(fs, 'logs', sid), sr);
     await b.commit();
     undoId = null; undoRestore = async () => {
@@ -1233,6 +1248,7 @@ function rowHtml(l) {
     const w = waitedBefore(logs.indexOf(l));
     sub2 = dpB + `<span class="badge ok">反抽正常</span>${res ? res.slice(1) : '無殘留'}${w != null ? `・等待 ${w} 分後灌食` : ''}`;
   }
+  if (!l.kind && !sub2 && /尿布/.test(l.task || '') && l.note !== STOOL_NOTE) { const sp = stoolOf(l); if (sp) sub2 = `<span class="badge dp st">有${esc(stoolDesc(sp))}</span>`; }
   const fever = isFever(l), bphi = isBPAlert(l);
   return `<div class="row${l.kind === 'check' ? ' wrow' : ''}${fever ? ' fever' : ''}${bphi ? ' bphi' : ''}" data-id="${esc(l.id)}"><time class="tnum">${esc(hm(l.at))}</time><i class="dot" style="--c:${esc((t && t.color) || ({ nat: NAT_COLOR, salt: SALT_COLOR, sym: SYM_COLOR, note: NOTE_COLOR }[l.kind] || '#888'))}"></i><div><div class="t">${title}</div>${sub2 ? `<div class="sub2">${sub2}</div>` : ''}<div class="m">${esc(l.who || '家人')} 記錄${l.created && Math.abs(l.created - l.at) > 5 * 6e4 ? ' · 補登' : ''}</div>${l.note ? `<div class="n">${esc(l.note)}</div>` : ''}</div>${canDelete(l) ? `<button class="del" ${l.kind === 'nat' ? `data-nat-day="${esc(l.natDay)}" data-nat-del="${esc(l.id)}"` : l.kind === 'salt' ? `data-intake-day="${esc(l.saltDay)}" data-intake-del="${esc(l.id)}"` : l.kind === 'sym' ? `data-sym-day="${esc(l.symDay)}" data-sym-del="${esc(l.id)}"` : l.kind === 'note' ? `data-ndel="${esc(l.id)}"` : `data-del="${esc(l.id)}"`} aria-label="刪除這筆紀錄">×</button>` : ''}</div>`;
 }
@@ -1547,14 +1563,25 @@ async function save(at) {
     if (at > Date.now() + 6e4) w.unshift(`${shortWhen(at)} 還沒到，請確認日期和時間`);
     if (w.length) { const html = w.map(x => `<div>注意：${esc(x)}</div>`).join('') + '<div>確定已經做了，請再按一次記錄。</div>';
       $(picking ? '#tmHint' : $('#lsOpt').hidden ? '#lsRestHint' : '#lsHint').innerHTML = html; setConfirm(true); if (picking) renderTime(); return; } }
-  const sa = await askStool(at); if (!sa) return;
+  const dl = await askDiaper(at); if (dl === false) return;
+  const sa = await askStool(at, dl); if (!sa) return;
+  const sl = sa === 'alt' && stoolOn() ? nearStool(at) : null;
   if (sa === 'alt') { /* 同一次：正在記便便就不存；正在記換尿布就只存換尿布 */
     if (!stoolOn()) { closeSheet(); undoId = null; undoRestore = null; showToast('沒有重複記錄，保留原本那一筆', true); return; }
     stl.on = false;
   }
+  if (dl && !stoolOn()) { closeSheet(); undoId = null; undoRestore = null; showToast('沒有重複記錄，保留原本那一筆', true); return; }
   const id = uid();
+  if (dl) { /* 同一次換尿布，只補記便便 */
+    const sr = { ...stoolRec(at, me.displayName || me.email), diaperId: dl.id }, txt = stoolTxt();
+    closeSheet();
+    try { await setDoc(doc(fs, 'logs', id), sr); undoId = id; undoRestore = null; showToast('已記錄「' + txt + '」 ' + hm(at)); }
+    catch (e) { failMsg('送出', e); }
+    return;
+  }
   const rec = { taskId: cur.id, task: cur.name, at, created: Date.now(), note: $('#lsNote').value.trim(), who: me.displayName || me.email, by: me.uid };
   if (hasOpt) rec.items = opts(cur).filter(o => sel.has(o));
+  if (sl) rec.stoolId = sl.id;
   if (stoolOn()) { /* 換尿布＋便便：兩筆一起存，復原也一起取消 */
     const sr = stoolRec(at, rec.who), sid = id + 's', txt = stoolTxt();
     closeSheet();
@@ -2524,16 +2551,9 @@ const visOpen = new Set(); /* 展開中的來訪紀錄，重畫後保持展開 *
 const whoOf = v => (v.who || '').trim() || '未填姓名';
 const hasAdvice = v => !!vText(v);
 function pickWho(name) { visWho = name; visMax = VIS_PAGE; renderFuSheet(); }
-/* 使用說明：每支手機第一次打開時展開，按「知道了」後收起來，之後還是點得開 */
-const GUIDE_KEY = 'care-fu-guide'; let guideSet = false;
-function renderGuide() {
-  const g = $('#fuGuide'); g.hidden = !canFu(); if (g.hidden || guideSet) return;
-  guideSet = true; let seen = null; try { seen = localStorage.getItem(GUIDE_KEY); } catch (e) {} g.open = !seen;
-}
-$('#fuGuideOk').addEventListener('click', () => { try { localStorage.setItem(GUIDE_KEY, '1'); } catch (e) {} $('#fuGuide').open = false; $('#fuGuide').scrollIntoView({ block: 'nearest' }); });
 function renderFuSheet() {
   const cur = curVis(), care = fuOpen().filter(isCare), asks = fuAsks();
-  $('#fuNext').innerHTML = nextHtml(); renderGuide();
+  $('#fuNext').innerHTML = nextHtml(); $('#fuGuide').hidden = !canFu(); /* 使用說明平常收合，訪客不顯示 */
   $('#fuNow').innerHTML = cur.map(v => advHtml(v, cur)).join('') + care.map(fuItem).join('')
     || `<div class="sub">還沒有建議${canEditVis() ? '。按下面的「記錄來訪／回診」加入' : ''}</div>`;
   $('#fuLists').innerHTML = `<div class="fugrp"><h4 class="fuh4">還沒問的事${asks.length ? '（' + asks.length + '）' : ''}</h4>${asks.map(fuItem).join('') || '<div class="sub">目前沒有要問的事</div>'}</div>`;
