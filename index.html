@@ -54,7 +54,13 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 .tab{flex:1;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--mute);font-size:16px;font-weight:500}
 .tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
 .tbadge[hidden]{display:none!important}.tbadge{display:inline-block;min-width:22px;height:22px;line-height:22px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--acc);color:#fff;font-size:13px;font-weight:700;vertical-align:middle}
-#paneCare[hidden],#paneFu[hidden]{display:none}
+#paneCare[hidden],#paneFu[hidden],#paneAna[hidden],.tab[hidden]{display:none}
+.tab{padding:0 4px;white-space:nowrap}
+@media(max-width:480px){.tabs{gap:6px}.tab{font-size:15px}.tab .tbadge{min-width:18px;height:18px;line-height:18px;padding:0 4px;margin-left:3px;font-size:11px}}
+.anw{margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.55;overflow-wrap:anywhere}
+.anw b{display:block;font-size:18px;color:var(--acc)}.anw.ok b{color:inherit}.anw p{margin:6px 0 0}.anw .alt{margin-top:10px;height:48px;font-size:16px}
+.anr{padding:10px 0;border-bottom:1px solid var(--line);font-size:17px}.anr>div:first-child{display:flex;justify-content:space-between;gap:10px}.anr b{font-weight:700}
+#paneAna h4{font-size:18px;margin:20px 0 4px}#anaNote{margin-top:16px}
 .fupane{padding-top:4px}
 .ncard{margin:12px 0;padding:14px;border-radius:16px;border:2px solid #3f8f4f;background:color-mix(in srgb,#3f8f4f 6%,var(--bg))}.ncard h3{margin:0 0 2px;font-size:19px}.ncard textarea{margin-top:8px}.ncbtns{display:flex;gap:8px;margin-top:8px}.ncbtns .big{flex:1}.ncbtns button[hidden]{display:none}.nlist{margin-top:10px}.nitem{padding:10px 0;border-top:1px solid var(--line)}.nitem p{margin:4px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}.nhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.nitem .act{display:flex;gap:8px;margin-top:6px}.nitem .act button{height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}#clinBox .fch h4{color:#8a5cc2}
 .tbadge.nw{background:#2f7a40}
@@ -88,6 +94,7 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 <nav class="tabs" id="tabs" role="tablist">
   <button class="tab on" role="tab" data-tab="care" aria-selected="true">照護紀錄</button>
   <button class="tab" role="tab" data-tab="fu" aria-selected="false">回診交接<span class="tbadge" id="fuBadge" hidden></span><span class="tbadge nw" id="fuNew" hidden>新</span></button>
+  <button class="tab" role="tab" data-tab="ana" id="anaTab" aria-selected="false" hidden>照護分析</button>
 </nav>
 <div id="paneCare">
 <style>
@@ -179,6 +186,14 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
   <label class="fld" id="logDateBox" hidden>要看哪一天？<input type="date" id="logDate"></label>
   <div class="hint" id="logHint" role="status"></div>
 </section>
+</div>
+<div id="paneAna" hidden>
+  <h3 style="font-size:22px;margin:8px 0 2px">照護分析</h3>
+  <div class="sub" id="anaSpan"></div>
+  <h4>這週要留意</h4><div id="anaWarn"></div>
+  <div class="hint" id="anaHint" role="status"></div>
+  <h4>和平常比</h4><div id="anaRows"></div>
+  <p class="sub" id="anaNote">這裡只比較紀錄，不能判斷原因，沒有列出來也不代表沒事。發燒、呼吸喘、叫不太醒，請直接聯絡醫護或就醫，不要等這裡提醒。</p>
 </div>
 <div id="paneFu" hidden>
 <div class="fupane" id="fuSheet">
@@ -923,7 +938,7 @@ let family = false;   /* 只有家人讀得到 config/admin，讀不到就當作
 const todayStart = () => { const n = Date.now(); return n - (n + 8 * 36e5) % 864e5; };
 const canDelete = l => l.kind === 'note' ? isAdmin() || (!!me && l.by === me.uid) /* 文字紀錄：自己的不限日期，和規則一致 */ : isAdmin() || ((family || (!!me && l.by === me.uid)) && l.created >= todayStart());
 const isAdmin = () => !!(me && me.email && adminEmails.includes(me.email.toLowerCase()));
-const showRoleParts = () => { document.querySelectorAll('.savep').forEach(d => { d.hidden = !isAdmin(); }); $('#xlOpen').hidden = !isAdmin(); };
+const showRoleParts = () => { document.querySelectorAll('.savep').forEach(d => { d.hidden = !isAdmin(); }); $('#xlOpen').hidden = !isAdmin(); $('#anaTab').hidden = !canFu(); if (!canFu() && !$('#paneAna').hidden) showTab('care'); };
 const opts = t => Array.isArray(t && t.options) ? t.options : [];
 const presets = t => Array.isArray(t && t.presets) ? t.presets : [];
 const lastOf = id => logs.find(l => l.taskId === id && l.kind !== 'check');
@@ -1287,7 +1302,7 @@ function rowHtml(l) {
 }
 function renderAll() {
   renderFu();
-  renderWaitBars(); renderKeys(); renderFilters(); renderLog();
+  renderWaitBars(); renderKeys(); renderFilters(); renderLog(); renderAna();
   if ($('#taskSheet').classList.contains('on')) renderTaskList();
   if ($('#xlSheet').classList.contains('on')) renderExport();
   if (cur && $('#logSheet').classList.contains('on')) { const t = tasks.find(x => x.id === cur.id); if (t) { cur = t; $('#lsOpt').hidden = !opts(cur).length; renderOpts(); renderRest(); } }
@@ -1748,6 +1763,110 @@ $('#keys').addEventListener('click', async e => {
   if (e.target.closest('#manage')) { tMsg(''); renderTaskList(); renderSw(); openSheet('taskSheet'); }
 });
 $('#filters').addEventListener('click', e => { if (e.target.id === 'sortBtn') { asc = !asc; renderFilters(); renderLog(); return; } const c = e.target.closest('[data-f]'); if (!c) return; logReset(c.dataset.f); renderFilters(); renderLog(); });
+
+/* ---------- 照護分析 ----------
+   最近 7 天（不含今天）和再之前 14 天比。只寫紀錄上的變化，不寫原因，也不能把「沒記錄」當成正常。
+   下面的數字是使用者 2026-12-27 同意的提醒門檻，不是醫療標準；醫護有交代別的數字就改這裡 */
+const ANA = { week: 7, base: 14, minWeek: 4, minBase: 7, tempUp: 0.5, tempDays: 3, bp: 10, bpTimes: 2, soft: 2, intake: 0.2, wait: 2, max: 3 };
+const SOFT_RE = /軟|稀|水|腹瀉|拉/;
+const avg = a => a.reduce((x, y) => x + y, 0) / a.length, n1 = v => String(Math.round(v * 10) / 10);
+function anaCalc() {
+  const oldest = logs.length ? dayKey(logs[logs.length - 1].at) : '', has = new Set(logs.map(l => dayKey(l.at)));
+  const W = Array.from({ length: ANA.week }, (_, i) => daysAgo(ANA.week - i)); /* 由舊到新 */
+  const B = Array.from({ length: ANA.base }, (_, i) => daysAgo(ANA.week + 1 + i)).filter(k => logsAll || k > oldest);
+  const inW = l => W.includes(dayKey(l.at)), inB = l => B.includes(dayKey(l.at)), today = dayKey(Date.now());
+  const span = `${md(dateMs(W[0])).split('（')[0]}～${md(dateMs(W[W.length - 1])).split('（')[0]}`;
+  const warn = [], rows = [], row = (name, st, sub) => rows.push({ name, st, sub });
+  /* 每天先算平均，再算這幾天的平均，量很多次的那天才不會佔太重 */
+  const daily = (ks, pick) => ks.map(k => { const a = pick(k); return a.length ? avg(a) : null; }).filter(v => v !== null);
+  const few = (w, b, verb) => w < ANA.minWeek ? `這週${w ? '只' + verb + ' ' + w + ' 天' : '沒有紀錄'}，至少要 ${ANA.minWeek} 天才能比` : b < ANA.minBase ? `之前 ${ANA.base} 天只有 ${b} 天有紀錄，至少要 ${ANA.minBase} 天才知道平常` : '';
+  const add = (key, title, lines, act, ask) => warn.push({ key, title, lines, act, ask });
+
+  /* 體溫：發燒一定列出來（連今天的也算） */
+  const T = logs.filter(l => l.kind === 'temp' && isFinite(l.value)), tDay = k => T.filter(l => dayKey(l.at) === k).map(l => l.value);
+  const fv = T.filter(l => isFever(l) && (inW(l) || dayKey(l.at) === today));
+  if (fv.length) { const mx = fv.reduce((a, b) => b.value > a.value ? b : a), t = `發燒 ${fv.length} 次，最高 ${fmtT(mx.value)}°C（${md(mx.at).split('（')[0]} ${hm(mx.at)}）`;
+    add('fever', '有發燒', [t], '照醫護交代的方式處理，多量幾次；精神變差或一直不退，就聯絡醫護或就醫', t + '，需要做什麼檢查或處理？'); }
+  const tw = daily(W, tDay), tb = daily(B, tDay), tN = T.filter(inW).length, tf = few(tw.length, tb.length, '量');
+  if (tf) row('體溫', '資料還不夠', tf);
+  else {
+    const a = avg(tw), b = avg(tb); let run = [], best = [];
+    W.forEach(k => { const v = tDay(k); if (v.length && avg(v) >= b + ANA.tempUp - 1e-9) { run.push(k); if (run.length >= best.length) best = [...run]; } else run = []; });
+    const up = best.length >= ANA.tempDays;
+    row('體溫', up || a - b >= ANA.tempUp ? '比平常高' : b - a >= ANA.tempUp ? '比平常低' : '差不多', `平均 ${fmtT(a)}°C，平常 ${fmtT(b)}°C・量 ${tN} 次`);
+    if (up && !fv.length) { const mx = Math.max(...best.flatMap(tDay)), t = `體溫連 ${best.length} 天比平常高，最高 ${fmtT(mx)}°C（平常平均 ${fmtT(b)}°C）`;
+      add('temp', `體溫連 ${best.length} 天比平常高`, [`最高 ${fmtT(mx)}°C，還沒到發燒；平常平均 ${fmtT(b)}°C`], '今天多量幾次，精神變差就聯絡醫護', t + '，需要注意什麼？'); }
+  }
+  /* 血氧：有低於標準的就列出來（連今天的也算） */
+  const O = logs.filter(l => l.kind === 'bp' && isFinite(l.spo2) && spo2Level(l.spo2).alert && (inW(l) || dayKey(l.at) === today));
+  if (O.length) { const mn = O.reduce((a, b) => b.spo2 < a.spo2 ? b : a), t = `血氧偏低 ${O.length} 次，最低 ${mn.spo2}%（${md(mn.at).split('（')[0]} ${hm(mn.at)}）`;
+    add('spo2', '血氧有偏低', [t], '再量一次確認；還是偏低、呼吸喘或嘴唇發紫，就馬上聯絡醫護或就醫', t + '，需要怎麼處理？'); }
+  /* 血壓 */
+  const P = logs.filter(l => l.kind === 'bp' && isFinite(l.sys) && isFinite(l.dia)), pDay = f => k => P.filter(l => dayKey(l.at) === k).map(l => l[f]);
+  const sw = daily(W, pDay('sys')), sb = daily(B, pDay('sys')), dw = daily(W, pDay('dia')), db = daily(B, pDay('dia')), pf = few(sw.length, sb.length, '量');
+  if (pf) row('血壓', '資料還不夠', pf);
+  else {
+    const a = [avg(sw), avg(dw)], b = [avg(sb), avg(db)], d = [a[0] - b[0], a[1] - b[1]], bad = l => bpLevel(l.sys, l.dia).alert;
+    const wn = P.filter(l => inW(l) && bad(l)).length, bn = P.filter(l => inB(l) && bad(l)).length / sb.length * ANA.week;
+    const hi = d.some(v => v >= ANA.bp), lo = d.some(v => v <= -ANA.bp), more = wn - bn >= ANA.bpTimes;
+    const txt = `平均 ${Math.round(a[0])}/${Math.round(a[1])}，平常 ${Math.round(b[0])}/${Math.round(b[1])}`, cnt = `超出標準 ${wn} 次，平常一週 ${n1(bn)} 次`;
+    row('血壓', hi && lo ? '和平常不同' : hi ? '比平常高' : lo ? '比平常低' : more ? '超出標準變多' : '差不多', txt + `・量 ${P.filter(inW).length} 次`);
+    if (hi || lo || more) add('bp', hi && lo ? '血壓和平常不同' : hi ? '血壓比平常高' : lo ? '血壓比平常低' : '血壓超出標準的次數變多', [txt, ...(more ? [cnt] : [])], '休息後再量一次，每天固定時間量；頭暈、不舒服就聯絡醫護', '血壓' + txt + (more ? '；' + cnt : '') + '，需要調整嗎？');
+  }
+  /* 便便：沒有便便的那天不算漏記，用「有記錄任何照護」的天數當分母 */
+  const sIds = new Set(tasks.filter(isStool).map(t => t.id)), S = logs.filter(l => sIds.has(l.taskId)), softDays = ks => ks.filter(k => S.some(l => dayKey(l.at) === k && Array.isArray(l.items) && l.items.some(x => SOFT_RE.test(x)))).length;
+  const wDays = W.filter(k => has.has(k)).length, bDays = B.filter(k => has.has(k)).length;
+  const sn = S.filter(inW).length, sf = few(wDays, bDays, '記'); let soft = null;
+  if (sIds.size) {
+    if (!sn) row('便便', '這週沒有紀錄', '沒辦法分辨是沒有排便，還是沒記到');
+    else if (sf) row('便便', '資料還不夠', sf);
+    else if (!S.some(inB)) row('便便', '資料還不夠', '之前沒有便便紀錄，還不知道平常');
+    else { const a = softDays(W), b = softDays(B) / bDays * ANA.week, t = `偏軟或腹瀉 ${a} 天，平常一週 ${n1(b)} 天`;
+      row('便便', a - b >= ANA.soft ? '偏軟變多' : b - a >= ANA.soft ? '偏軟變少' : '差不多', t + `・共 ${sn} 次`);
+      if (a - b >= ANA.soft) soft = t; }
+  }
+  /* 攝取：只算有記錄的日子 */
+  const ml = k => { const v = natTotal(natDay(k)); return v > 0 ? [v] : []; }, nw = daily(W, ml), nb = daily(Array.from({ length: ANA.base }, (_, i) => daysAgo(ANA.week + 1 + i)), ml), nf = few(nw.length, nb.length, '記'); let less = null;
+  if (nf) row('攝取', '資料還不夠', nf);
+  else { const a = avg(nw), b = avg(nb), t = `平均每天 ${Math.round(a)} ml，平常 ${Math.round(b)} ml`;
+    row('攝取', a <= b * (1 - ANA.intake) ? '變少' : a >= b * (1 + ANA.intake) ? '變多' : '差不多', t + `・有記錄 ${nw.length} 天`);
+    if (a <= b * (1 - ANA.intake)) less = t; }
+  if (soft) add('stool', '便便偏軟變多' + (less ? '，攝取變少' : ''), [soft, ...(less ? ['攝取' + less] : [])], '多留意精神和尿量，問醫護水分怎麼補', '便便' + soft + (less ? '；攝取' + less : '') + '，需要怎麼處理？');
+  else if (less) add('intake', '攝取變少', [less], '看看是喝不下還是沒記到，問醫護水分夠不夠', '攝取' + less + '，水分夠嗎？');
+  /* 反抽有殘留 */
+  const fIds = new Set(tasks.filter(isTube).map(t => t.id)), F = logs.filter(l => fIds.has(l.taskId) && (l.kind === 'feed' || l.kind === 'check'));
+  if (F.length) {
+    const fd = ks => ks.filter(k => F.some(l => dayKey(l.at) === k)).length, a0 = fd(W), b0 = fd(B), ff = few(a0, b0, '記');
+    if (ff) row('反抽有殘留', '資料還不夠', ff);
+    else { const w = l => l.check === 'wait', a = F.filter(l => inW(l) && w(l)).length, b = F.filter(l => inB(l) && w(l)).length / b0 * ANA.week, t = `${a} 次，平常一週 ${n1(b)} 次`;
+      row('反抽有殘留', a - b >= ANA.wait ? '變多' : !a ? '沒有' : b - a >= ANA.wait ? '變少' : '差不多', t + `・灌食 ${F.filter(l => inW(l) && l.kind === 'feed').length} 次`);
+      if (a - b >= ANA.wait) add('wait', '反抽有殘留變多', [t], '請護理師或營養師看灌食的方式；有嘔吐或咳嗽就聯絡醫護', '灌食前反抽有殘留 ' + t + '，灌食需要調整嗎？'); }
+  }
+  return { span, warn, rows };
+}
+let anaNow = null, anaBusy = false;
+const anaFu = key => fus.find(f => f.status === 'open' && f.id.endsWith('-ana-' + key)); /* 已經加過、還沒問的 */
+function renderAna() {
+  if ($('#paneAna').hidden || !canFu()) return;
+  const d = anaNow = anaCalc(), show = d.warn.slice(0, ANA.max), rest = d.warn.slice(ANA.max), few = d.rows.filter(x => x.st === '資料還不夠' || x.st === '這週沒有紀錄').map(x => x.name);
+  $('#anaSpan').textContent = `最近 ${ANA.week} 天（${d.span}），和再之前 ${ANA.base} 天比`;
+  $('#anaWarn').innerHTML = show.map(w => `<div class="anw"><b>${esc(w.title)}</b>${w.lines.map(t => `<div>${esc(t)}</div>`).join('')}<p>可以做：${esc(w.act)}</p>${anaFu(w.key) ? '<button class="alt" disabled>已加到「想請教醫生」</button>' : `<button class="alt" data-ana="${w.key}">加到「想請教醫生」</button>`}</div>`).join('')
+    + (rest.length ? `<div class="sub" style="margin-top:8px">還有：${esc(rest.map(w => w.title).join('、'))}，請看下面</div>` : '')
+    + (show.length ? '' : `<div class="anw ok"><b>${few.length === d.rows.length ? '資料還不夠，先繼續記錄' : '沒有看到明顯的變化'}</b></div>`)
+    + (few.length && few.length < d.rows.length ? `<div class="sub" style="margin-top:8px">${esc(few.join('、'))}的資料還不夠，沒辦法比。</div>` : '');
+  $('#anaRows').innerHTML = d.rows.map(x => `<div class="anr"><div><b>${esc(x.name)}</b><span>${esc(x.st)}</span></div><div class="sub">${esc(x.sub)}</div></div>`).join('');
+}
+$('#anaWarn').addEventListener('click', async e => {
+  const b = e.target.closest('[data-ana]'), w = b && anaNow && anaNow.warn.find(x => x.key === b.dataset.ana);
+  if (!w || anaBusy || !canFu() || anaFu(w.key)) return;
+  const now = Date.now(), who = me.displayName || me.email || '家人', ref = doc(fs, 'followups', uid() + '-ana-' + w.key);
+  anaBusy = true; b.disabled = true; $('#anaHint').textContent = '';
+  try {
+    await settle(setDoc(ref, { category: 'ask', to: 'doctor', doc: '', text: `最近一週（${anaNow.span}）${w.ask}`, since: null, from: 'family', source: who, visitId: null, at: now, status: 'open', by: me.uid, byName: who, created: now }));
+    undoId = null; undoRestore = () => deleteDoc(ref); showToast('已加到「想請教醫生」');
+  } catch (er) { $('#anaHint').textContent = denied(er) ? '沒有權限加入。' : '沒有存成功，請再按一次。'; }
+  anaBusy = false; renderAna();
+});
 
 /* ---------- 藥物的副作用、開始日期、停藥或改量 ----------
    存在 tasks 的 drug：{ 藥名: { watch: [症狀], start: 'yyyy-mm-dd', ch: [{ id, day, kind: 'stop' | 'dose', text }] } }，只有管理者能改。
@@ -2654,6 +2773,7 @@ function renderFu() {
   bd.hidden = !n; bd.textContent = n;
   checkSeen(); renderRem();
   if (!$('#paneFu').hidden) renderFuSheet();
+  renderAna();
 }
 /* 還沒問的事：預計什麼時候問 */
 function askWhen(f) {
@@ -2709,11 +2829,13 @@ function renderFuSheet() {
   renderStaff();
 }
 function showTab(name) {
-  const fu = name === 'fu';
-  $('#paneCare').hidden = fu; $('#paneFu').hidden = !fu;
+  if (name === 'ana' && !canFu()) name = 'care';
+  const fu = name === 'fu', ana = name === 'ana';
+  $('#paneCare').hidden = fu || ana; $('#paneFu').hidden = !fu; $('#paneAna').hidden = !ana;
   document.querySelectorAll('#tabs .tab').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   document.body.classList.toggle('fuon', fu);
   if (fu) { $('#fuHint').textContent = ''; if (fuReady) renderFu(); else renderFuSheet(); } else { freshVis.clear(); advHit = ''; }
+  if (ana) { $('#anaHint').textContent = ''; renderAna(); }
   window.scrollTo(0, 0);
 }
 function openFu() { showTab('fu'); }
@@ -3311,7 +3433,7 @@ onAuthStateChanged(auth, u => {
   }, e => { if (!denied(e)) console.error('config/nutrition', e); }));
   unsubs.push(onSnapshot(query(collection(fs, 'nutrition'), orderBy('day', 'desc'), qLimit(400)), s => {
     natDays = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => Array.isArray(d.entries));
-    renderNatToday(); renderSaltToday(); renderFilters(); renderLog();
+    renderNatToday(); renderSaltToday(); renderFilters(); renderLog(); renderAna();
     if ($('#xlSheet').classList.contains('on')) renderExport();
     if ($('#natSheet').classList.contains('on')) renderNatRecent();
     if ($('#saltSheet').classList.contains('on')) renderSaltRecent();
