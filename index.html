@@ -197,7 +197,6 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
     <div class="fugrp"><h4 class="fuh4">現在照這樣做</h4><div id="fuNow"></div></div>
     <div id="fuLists"></div>
     <div class="hint" id="fuHint" role="status"></div>
-    <button class="alt" id="smOpen">產生回診摘要（給醫生看）</button>
     <div class="fugrp" id="fuVisGrp"><h4 class="fuh4" id="fuVisTitle">以前的來訪與看診</h4><div id="fuWhoBox" hidden><div class="sub">點名字，只看那一位的建議</div><div class="whochips" id="fuWho"></div></div><div id="fuVisits"></div></div>
     <details class="fuhist" id="fuHist"></details>
     <details class="staffbox" id="staffBox" hidden>
@@ -655,6 +654,7 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .sm{font-size:18px;line-height:1.6}.sm h4{font-size:19px;margin:16px 0 4px;border-bottom:2px solid var(--ink);padding-bottom:2px}
 .sm ol,.sm ul{margin:4px 0;padding-left:1.4em}.sm li{margin:4px 0}
 .sm .meta{font-size:15px;color:var(--mute)}
+.smwarn{margin-top:12px;border:2px solid var(--acc);border-radius:14px;padding:10px 14px}.sm .smwarn h4{margin:0 0 4px;border:0;color:var(--acc)}
 .nxt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 </style>
 <style>
@@ -2458,10 +2458,11 @@ const fuSince = d => lastWent(d) || Date.now() - 30 * 864e5;
 function nextHtml() {
   const list = plans(), can = canFu();
   const btn = (k, t, c, id) => `<button class="${c || 'alt'}" data-nx="${k}" data-pid="${esc(id || '')}">${t}</button>`;
+  const sm = '<button class="alt smgo" id="smOpen">📋 產生回診摘要（給醫生看）</button>'; /* 只放一個，在最近的那一筆 */
   return `<b>下次回診${list.length > 1 ? '（' + list.length + ' 個）' : ''}</b>`
-    + (list.map(p => { const n = daysTo(p.at), left = n === 0 ? '就是今天' : n === 1 ? '明天' : n > 0 ? '還有 ' + n + ' 天' : '已經過了 ' + -n + ' 天';
+    + (list.map((p, i) => { const n = daysTo(p.at), left = n === 0 ? '就是今天' : n === 1 ? '明天' : n > 0 ? '還有 ' + n + ' 天' : '已經過了 ' + -n + ' 天';
       return `<div class="nxp"><div class="nxday">${esc(md(p.at))}</div><div>${esc([p.doc, left].filter(Boolean).join('・'))}</div>`
-        + (can ? (n <= 0 ? btn('note', '看完了', 'big', p.id) : '') + `<div class="nxrow">${btn('set', '改日期', '', p.id)}${btn('cancel', '取消這次回診', '', p.id)}</div>` : '') + '</div>'; }).join('') || '<div>還沒設定日期</div>')
+        + (i ? '' : sm) + (can ? (n <= 0 ? btn('note', '看完了', 'big', p.id) : '') + `<div class="nxrow">${btn('set', '改日期', '', p.id)}${btn('cancel', '取消這次回診', '', p.id)}</div>` : '') + '</div>'; }).join('') || '<div>還沒設定日期</div>' + sm)
     + (can ? btn('add', '＋ 新增回診日期') : '');
 }
 const fuTag = f => `<span class="fcat" style="--fc:${catOf(f.category).color}">${esc(catName(f))}</span>`;
@@ -3048,39 +3049,64 @@ $('#rsSheet').addEventListener('click', async e => {
 
 /* 回診摘要：待回報清單＋期間數據，自動從紀錄算出來 */
 let smWho = ''; /* 這次給哪位醫生看；空的＝不分醫生 */
+/* 順序（使用者 2026-12-27 決定）：需要注意 → 想請教醫生 → 數字 → 用藥 → 照護方式。
+   異常只照 TEMP_LEVELS、bpLevel、spo2Level 的標準列出來，不寫原因或判斷；沒量過的要寫「沒有量」，不能寫成正常 */
 function buildSummary() {
   const from = fuSince(smWho), now = Date.now(), L = logs.filter(l => l.at >= from && l.at <= now);
-  const days = Math.max(1, Math.round((now - from) / 864e5));
-  const lines = [], add = (h, arr) => { if (arr.length) lines.push([h, arr]); };
-  const tell = fuTell().filter(f => forDoc(f, smWho));
-  add('要跟醫生說', tell.map(f => `【${catName(f)}】${f.text}（${fuFrom(f)}）`));
-  const stat = [];
-  const tp = L.filter(l => l.kind === 'temp' && isFinite(l.value));
-  if (tp.length) { const mx = tp.reduce((a, b) => b.value > a.value ? b : a), fv = tp.filter(isFever).length;
-    stat.push(`體溫：量 ${tp.length} 次，最高 ${fmtT(mx.value)}°C（${md(mx.at)} ${hm(mx.at)}）` + (fv ? `，發燒 ${fv} 次` : '，沒有發燒')); }
+  const days = Math.max(1, Math.round((now - from) / 864e5)), dayList = Array.from({ length: days }, (_, i) => daysAgo(i));
+  const parts = [], add = (h, arr, x = {}) => { if (arr.length) parts.push({ h, arr, ...x }); };
+  const warn = [], stat = [], fine = [], when = l => `${md(l.at).split('（')[0]} ${hm(l.at)}`, top = (a, f) => a.reduce((x, y) => f(y) > f(x) ? y : x);
+  const tp = L.filter(l => l.kind === 'temp' && isFinite(l.value)), fv = tp.filter(isFever);
+  if (tp.length) {
+    const mx = top(tp, l => l.value), mild = tp.filter(l => tempLevel(l.value).label === '微燒').length;
+    if (fv.length) warn.push(`發燒 ${fv.length} 次，最高 ${fmtT(mx.value)}°C（${when(mx)}）`); else fine.push('沒有發燒');
+    stat.push(`體溫：量 ${tp.length} 次` + (fv.length ? '' : `，最高 ${fmtT(mx.value)}°C`) + (mild ? `，微燒 ${mild} 次` : ''));
+  } else { fine.push('體溫沒有量'); stat.push('體溫：沒有量'); }
   const bpL = L.filter(l => l.kind === 'bp' && isFinite(l.sys));
-  if (bpL.length) { const sy = bpL.map(l => l.sys), di = bpL.map(l => l.dia), hi = bpL.filter(l => bpLevel(l.sys, l.dia).alert).length;
-    stat.push(`血壓：量 ${bpL.length} 次，收縮壓 ${Math.min(...sy)}～${Math.max(...sy)}，舒張壓 ${Math.min(...di)}～${Math.max(...di)}` + (hi ? `，需留意 ${hi} 次` : '')); }
-  const sp = L.filter(l => l.kind === 'bp' && isFinite(l.spo2));
-  if (sp.length) { const lo = sp.filter(l => l.spo2 < 95).length; stat.push(`血氧：量 ${sp.length} 次，最低 ${Math.min(...sp.map(l => l.spo2))}%` + (lo ? `，低於 95% 有 ${lo} 次` : '')); }
+  if (bpL.length) {
+    const bad = bpL.filter(l => bpLevel(l.sys, l.dia).alert), low = bad.filter(l => bpLevel(l.sys, l.dia).label === '偏低'), high = bad.filter(l => !low.includes(l));
+    const sy = bpL.map(l => l.sys), di = bpL.map(l => l.dia), show = l => `${l.sys}/${l.dia}（${when(l)}）`;
+    if (high.length) warn.push(`血壓高於標準 ${high.length} 次，最高 ${show(top(high, l => l.sys))}`);
+    if (low.length) warn.push(`血壓低於標準 ${low.length} 次，最低 ${show(top(low, l => -l.sys))}`);
+    if (!bad.length) fine.push('血壓沒有異常');
+    stat.push(`血壓：量 ${bpL.length} 次，收縮壓 ${Math.min(...sy)}～${Math.max(...sy)}，舒張壓 ${Math.min(...di)}～${Math.max(...di)}`);
+  } else { fine.push('血壓沒有量'); stat.push('血壓：沒有量'); }
+  const sp = L.filter(l => l.kind === 'bp' && isFinite(l.spo2)), spBad = sp.filter(l => spo2Level(l.spo2).alert);
+  if (sp.length) {
+    const mn = top(sp, l => -l.spo2);
+    if (spBad.length) warn.push(`血氧偏低 ${spBad.length} 次，最低 ${mn.spo2}%（${when(mn)}）`); else fine.push('血氧沒有異常');
+    stat.push(`血氧：量 ${sp.length} 次` + (spBad.length ? '' : `，最低 ${mn.spo2}%`));
+  } else { fine.push('血氧沒有量'); stat.push('血氧：沒有量'); }
   const countItems = re => { const m = {}, ds = {}; tasks.filter(t => re.test(t.name || '')).forEach(t => L.filter(l => l.taskId === t.id && Array.isArray(l.items)).forEach(l => l.items.forEach(x => { m[x] = (m[x] || 0) + 1; (ds[x] = ds[x] || new Set()).add(dayKey(l.at)); }))); return [m, ds]; };
   const [st, sd] = countItems(/大便|便便|排便/);
   if (Object.keys(st).length) stat.push('排便：' + Object.entries(st).map(([k, v]) => `${k} ${v} 次（${sd[k].size} 天）`).join('、'));
   const fd = tasks.filter(isTube).flatMap(t => L.filter(l => l.taskId === t.id));
-  if (fd.length) { const f = fd.filter(l => l.kind === 'feed').length, w = fd.filter(l => l.kind === 'check').length; stat.push(`管灌：灌食 ${f} 次` + (w ? `，反抽有殘留暫停 ${w} 次` : '，反抽都正常')); }
-  add('期間紀錄摘要', stat);
+  if (fd.length) { const w = fd.filter(l => l.kind === 'check').length; if (w) warn.push(`灌食前反抽有殘留 ${w} 次`); stat.push(`管灌：灌食 ${fd.filter(l => l.kind === 'feed').length} 次` + (w ? '' : '，反抽都正常')); }
+  const sym = {}; /* 今日狀況勾選的症狀，算天數 */
+  symLogs().filter(l => l.at >= from && l.at <= now).forEach(l => l.items.forEach(x => { (sym[x] = sym[x] || new Set()).add(dayKey(l.at)); }));
+  const symA = Object.entries(sym).sort((a, b) => b[1].size - a[1].size).map(([k, v]) => `${k} ${v.size} 天`);
+  if (symA.length) warn.push('症狀：' + symA.join('、'));
+  /* 平均只算有記錄的日子；今天還沒過完，不列入 */
+  const drank = dayList.slice(1).filter(k => natTotal(natDay(k)) > 0);
+  if (drank.length) stat.push(`攝取：平均每天 ${Math.round(drank.reduce((n, k) => n + natTotal(natDay(k)), 0) / drank.length)} ml（有記錄的 ${drank.length} 天，不含今天）`);
+  const salted = dayList.filter(k => saltEvents(k).length).length;
+  if (salted) stat.push(`加鹽：${days} 天中有 ${salted} 天`);
+  if (!logsAll && logs.length && from < logs[logs.length - 1].at) stat.push(`紀錄較多，上面的次數只算到 ${md(logs[logs.length - 1].at)} 以後`);
+  add('需要注意', warn.length ? warn : [fine.join('，')], warn.length ? { warn: true } : {});
+  add('想請教醫生', fuTell().filter(f => forDoc(f, smWho)).map(f => (f.category === 'ask' ? '' : `【${catName(f)}】`) + f.text + [f.since ? `　從 ${md(f.since)}開始` : '', !smWho && f.doc ? `（問${f.doc}）` : ''].join('')), { ol: true });
+  add('這段期間的數字', stat);
   const [md2] = countItems(/藥/);
-  add('期間用藥次數', Object.entries(md2).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}：${v} 次`));
+  add('用藥次數', Object.entries(md2).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}：${v} 次`));
   const cur = curVis().filter(v => v.kind !== 'clinic'); /* 門診醫生自己說的不用再列給醫生看 */
-  add('照護調整（進行中）', [...cur.filter(v => !isOlder(v, cur) || ptsOf(v).some(p => p.k === 'no')).flatMap(v => [...ptsOf(v).filter(p => p.k === 'no' || !isOlder(v, cur)).map(p => p.t), ...(isOlder(v, cur) ? [] : restOf(v).slice(0, 2).map(t => cutTxt(t, 80)))].map(t => `${t}（${visName(v)} ${md(v.at)}）`)),
+  add('目前的照護方式', [...cur.filter(v => !isOlder(v, cur) || ptsOf(v).some(p => p.k === 'no')).flatMap(v => [...ptsOf(v).filter(p => p.k === 'no' || !isOlder(v, cur)).map(p => p.t), ...(isOlder(v, cur) ? [] : restOf(v).slice(0, 2).map(t => cutTxt(t, 80)))].map(t => `${t}（${visName(v)} ${md(v.at)}）`)),
     ...fuOpen().filter(isCare).map(f => f.text + (f.result ? `（${f.result}）` : ''))]);
-  const head = `回診摘要　${md(from)} ～ ${md(now)}（${days} 天）` + (smWho ? '　' + smWho : '');
-  const html = `<div class="meta">${esc(head.replace('回診摘要　', '期間：'))}</div>` + (lines.length ? lines.map(([h, arr]) => `<h4>${esc(h)}</h4>${h === '要跟醫生說' ? '<ol>' : '<ul>'}${arr.map(x => `<li>${esc(x)}</li>`).join('')}${h === '要跟醫生說' ? '</ol>' : '</ul>'}`).join('') : '<p>這段期間沒有紀錄</p>');
-  const text = head + '\n' + lines.map(([h, arr]) => '\n■ ' + h + '\n' + arr.map((x, i) => (h === '要跟醫生說' ? (i + 1) + '. ' : '・') + x).join('\n')).join('\n');
+  const head = (smWho ? smWho + '　' : '') + `${md(from)} ～ ${md(now)}（${days} 天）`;
+  const html = `<div class="meta">${esc(head)}</div>` + parts.map(p => { const t = p.ol ? 'ol' : 'ul'; return `<section${p.warn ? ' class="smwarn"' : ''}><h4>${esc(p.h)}</h4><${t}>${p.arr.map(x => `<li>${esc(x)}</li>`).join('')}</${t}></section>`; }).join('');
+  const text = '回診摘要　' + head + '\n' + parts.map(p => '\n■ ' + p.h + '\n' + p.arr.map((x, i) => (p.ol ? (i + 1) + '. ' : '・') + x).join('\n')).join('\n');
   return { html, text };
 }
 let smText = '';
-const smDocs = () => [...new Set([...plans().map(p => p.doc), ...wentVis().map(v => v.who)])].filter(Boolean);
+const smDocs = () => [...new Set([...plans().map(p => p.doc), ...wentVis().map(v => v.who), ...fuTell().map(f => f.doc)])].filter(Boolean);
 function renderSm() { const x = buildSummary(), ds = smDocs(), l = lastWent(smWho); smText = x.text; $('#smBody').innerHTML = x.html; $('#smHint').textContent = '';
   $('#smPick').innerHTML = (ds.length > 1 ? `<div class="lab">這次給哪位醫生看？</div><div class="picks">${[...ds, ''].map(n => `<button data-sw="${esc(n)}" aria-pressed="${n === smWho}">${esc(n || '不分醫生')}</button>`).join('')}</div>` : '')
     + `<div class="sub" style="margin-top:8px">${l ? `從上次${smWho ? '看' + esc(smWho) : '回診'}（${esc(md(l))}）開始整理` : `沒有${smWho ? '看' + esc(smWho) : '回診'}的紀錄，先整理最近 30 天`}</div>`; }
