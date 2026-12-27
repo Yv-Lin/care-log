@@ -125,7 +125,12 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .bar{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
 .chip{flex:none;height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-size:15px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.day{margin:18px 0 6px;font-size:14px;font-weight:700;color:var(--mute);position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:1}
+.day{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;width:100%;min-height:52px;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:17px;font-weight:700;text-align:left;position:sticky;top:var(--tabh,0px);scroll-margin-top:var(--tabh,0px);z-index:1}
+.day::before{content:'▸';width:1em;color:var(--mute)}.day[aria-expanded=true]::before{content:'▾'}
+.day .cnt{font-size:14px;font-weight:400;color:var(--mute)}.day .dal{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px}
+.day .dal span{font-size:13px;color:var(--acc);border:1px solid var(--acc);border-radius:8px;padding:2px 8px}
+.dgap{padding:10px 0;font-size:14px;color:var(--mute);border-bottom:1px solid var(--line)}
+.lfoot{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}.lfoot button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:15px}.lfoot [hidden]{display:none}
 .row{display:grid;grid-template-columns:4.2em 12px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
 .row time{font-size:20px;font-weight:700;line-height:1.3}
 .dot{width:12px;height:12px;border-radius:50%;margin-top:8px;background:var(--c)}
@@ -170,6 +175,9 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
   <div class="lhead"><h2>完整紀錄</h2><button id="xlOpen">轉出 Excel</button></div>
   <div class="bar" id="filters"></div>
   <div id="log"></div>
+  <div class="lfoot" id="logFoot" hidden><button id="more">看更早的紀錄</button><button id="logPick" aria-expanded="false">選日期</button></div>
+  <label class="fld" id="logDateBox" hidden>要看哪一天？<input type="date" id="logDate"></label>
+  <div class="hint" id="logHint" role="status"></div>
 </section>
 </div>
 <div id="paneFu" hidden>
@@ -872,7 +880,7 @@ const showToday = () => { const d = new Date(); $('#today').textContent = (d.get
 showToday();
 
 /* ---------- 狀態 ---------- */
-let me = null, tasks = [], logs = [], filter = 'all', limit = 200, cur = null, pick = COLORS[0];
+let me = null, tasks = [], logs = [], filter = 'all', cur = null, pick = COLORS[0];
 const LOG_MAX = 2000;
 let logsAll = false; /* true = 資料庫所有紀錄都已載入 */
 let asc = false, undoId = null, undoRestore = null, cfResolve = null, toastT = 0, sel = new Set(), editing = null, unsubs = [];
@@ -920,7 +928,7 @@ async function explainLock(t) {
   return true;
 }
 function goToLog(id) {
-  filter = 'all'; const i = logs.findIndex(l => l.id === id); if (i >= limit) limit = i + 1;
+  const hit = logs.find(l => l.id === id); logReset('all'); if (hit) showDay(dayKey(hit.at));
   renderFilters(); renderLog();
   const row = document.querySelector(`#log .row[data-id="${CSS.escape(id)}"]`); if (!row) return;
   row.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1171,41 +1179,62 @@ function renderFilters() {
 }
 const isFever = l => l.kind === 'temp' && isFinite(l.value) && l.value >= TEMP_LEVELS[2].below;
 const isBPAlert = l => l.kind === 'bp' && ((isFinite(l.sys) && bpLevel(l.sys, l.dia).alert) || (isFinite(l.spo2) && spo2Level(l.spo2).alert));
+/* 完整紀錄按天收合：看「全部」時只展開今天，選了單一分類就全部展開；點過的日期記在 dayOpen。
+   先列 LOG_DAYS 個有紀錄的日子；用「選日期」跳到更早的一天時，只多列那一天（dayJump） */
+const LOG_DAYS = 7;
+let logDays = LOG_DAYS, dayOpen = new Map(), dayJump = '';
+const dayIsOpen = k => dayOpen.has(k) ? dayOpen.get(k) : filter !== 'all' || k === dayKey(Date.now());
+function logReset(f) { filter = f; logDays = LOG_DAYS; dayOpen.clear(); dayJump = ''; $('#logHint').textContent = ''; $('#logDate').value = ''; }
+function showDay(k) { dayOpen.set(k, true); dayJump = k; }
+/* 收合時也要看得到異常 */
+function dayAlerts(ls) {
+  const n = f => ls.filter(f).length;
+  return [['發燒', n(isFever)], ['血壓異常', n(l => l.kind === 'bp' && isFinite(l.sys) && bpLevel(l.sys, l.dia).alert)], ['血氧異常', n(l => l.kind === 'bp' && isFinite(l.spo2) && spo2Level(l.spo2).alert)]]
+    .filter(x => x[1]).map(x => `<span>${x[0]} ${x[1]} 次</span>`).join('');
+}
 function renderLog() {
-  const shown = allLogs().filter(inFilter);
-  let list = shown.slice(0, limit);
-  if (asc) list = list.slice().reverse();
-  if (!list.length) { $('#log').innerHTML = '<div class="empty">' + (logs.length || extraLogs().length ? '這個項目還沒有紀錄。' : '還沒有任何紀錄。按上方的按鈕開始記錄。') + '</div>'; return; }
-  let out = '', last = '';
-  for (const l of list) {
-    const k = dayKey(l.at); if (k !== last) { out += `<div class="day">${esc(dayLabel(l.at))}</div>`; last = k; }
-    const t = tasks.find(x => x.id === l.taskId);
-    const plain = plainItems(l);
-    const items = (plain.length ? '<span class="it">：' + esc(plain.join('、')) + '</span>' : '') + (logSalted(l) ? '<span class="it">・🧂 有加鹽</span>' : '');
-    const res = l.residual != null ? '，抽出 ' + esc(l.residual) + 'ml' + curdTxt(l) : l.curd ? '，抽出物豆花狀' : '';
-    let title = esc(l.task) + items, sub2 = '';
-    const dpB = l.diaper === 'changed' ? '<span class="badge dp">已換尿布</span>' : l.diaper === 'clean' ? '<span class="badge dp">尿布乾淨</span>' : '';
-    if (l.kind === 'check' && l.check === 'wait') {
-      title = esc(l.task) + '<span class="it">：暫停</span>';
-      sub2 = dpB + `<span class="badge wt">反抽有殘留</span>等 ${esc(l.waitMin || 30)} 分，${esc(hm(l.at + (l.waitMin || 30) * 6e4))} 再確認${res}`;
-    } else if (l.kind === 'bp' && (isFinite(l.sys) || isFinite(l.spo2))) {
-      const hasBP = isFinite(l.sys), lv = hasBP ? bpLevel(l.sys, l.dia) : null, so = isFinite(l.spo2) ? spo2Level(l.spo2) : null;
-      title = esc(l.task) + '<span class="it">：' + [hasBP ? esc(l.sys) + '/' + esc(l.dia) : '', so ? '血氧 ' + esc(l.spo2) + '%' : ''].filter(Boolean).join('・') + '</span>';
-      const extra = [l.pulse ? `脈搏 ${esc(l.pulse)}${pulseLabel(l.pulse) !== '正常' ? '（' + esc(pulseLabel(l.pulse)) + '）' : ''}` : '', l.arm && hasBP ? esc(l.arm) : ''].filter(Boolean).join('・');
-      sub2 = (lv ? `<span class="badge lv" style="--lv:${lv.color}">${esc(lv.label)}</span>` : '') + (so ? `<span class="badge lv" style="--lv:${so.color}">${esc(so.label)}</span>` : '') + extra;
-    } else if (l.kind === 'temp' && isFinite(l.value)) {
-      const lv = tempLevel(l.value);
-      title = esc(l.task) + `<span class="it">：${esc(fmtT(l.value))}°C</span>`;
-      sub2 = `<span class="badge lv" style="--lv:${lv.color}">${esc(lv.label)}</span>${esc(l.site || '')}`;
-    } else if (l.check === 'ok') {
-      const w = waitedBefore(logs.indexOf(l));
-      sub2 = dpB + `<span class="badge ok">反抽正常</span>${res ? res.slice(1) : '無殘留'}${w != null ? `・等待 ${w} 分後灌食` : ''}`;
-    }
-    const fever = isFever(l), bphi = isBPAlert(l);
-    out += `<div class="row${l.kind === 'check' ? ' wrow' : ''}${fever ? ' fever' : ''}${bphi ? ' bphi' : ''}" data-id="${esc(l.id)}"><time class="tnum">${esc(hm(l.at))}</time><i class="dot" style="--c:${esc((t && t.color) || ({ nat: NAT_COLOR, salt: SALT_COLOR, sym: SYM_COLOR, note: NOTE_COLOR }[l.kind] || '#888'))}"></i><div><div class="t">${title}</div>${sub2 ? `<div class="sub2">${sub2}</div>` : ''}<div class="m">${esc(l.who || '家人')} 記錄${l.created && Math.abs(l.created - l.at) > 5 * 6e4 ? ' · 補登' : ''}</div>${l.note ? `<div class="n">${esc(l.note)}</div>` : ''}</div>${canDelete(l) ? `<button class="del" ${l.kind === 'nat' ? `data-nat-day="${esc(l.natDay)}" data-nat-del="${esc(l.id)}"` : l.kind === 'salt' ? `data-intake-day="${esc(l.saltDay)}" data-intake-del="${esc(l.id)}"` : l.kind === 'sym' ? `data-sym-day="${esc(l.symDay)}" data-sym-del="${esc(l.id)}"` : l.kind === 'note' ? `data-ndel="${esc(l.id)}"` : `data-del="${esc(l.id)}"`} aria-label="刪除這筆紀錄">×</button>` : ''}</div>`;
+  const days = new Map(), today = dayKey(Date.now());
+  for (const l of allLogs().filter(inFilter)) { const k = dayKey(l.at); days.has(k) ? days.get(k).push(l) : days.set(k, [l]); }
+  document.documentElement.style.setProperty('--tabh', Math.round(($('[role=tablist]') || {}).offsetHeight || 0) + 'px'); /* 分頁列固定在上方，日期列要排在它下面 */
+  $('#logFoot').hidden = !days.size; if (!days.size) $('#logDateBox').hidden = true;
+  if (!days.size) { $('#log').innerHTML = '<div class="empty">' + (logs.length || extraLogs().length ? '這個項目還沒有紀錄。' : '還沒有任何紀錄。按上方的按鈕開始記錄。') + '</div>'; return; }
+  if (filter === 'all' && !days.has(today)) days.set(today, []);
+  const keys = [...days.keys()].sort().reverse(), list = keys.slice(0, logDays), j = keys.indexOf(dayJump);
+  const out = list.map(k => dayHtml(k, days.get(k), today));
+  if (j >= logDays) { if (j > logDays) out.push(`<div class="dgap">中間 ${j - logDays} 天沒有列出</div>`); out.push(dayHtml(dayJump, days.get(dayJump), today)); }
+  $('#log').innerHTML = (asc ? out.reverse() : out).join('');
+  $('#more').hidden = keys.length <= logDays;
+}
+function dayHtml(k, ls, today) {
+  const on = dayIsOpen(k), lab = k === today ? '今天 ' : k === daysAgo(1) ? '昨天 ' : '', al = on ? '' : dayAlerts(ls);
+  return `<section><button class="day" data-dk="${k}" aria-expanded="${on}">${lab + md(dateMs(k))}<span class="cnt">${ls.length} 筆</span>${al ? `<span class="dal">${al}</span>` : ''}</button>`
+    + (on ? (asc ? ls.slice().reverse() : ls).map(rowHtml).join('') || '<div class="dgap">今天還沒有紀錄</div>' : '') + '</section>';
+}
+function rowHtml(l) {
+  const t = tasks.find(x => x.id === l.taskId);
+  const plain = plainItems(l);
+  const items = (plain.length ? '<span class="it">：' + esc(plain.join('、')) + '</span>' : '') + (logSalted(l) ? '<span class="it">・🧂 有加鹽</span>' : '');
+  const res = l.residual != null ? '，抽出 ' + esc(l.residual) + 'ml' + curdTxt(l) : l.curd ? '，抽出物豆花狀' : '';
+  let title = esc(l.task) + items, sub2 = '';
+  const dpB = l.diaper === 'changed' ? '<span class="badge dp">已換尿布</span>' : l.diaper === 'clean' ? '<span class="badge dp">尿布乾淨</span>' : '';
+  if (l.kind === 'check' && l.check === 'wait') {
+    title = esc(l.task) + '<span class="it">：暫停</span>';
+    sub2 = dpB + `<span class="badge wt">反抽有殘留</span>等 ${esc(l.waitMin || 30)} 分，${esc(hm(l.at + (l.waitMin || 30) * 6e4))} 再確認${res}`;
+  } else if (l.kind === 'bp' && (isFinite(l.sys) || isFinite(l.spo2))) {
+    const hasBP = isFinite(l.sys), lv = hasBP ? bpLevel(l.sys, l.dia) : null, so = isFinite(l.spo2) ? spo2Level(l.spo2) : null;
+    title = esc(l.task) + '<span class="it">：' + [hasBP ? esc(l.sys) + '/' + esc(l.dia) : '', so ? '血氧 ' + esc(l.spo2) + '%' : ''].filter(Boolean).join('・') + '</span>';
+    const extra = [l.pulse ? `脈搏 ${esc(l.pulse)}${pulseLabel(l.pulse) !== '正常' ? '（' + esc(pulseLabel(l.pulse)) + '）' : ''}` : '', l.arm && hasBP ? esc(l.arm) : ''].filter(Boolean).join('・');
+    sub2 = (lv ? `<span class="badge lv" style="--lv:${lv.color}">${esc(lv.label)}</span>` : '') + (so ? `<span class="badge lv" style="--lv:${so.color}">${esc(so.label)}</span>` : '') + extra;
+  } else if (l.kind === 'temp' && isFinite(l.value)) {
+    const lv = tempLevel(l.value);
+    title = esc(l.task) + `<span class="it">：${esc(fmtT(l.value))}°C</span>`;
+    sub2 = `<span class="badge lv" style="--lv:${lv.color}">${esc(lv.label)}</span>${esc(l.site || '')}`;
+  } else if (l.check === 'ok') {
+    const w = waitedBefore(logs.indexOf(l));
+    sub2 = dpB + `<span class="badge ok">反抽正常</span>${res ? res.slice(1) : '無殘留'}${w != null ? `・等待 ${w} 分後灌食` : ''}`;
   }
-  if (shown.length > limit) out += '<button class="more" id="more">顯示更早的紀錄</button>';
-  $('#log').innerHTML = out;
+  const fever = isFever(l), bphi = isBPAlert(l);
+  return `<div class="row${l.kind === 'check' ? ' wrow' : ''}${fever ? ' fever' : ''}${bphi ? ' bphi' : ''}" data-id="${esc(l.id)}"><time class="tnum">${esc(hm(l.at))}</time><i class="dot" style="--c:${esc((t && t.color) || ({ nat: NAT_COLOR, salt: SALT_COLOR, sym: SYM_COLOR, note: NOTE_COLOR }[l.kind] || '#888'))}"></i><div><div class="t">${title}</div>${sub2 ? `<div class="sub2">${sub2}</div>` : ''}<div class="m">${esc(l.who || '家人')} 記錄${l.created && Math.abs(l.created - l.at) > 5 * 6e4 ? ' · 補登' : ''}</div>${l.note ? `<div class="n">${esc(l.note)}</div>` : ''}</div>${canDelete(l) ? `<button class="del" ${l.kind === 'nat' ? `data-nat-day="${esc(l.natDay)}" data-nat-del="${esc(l.id)}"` : l.kind === 'salt' ? `data-intake-day="${esc(l.saltDay)}" data-intake-del="${esc(l.id)}"` : l.kind === 'sym' ? `data-sym-day="${esc(l.symDay)}" data-sym-del="${esc(l.id)}"` : l.kind === 'note' ? `data-ndel="${esc(l.id)}"` : `data-del="${esc(l.id)}"`} aria-label="刪除這筆紀錄">×</button>` : ''}</div>`;
 }
 function renderAll() {
   renderFu();
@@ -1634,7 +1663,20 @@ $('#log').addEventListener('click', async e => {
       };
       showToast('已刪除「' + l.task + '」' + (p2 ? '和「' + p2.task + '」' : '') + hm(l.at) + ' 的紀錄'); }
     catch (err) { denied(err) ? status('這筆紀錄不能刪除，需要的話請找管理者處理。', true) : failMsg('刪除', err); } return; }
-  if (e.target.id === 'more') { limit += 200; renderLog(); }
+  const h = e.target.closest('[data-dk]');
+  if (h) {
+    const k = h.dataset.dk; dayOpen.set(k, !dayIsOpen(k)); renderLog();
+    const n = $(`#log [data-dk="${k}"]`); if (!n) return;
+    n.focus({ preventScroll: true }); if (n.parentNode.getBoundingClientRect().top < $('[role=tablist]').offsetHeight) n.scrollIntoView({ block: 'start' }); /* 從很長的一天中間收起來，回到那一天 */
+  }
+});
+$('#more').addEventListener('click', () => { logDays += LOG_DAYS; $('#logHint').textContent = ''; renderLog(); });
+$('#logPick').addEventListener('click', () => { const b = $('#logDateBox'); b.hidden = !b.hidden; $('#logPick').setAttribute('aria-expanded', !b.hidden); $('#logDate').max = dayKey(Date.now()); if (!b.hidden) b.scrollIntoView({ block: 'center' }); });
+$('#logDate').addEventListener('change', () => {
+  const k = $('#logDate').value, h = $('#logHint'); if (!dateMs(k)) return;
+  const has = allLogs().some(l => inFilter(l) && dayKey(l.at) === k), t = md(dateMs(k));
+  if (!has) { h.textContent = !logsAll && logs.length && k < dayKey(logs[logs.length - 1].at) ? t + ' 太久以前，這裡沒有載入，請用「轉出 Excel」查看' : t + (filter === 'all' ? ' 沒有紀錄' : ' 沒有這個分類的紀錄'); return; }
+  h.textContent = ''; showDay(k); renderLog(); $(`#log [data-dk="${k}"]`).scrollIntoView({ block: 'start' });
 });
 $('#keys').addEventListener('click', async e => {
   const k = e.target.closest('[data-task]'); if (k) return openLog(k.dataset.task);
@@ -1643,7 +1685,7 @@ $('#keys').addEventListener('click', async e => {
     catch (err) { failMsg('建立項目', err); } return; }
   if (e.target.closest('#manage')) { tMsg(''); renderTaskList(); renderSw(); openSheet('taskSheet'); }
 });
-$('#filters').addEventListener('click', e => { if (e.target.id === 'sortBtn') { asc = !asc; renderFilters(); renderLog(); return; } const c = e.target.closest('[data-f]'); if (!c) return; filter = c.dataset.f; limit = 200; renderFilters(); renderLog(); });
+$('#filters').addEventListener('click', e => { if (e.target.id === 'sortBtn') { asc = !asc; renderFilters(); renderLog(); return; } const c = e.target.closest('[data-f]'); if (!c) return; logReset(c.dataset.f); renderFilters(); renderLog(); });
 
 /* ---------- 管理項目 ---------- */
 function renderSw() { $('#tColors').innerHTML = COLORS.map(c => `<button style="--c:${c}" data-c="${c}" aria-label="顏色 ${c}" aria-pressed="${c === pick}"></button>`).join(''); }
