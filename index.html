@@ -309,6 +309,7 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
       <div class="lab" id="lsOptLab">請選擇（可複選）</div>
       <div class="opts" id="lsOpts"></div>
       <div class="rule" id="lsRule" hidden></div>
+      <div class="rule drnote" id="lsDrug" role="status" hidden></div>
       <div class="hint" id="lsHint"></div>
       <details class="savep"><summary>把目前勾選存成常用組合</summary>
         <div class="inl"><input id="lsPreName" maxlength="12" placeholder="例如：早餐後、睡前"><button id="lsPreBtn">儲存</button></div>
@@ -490,6 +491,7 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
     <h3 id="symTitle">今日狀況</h3>
     <div class="sub" id="symSub"></div>
     <div class="lab">點選症狀（可複選，家人都可以新增）</div>
+    <div class="drdue" id="symDueBox" hidden><div class="lab">目前的藥要留意的</div><div class="opts" id="symDue"></div><div class="lab">其他狀況</div></div>
     <div class="opts" id="symOpts"></div>
     <div class="inl" style="margin-top:10px"><input id="symNew" maxlength="12" placeholder="新增症狀，例如：流眼淚"><button id="symAdd">新增</button></div>
     <label class="fld">備註（可不填）<input id="symNote" maxlength="120" placeholder="例如：下午比較嚴重、吃藥後好一點"></label>
@@ -579,6 +581,36 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
   </div>
 </div>
 
+<style>
+.drow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.drow>span{flex:1;min-width:0;overflow-wrap:anywhere}.drow small{display:block}
+.drow button{border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;padding:0 12px;flex:none}
+.drow .drx{border:0;background:none;width:40px;padding:0;color:var(--mute);font-size:18px}
+.drnote b{display:block;font-size:16px}.drnote b+span,.drnote span{display:block;font-size:16px;overflow-wrap:anywhere}.drnote span+b{margin-top:8px}
+#drSheet .opts{--c:var(--deep)}#drForm{margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}#drForm[hidden]{display:none}
+</style>
+<div class="sheet" id="drSheet" role="dialog" aria-modal="true" aria-labelledby="drTitle">
+  <div class="card">
+    <h3 id="drTitle"></h3>
+    <div class="sub">照藥袋、藥單或藥師說的填，不確定就先空著。</div>
+    <div class="lab">要留意什麼？（可選好幾個）</div>
+    <div class="opts" id="drOpts"></div>
+    <div class="inl" style="margin-top:10px"><input id="drNew" maxlength="12" placeholder="其他，例如：頭暈"><button id="drAddSym">新增</button></div>
+    <label class="fld">哪天開始吃？（不記得就空著）<input type="date" id="drStart"></label>
+    <div class="lab">停藥或改量（有才加）</div>
+    <div id="drList"></div>
+    <div id="drForm" hidden>
+      <div class="picks" id="drKind"></div>
+      <label class="fld">哪一天？<input type="date" id="drDay"></label>
+      <label class="fld" id="drTextBox">改成怎樣？<input id="drText" maxlength="30" placeholder="例如：改成半顆"></label>
+      <button class="alt" id="drPut">加入</button>
+    </div>
+    <button class="alt" id="drMore">＋ 加一筆停藥或改量</button>
+    <div class="hint" id="drHint" role="status"></div>
+    <button class="big" id="drSave">儲存</button>
+    <button class="ghost" data-close>不改了</button>
+  </div>
+</div>
 <style>
 .sheet.cf{z-index:30;align-items:center}
 .cf .card{border-radius:20px;margin:16px;width:min(440px,calc(100% - 32px))}
@@ -1263,7 +1295,8 @@ function renderAll() {
 
 /* ---------- 彈出視窗 ---------- */
 const openSheet = id => $('#' + id).classList.add('on');
-const closeSheet = () => document.querySelectorAll('.sheet.on').forEach(s => s.classList.remove('on'));
+/* 藥物資料是從「管理項目」打開的，關掉時回到管理項目 */
+const closeSheet = () => $('#drSheet').classList.contains('on') ? $('#drSheet').classList.remove('on') : document.querySelectorAll('.sheet.on').forEach(s => s.classList.remove('on'));
 document.querySelectorAll('.sheet:not(.cf)').forEach(s => s.addEventListener('click', e => { if (e.target === s || e.target.hasAttribute('data-close')) closeSheet(); }));
 // 每個選項視窗右上角加一個 ×，不必滑到底部就能直接關閉
 document.querySelectorAll('.sheet:not(#cfSheet) .card').forEach(c => c.insertAdjacentHTML('afterbegin', '<div class="xrow"><button class="xbtn" type="button" aria-label="關閉">×</button></div>'));
@@ -1301,7 +1334,7 @@ function renderOpts() {
   $('#lsOpts').innerHTML = opts(cur).map(o => { const l = lastItem(cur.id, o);
     const when = l ? '上次 ' + (dayKey(l.at) === dayKey(Date.now()) ? '今天' : dayLabel(l.at).split(' · ').pop()) + ' ' + hm(l.at) : '尚未記錄';
     return `<button class="opt" data-opt="${esc(o)}" aria-pressed="${sel.has(o)}"><b>${esc(o)}</b><small>${esc(when)}</small></button>`; }).join('');
-  renderRule();
+  renderRule(); renderDrugNote();
 }
 
 function renderRest() {
@@ -1637,9 +1670,10 @@ $('#tmSheet').addEventListener('click', e => {
    最多等 NET_WAIT，不讓按鈕一直卡住；之後如果還是失敗，在最上面用紅字提醒 */
 const NET_WAIT = 6000; let netSlow = false;
 function settle(p) {
-  let late = false; netSlow = false;
+  let late = false, done = false; netSlow = false;
   p.catch(e => { if (late) { console.error('late save', e); status('剛才有一筆沒有存成功，請再記錄一次', true); } });
-  return Promise.race([p, new Promise(r => setTimeout(() => { late = netSlow = true; r(); }, NET_WAIT))]);
+  p.then(() => { done = true; }, () => { done = true; }); /* 已經存好的，時間到了也不能再當成網路不穩 */
+  return Promise.race([p, new Promise(r => setTimeout(() => { if (!done) late = netSlow = true; r(); }, NET_WAIT))]);
 }
 function showToast(m, noUndo) { if (netSlow) { netSlow = false; m += '。網路不穩，連上後會自動送出，請先不要關掉網頁'; } $('#toast button').style.display = noUndo ? 'none' : ''; $('#toastMsg').textContent = m; $('#toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').classList.remove('on'); undoId = null; undoRestore = null; }, 8000); }
 $('#toastBtn').addEventListener('click', async () => {
@@ -1715,6 +1749,82 @@ $('#keys').addEventListener('click', async e => {
 });
 $('#filters').addEventListener('click', e => { if (e.target.id === 'sortBtn') { asc = !asc; renderFilters(); renderLog(); return; } const c = e.target.closest('[data-f]'); if (!c) return; logReset(c.dataset.f); renderFilters(); renderLog(); });
 
+/* ---------- 藥物的副作用、開始日期、停藥或改量 ----------
+   存在 tasks 的 drug：{ 藥名: { watch: [症狀], start: 'yyyy-mm-dd', ch: [{ id, day, kind: 'stop' | 'dose', text }] } }，只有管理者能改。
+   移除藥名時不刪這份資料：之後要比較吃藥前後。副作用只用家人填的，程式不自己帶 */
+const isMed = t => !!t && /藥/.test(t.name || '');
+const drugOf = (t, n) => { const d = t && t.drug, x = d && Object.hasOwn(d, n) ? d[n] : null; return { watch: x && Array.isArray(x.watch) ? x.watch : [], start: x && x.start || '', ch: x && Array.isArray(x.ch) ? [...x.ch].sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0) : [] }; };
+/* 最近一次異動是停藥，就不再提醒（停藥當天起算）；之後又加「改量」代表又開始吃 */
+const drugStop = d => { const l = d.ch.filter(c => c.day <= dayKey(Date.now())).pop(); return l && l.kind === 'stop' ? l.day : ''; };
+const drugWatch = (t, n) => { const d = drugOf(t, n); return drugStop(d) ? [] : d.watch; };
+const dayTxt = k => md(dateMs(k)), chTxt = c => c.kind === 'stop' ? '停藥' : c.text || '改量';
+const drugSum = d => [d.watch.length ? '要留意：' + d.watch.join('、') : '', d.start ? dayTxt(d.start) + '開始' : '', drugStop(d) ? dayTxt(drugStop(d)) + '停藥' : ''].filter(Boolean).join('・') || '還沒填';
+/* 目前在吃的藥要留意的症狀：症狀 → 藥名 */
+const dueSyms = () => { const m = new Map(); tasks.filter(isMed).forEach(t => opts(t).forEach(n => drugWatch(t, n).forEach(x => m.set(x, [...(m.get(x) || []), n])))); return m; };
+let dr = null, drBusy = false;
+function openDrug(t, name) {
+  if (!isAdmin() || !name) return;
+  const d = drugOf(t, name);
+  dr = { id: t.id, name, watch: new Set(d.watch), ch: d.ch, kind: 'stop' };
+  $('#drTitle').textContent = name; $('#drStart').value = d.start; $('#drStart').max = dayKey(Date.now());
+  $('#drNew').value = $('#drDay').value = $('#drText').value = $('#drHint').textContent = '';
+  $('#drForm').hidden = true; $('#drMore').hidden = false;
+  renderDrug(); openSheet('drSheet'); $('#drSheet .card').scrollTop = 0;
+}
+function renderDrug() {
+  $('#drOpts').innerHTML = [...new Set([...symList(), ...dr.watch])].map(x => `<button class="opt" type="button" data-dsym="${esc(x)}" aria-pressed="${dr.watch.has(x)}"><b>${esc(x)}</b></button>`).join('');
+  $('#drList').innerHTML = dr.ch.map(c => `<div class="drow"><span>${esc(dayTxt(c.day))}　${esc(chTxt(c))}</span><button data-dch="${esc(c.id)}">移除</button></div>`).join('');
+  $('#drKind').innerHTML = [['stop', '停藥'], ['dose', '改量']].map(([k, n]) => `<button type="button" data-dk="${k}" aria-pressed="${dr.kind === k}">${n}</button>`).join('');
+  $('#drTextBox').hidden = dr.kind !== 'dose';
+}
+/* 把填到一半的停藥／改量放進清單；資料不完整就提醒，回傳 false */
+function putChange() {
+  const day = $('#drDay').value, text = dr.kind === 'dose' ? $('#drText').value.trim() : '', hint = $('#drHint');
+  if (!day) { hint.textContent = '請選' + (dr.kind === 'stop' ? '停藥' : '改量') + '的日期'; return false; }
+  if (dr.kind === 'dose' && !text) { hint.textContent = '請寫改成怎樣，例如：改成半顆'; return false; }
+  dr.ch = [...dr.ch, { id: uid(), day, kind: dr.kind, text }].sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0);
+  $('#drDay').value = $('#drText').value = hint.textContent = ''; $('#drForm').hidden = true; $('#drMore').hidden = false;
+  renderDrug(); return true;
+}
+async function addDrugSym() {
+  const n = $('#drNew').value.trim(); if (!n) { $('#drNew').focus(); return; }
+  if (!symList().includes(n)) {
+    try { await settle(setDoc(doc(fs, 'config', 'symptoms'), { items: arrayUnion(n) }, { merge: true })); if (!symCustom.includes(n)) symCustom.push(n); }
+    catch (err) { $('#drHint').textContent = '沒有加成功，請再按一次。'; failMsg('新增症狀', err); return; }
+  }
+  dr.watch.add(n); $('#drNew').value = ''; $('#drHint').textContent = ''; renderDrug();
+}
+$('#drAddSym').addEventListener('click', addDrugSym);
+$('#drNew').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addDrugSym(); } });
+$('#drMore').addEventListener('click', () => { $('#drForm').hidden = false; $('#drMore').hidden = true; });
+$('#drPut').addEventListener('click', putChange);
+$('#drSheet').addEventListener('click', e => {
+  const y = e.target.closest('[data-dsym]'), k = e.target.closest('[data-dk]'), x = e.target.closest('[data-dch]');
+  if (y) { const n = y.dataset.dsym; dr.watch.has(n) ? dr.watch.delete(n) : dr.watch.add(n); renderDrug(); }
+  if (k) { dr.kind = k.dataset.dk; $('#drHint').textContent = ''; renderDrug(); }
+  if (x) { dr.ch = dr.ch.filter(c => c.id !== x.dataset.dch); renderDrug(); }
+});
+$('#drSave').addEventListener('click', async () => {
+  if (!isAdmin() || drBusy || !dr) return;
+  const hint = $('#drHint'), start = $('#drStart').value; hint.textContent = '';
+  if ($('#drNew').value.trim()) { hint.textContent = '「' + $('#drNew').value.trim() + '」還沒加進去，請先按「新增」'; return; }
+  if (!$('#drForm').hidden && ($('#drDay').value || $('#drText').value.trim()) && !putChange()) return;
+  if (start && start > dayKey(Date.now())) { hint.textContent = '開始吃的日期還沒到，請確認一下'; return; }
+  if (start && dr.ch.some(c => c.day < start)) { hint.textContent = '停藥或改量的日期比開始吃還早，請確認一下'; return; }
+  drBusy = true; $('#drSave').disabled = true;
+  try {
+    await settle(setDoc(doc(fs, 'tasks', dr.id), { drug: { [dr.name]: { watch: [...dr.watch], start, ch: dr.ch } } }, { merge: true }));
+    closeSheet(); tMsg('已儲存「' + dr.name + '」的資料'); renderTaskList();
+  } catch (err) { hint.textContent = '沒有存成功，請再按一次。'; failMsg('儲存', err); }
+  drBusy = false; $('#drSave').disabled = false;
+});
+/* 記錄用藥時，選到的藥要留意什麼（只提醒，不擋送出） */
+function renderDrugNote() {
+  const t = cur && (tasks.find(x => x.id === cur.id) || cur), a = isMed(t) ? opts(t).filter(n => sel.has(n) && drugWatch(t, n).length) : [];
+  $('#lsDrug').hidden = !a.length;
+  $('#lsDrug').innerHTML = a.map(n => `<b>${esc(n)}要留意</b><span>${esc(drugWatch(t, n).join('、'))}</span>`).join('') + '<div class="sub">有看到的話，記在「今日狀況」</div>';
+}
+
 /* ---------- 管理項目 ---------- */
 function renderSw() { $('#tColors').innerHTML = COLORS.map(c => `<button style="--c:${c}" data-c="${c}" aria-label="顏色 ${c}" aria-pressed="${c === pick}"></button>`).join(''); }
 $('#tColors').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { pick = b.dataset.c; renderSw(); } });
@@ -1732,7 +1842,7 @@ function renderTaskList() {
   $('#tList').innerHTML = tasks.map((t, i) => {
     const o = opts(t), ps = presets(t);
     let h = `<div class="tr"><i style="--c:${esc(t.color)}"></i><span>${esc(t.name)}${o.length ? '<br><small class="sub">' + o.length + ' 個選項・' + (isOne(t) ? '單選' : '多選' + (ps.length ? '・' + ps.length + ' 個組合' : '')) + '</small>' : ''}</span><button class="mv" data-mv="-1" data-id="${esc(t.id)}" aria-label="把 ${esc(t.name)} 往上移"${i === 0 ? ' disabled' : ''}>↑</button><button class="mv" data-mv="1" data-id="${esc(t.id)}" aria-label="把 ${esc(t.name)} 往下移"${i === tasks.length - 1 ? ' disabled' : ''}>↓</button><button class="ob" data-oed="${esc(t.id)}">${editing === t.id ? '收起' : '選項'}</button><button class="del" data-tdel="${esc(t.id)}" aria-label="刪除項目 ${esc(t.name)}">×</button></div>`;
-    if (editing === t.id) h += `<div class="oed"><h4>可選擇的選項（例如藥名、份量）</h4><div>${o.map((x, i) => `<span class="tag">${esc(x)}<button data-orm="${i}" aria-label="移除 ${esc(x)}">×</button></span>`).join('') || '<span class="sub">尚無選項，沒有選項時按下就直接記錄</span>'}</div>
+    if (editing === t.id) h += `<div class="oed"><h4>可選擇的選項（例如藥名、份量）</h4><div>${o.map((x, i) => isMed(t) ? `<div class="drow"><span>${esc(x)}<small class="sub">${esc(drugSum(drugOf(t, x)))}</small></span><button data-dr="${i}" aria-label="${esc(x)} 的副作用和日期">副作用・日期</button><button class="drx" data-orm="${i}" aria-label="移除 ${esc(x)}">×</button></div>` : `<span class="tag">${esc(x)}<button data-orm="${i}" aria-label="移除 ${esc(x)}">×</button></span>`).join('') || '<span class="sub">尚無選項，沒有選項時按下就直接記錄</span>'}</div>
       <div class="inl"><input id="oNew" maxlength="12" placeholder="新增選項，例如：胃藥"><button id="oAdd">加入</button></div>
       ${isTemp(t) || isBP(t) ? '' : `<h4 style="margin-top:12px">記錄時可以選幾個？</h4>${fixedOne(t) ? '<div class="sub">這個項目固定只能選一個</div>' : `<div class="picks"><button data-one="1" aria-pressed="${isOne(t)}">只能選一個</button><button data-one="0" aria-pressed="${!isOne(t)}">可以選好幾個</button></div>`}`}
       ${isOne(t) ? '</div>' : `<h4 style="margin-top:12px">常用組合</h4><div>${ps.map((p, i) => `<span class="tag">${esc(p.name)}：${esc(p.items.join('、'))}<button data-prm="${i}" aria-label="刪除組合 ${esc(p.name)}">×</button></span>`).join('') || '<span class="sub">記錄時勾選後，可「存成常用組合」</span>'}</div></div>`}`;
@@ -1759,6 +1869,7 @@ $('#tList').addEventListener('click', async e => {
   if (t && e.target.id === 'oAdd') { await addOption(); return; }
   const on = e.target.closest('[data-one]');
   if (t && on) { const one = on.dataset.one === '1'; if (one !== isOne(t) && await saveTask(t, { single: one })) tMsg('「' + t.name + '」已改成' + (one ? '只能選一個' : '可以選好幾個')); return; }
+  const dr = e.target.closest('[data-dr]'); if (t && dr) { openDrug(t, opts(t)[+dr.dataset.dr]); return; }
   const or = e.target.closest('[data-orm]'); if (t && or) { const name = opts(t)[+or.dataset.orm]; await saveTask(t, { options: opts(t).filter(x => x !== name), presets: presets(t).map(p => ({ name: p.name, items: p.items.filter(x => x !== name) })).filter(p => p.items.length) }); return; }
   const pr = e.target.closest('[data-prm]'); if (t && pr) { const i = +pr.dataset.prm; await saveTask(t, { presets: presets(t).filter((_, j) => j !== i) }); return; }
   const b = e.target.closest('[data-tdel]'); if (!b) return;
@@ -1997,7 +2108,10 @@ function renderSymToday() {
   $('#symToday').textContent = n ? '今天已記錄 ' + n + ' 次' : '今天尚未記錄';
 }
 function renderSymOpts() {
-  $('#symOpts').innerHTML = symList().map(s => `<button class="opt" type="button" data-sym="${esc(s)}" aria-pressed="${symPick.has(s)}"><b>${esc(s)}</b>${symCustom.includes(s) ? `<span class="optx" data-del="${esc(s)}" role="button" aria-label="刪除自訂症狀 ${esc(s)}">刪除</span>` : ''}</button>`).join('');
+  const due = dueSyms(); /* 目前的藥要留意的排最前面 */
+  $('#symDueBox').hidden = !due.size;
+  $('#symDue').innerHTML = [...due].map(([x, a]) => `<button class="opt" type="button" data-sym="${esc(x)}" aria-pressed="${symPick.has(x)}"><b>${esc(x)}</b><small>${esc(a.join('、'))}</small></button>`).join('');
+  $('#symOpts').innerHTML = symList().filter(x => !due.has(x)).map(s => `<button class="opt" type="button" data-sym="${esc(s)}" aria-pressed="${symPick.has(s)}"><b>${esc(s)}</b>${symCustom.includes(s) ? `<span class="optx" data-del="${esc(s)}" role="button" aria-label="刪除自訂症狀 ${esc(s)}">刪除</span>` : ''}</button>`).join('');
   $('#symSave').disabled = $('#symAtBtn').disabled = !symPick.size;
 }
 function renderSymRecent() {
@@ -2026,9 +2140,10 @@ $('#symOpts').addEventListener('click', async e => {
   const b = e.target.closest('[data-sym]'); if (!b) return;
   const s = b.dataset.sym; symPick.has(s) ? symPick.delete(s) : symPick.add(s); renderSymOpts();
 });
+$('#symDue').addEventListener('click', e => { const b = e.target.closest('[data-sym]'); if (!b) return; const x = b.dataset.sym; symPick.has(x) ? symPick.delete(x) : symPick.add(x); renderSymOpts(); });
 $('#symAdd').addEventListener('click', async () => {
   const n = $('#symNew').value.trim(); if (!n) { $('#symNew').focus(); return; }
-  if (symList().includes(n)) { symPick.add(n); $('#symNew').value = ''; renderSymOpts(); return; }
+  if (symList().includes(n) || dueSyms().has(n)) { symPick.add(n); $('#symNew').value = ''; renderSymOpts(); return; }
   try {
     await setDoc(doc(fs, 'config', 'symptoms'), { items: arrayUnion(n) }, { merge: true });
     symCustom.push(n); symPick.add(n); $('#symNew').value = ''; renderSymOpts();
@@ -3164,7 +3279,7 @@ onAuthStateChanged(auth, u => {
   unsubs.push(onSnapshot(collection(fs, 'followups'), s => { fus = s.docs.map(d => ({ id: d.id, ...d.data() })); fuIn(); }, fuErr('followups')));
   unsubs.push(onSnapshot(query(collection(fs, 'visits'), orderBy('at', 'desc'), qLimit(100)), s => { visits = s.docs.map(d => ({ id: d.id, ...d.data() })); visLoaded = true; fuIn(); }, fuErr('visits')));
   unsubs.push(onSnapshot(collection(fs, 'tasks'), s => {
-    tasks = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0)); ready(); renderAll();
+    tasks = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0)); ready(); renderAll(); if ($('#symSheet').classList.contains('on')) renderSymOpts();
   }, e => failMsg('讀取項目', e)));
   unsubs.push(onSnapshot(query(collection(fs, 'logs'), orderBy('at', 'desc'), qLimit(LOG_MAX)), s => {
     logsAll = s.size < LOG_MAX;
