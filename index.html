@@ -289,6 +289,7 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .halfnote.due{padding:10px 12px;border-radius:12px;font-size:15px;color:var(--ink);border:2px solid #d4932a;background:color-mix(in srgb,#d4932a 16%,var(--bg))}
 .opt[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--bg))}
 .opt[aria-pressed=true]::before{background:var(--c);border-color:var(--c);box-shadow:inset 0 0 0 3px var(--bg)}
+.opts.one .opt{flex-basis:100%}.opt .oi{display:block;font-size:15px;overflow-wrap:anywhere}
 .opt b{display:block;font-size:17px}.opt small{font-size:12px;color:var(--mute)}
 .hint{font-size:14px;color:var(--acc);min-height:1.2em;margin-top:6px}
 .hint div{margin-top:4px;font-weight:500}
@@ -608,6 +609,12 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
   <div class="card">
     <h3 id="drTitle"></h3>
     <div class="sub">照藥袋、藥單或藥師說的填，不確定就先空著。</div>
+    <label class="fld">這是治什麼的？<input id="drUse" maxlength="20" placeholder="例如：胃食道逆流"></label>
+    <div class="lab">一天幾次？</div>
+    <div class="picks" id="drTimes"></div>
+    <label class="fld" id="drNumBox" hidden>一天幾次（數字）<input id="drNum" inputmode="numeric" maxlength="2" placeholder="例如：6"></label>
+    <label class="fld">什麼時候吃？<input id="drWhen" maxlength="20" placeholder="例如：三餐飯前、睡前"></label>
+    <div class="sub">醫師改次數時改這裡，也在下面加一筆「改量」。</div>
     <div class="lab">要留意什麼？（可選好幾個）</div>
     <div class="opts" id="drOpts"></div>
     <div class="inl" style="margin-top:10px"><input id="drNew" maxlength="12" placeholder="其他，例如：頭暈"><button id="drAddSym">新增</button></div>
@@ -635,7 +642,7 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .cfwarn{margin-top:10px;font-size:14px;color:var(--mute)}
 .cfb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .cfb .alt,.cfb .big{margin-top:0;height:54px}
-#cfAlt[hidden]{display:none}
+#cfAlt[hidden],#cfNo[hidden]{display:none}
 /* 三個選擇時改成直排：主要動作、只做一筆、取消 */
 .cfb.three{grid-template-columns:1fr}.cfb.three #cfOk{order:1}.cfb.three #cfAlt{order:2}.cfb.three #cfNo{order:3}
 .cfbody b+b,.cfbody .sub+b{margin-top:8px}
@@ -1346,9 +1353,11 @@ function renderOpts() {
   $('#lsPreLab').hidden = !ps.length;
   $('#lsPre').innerHTML = ps.map((p, i) => { const on = p.items.length === sel.size && p.items.every(x => sel.has(x));
     return `<button class="pre" data-pre="${i}" aria-pressed="${on}"><b>${esc(p.name)}</b><small>${esc(p.items.join('、'))}</small></button>`; }).join('');
-  $('#lsOpts').innerHTML = opts(cur).map(o => { const l = lastItem(cur.id, o);
+  const info = isMed(cur) ? Object.fromEntries(opts(cur).map(o => [o, drugInfo(cur, o)])) : {}, today = dayKey(Date.now());
+  $('#lsOpts').classList.toggle('one', Object.values(info).some(Boolean)); /* 有藥物資料時一排一個，字才放得下 */
+  $('#lsOpts').innerHTML = opts(cur).map(o => { const l = lastItem(cur.id, o), n = info[o] ? drugLogs(cur, o, today).length : 0;
     const when = l ? '上次 ' + (dayKey(l.at) === dayKey(Date.now()) ? '今天' : dayLabel(l.at).split(' · ').pop()) + ' ' + hm(l.at) : '尚未記錄';
-    return `<button class="opt" data-opt="${esc(o)}" aria-pressed="${sel.has(o)}"><b>${esc(o)}</b><small>${esc(when)}</small></button>`; }).join('');
+    return `<button class="opt" data-opt="${esc(o)}" aria-pressed="${sel.has(o)}"><b>${esc(o)}</b>${info[o] || ''}<small>${info[o] ? (n ? '今天已記 ' + n + ' 次' : '今天還沒記') + '・' : ''}${esc(when)}</small></button>`; }).join('');
   renderRule(); renderDrugNote();
 }
 
@@ -1612,6 +1621,7 @@ async function save(at) {
     if (at > Date.now() + 6e4) w.unshift(`${shortWhen(at)} 還沒到，請確認日期和時間`);
     if (w.length) { const html = w.map(x => `<div>注意：${esc(x)}</div>`).join('') + '<div>確定已經做了，請再按一次記錄。</div>';
       $(picking ? '#tmHint' : $('#lsOpt').hidden ? '#lsRestHint' : '#lsHint').innerHTML = html; setConfirm(true); if (picking) renderTime(); return; } }
+  if (!await askDrug(at)) return;
   const dl = await askDiaper(at); if (dl === false) return;
   const sa = await askStool(at, dl); if (!sa) return;
   const sl = sa === 'alt' && stoolOn() ? nearStool(at) : null;
@@ -1698,7 +1708,7 @@ $('#toastBtn').addEventListener('click', async () => {
 /* ---------- 刪除前確認 ---------- */
 /* altText：多一個選擇（例如「只刪這一筆」），選它時回傳 'alt' */
 function askConfirm(title, bodyHtml, warn, okText, safe, altText) {
-  $('#cfAlt').hidden = !altText; $('#cfAlt').textContent = altText || ''; $('#cfAlt').parentElement.classList.toggle('three', !!altText);
+  $('#cfNo').hidden = false; $('#cfAlt').hidden = !altText; $('#cfAlt').textContent = altText || ''; $('#cfAlt').parentElement.classList.toggle('three', !!altText);
   $('#cfTitle').textContent = title; $('#cfBody').innerHTML = bodyHtml; $('#cfWarn').textContent = warn || '';
   $('#cfOk').textContent = okText || '確定刪除'; $('#cfOk').classList.toggle('danger', !safe);
   $('#cfNo').textContent = safe && !altText ? '知道了' : '取消';
@@ -1869,23 +1879,43 @@ $('#anaWarn').addEventListener('click', async e => {
 });
 
 /* ---------- 藥物的副作用、開始日期、停藥或改量 ----------
-   存在 tasks 的 drug：{ 藥名: { watch: [症狀], start: 'yyyy-mm-dd', ch: [{ id, day, kind: 'stop' | 'dose', text }] } }，只有管理者能改。
+   存在 tasks 的 drug：{ 藥名: { use: 治什麼, times: 一天幾次（數字、'prn' 需要時才吃、0 沒填）, when: 什麼時候吃, watch: [症狀], start: 'yyyy-mm-dd', ch: [{ id, day, kind: 'stop' | 'dose', text }] } }，只有管理者能改。
    移除藥名時不刪這份資料：之後要比較吃藥前後。副作用只用家人填的，程式不自己帶 */
 const isMed = t => !!t && /藥/.test(t.name || '');
-const drugOf = (t, n) => { const d = t && t.drug, x = d && Object.hasOwn(d, n) ? d[n] : null; return { watch: x && Array.isArray(x.watch) ? x.watch : [], start: x && x.start || '', ch: x && Array.isArray(x.ch) ? [...x.ch].sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0) : [] }; };
+const drugOf = (t, n) => { const d = t && t.drug, x = d && Object.hasOwn(d, n) ? d[n] : null; return { use: x && x.use || '', times: x && x.times || 0, when: x && x.when || '', watch: x && Array.isArray(x.watch) ? x.watch : [], start: x && x.start || '', ch: x && Array.isArray(x.ch) ? [...x.ch].sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0) : [] }; };
 /* 最近一次異動是停藥，就不再提醒（停藥當天起算）；之後又加「改量」代表又開始吃 */
 const drugStop = d => { const l = d.ch.filter(c => c.day <= dayKey(Date.now())).pop(); return l && l.kind === 'stop' ? l.day : ''; };
 const drugWatch = (t, n) => { const d = drugOf(t, n); return drugStop(d) ? [] : d.watch; };
 const dayTxt = k => md(dateMs(k)), chTxt = c => c.kind === 'stop' ? '停藥' : c.text || '改量';
-const drugSum = d => [d.watch.length ? '要留意：' + d.watch.join('、') : '', d.start ? dayTxt(d.start) + '開始' : '', drugStop(d) ? dayTxt(drugStop(d)) + '停藥' : ''].filter(Boolean).join('・') || '還沒填';
+const timesTxt = d => d.times === 'prn' ? '需要時才吃' : d.times ? '一天 ' + d.times + ' 次' : '';
+/* 某一天記過這個藥的紀錄，由早到晚；只算有記錄的，不代表真的只吃了這幾次 */
+const drugLogs = (t, n, day) => logs.filter(l => l.taskId === t.id && hasItem(l, n) && dayKey(l.at) === day).sort((a, b) => a.at - b.at);
+/* 記錄用藥時寫在藥名下面的說明；沒填用途、次數、時間的回傳空字串 */
+function drugInfo(t, n) {
+  const d = drugOf(t, n), stop = drugStop(d), a = [[d.use, stop ? '' : timesTxt(d)].filter(Boolean).join('・'), stop ? '' : d.when, stop ? dayTxt(stop) + '停藥' : ''].filter(Boolean);
+  return a.map(x => `<span class="oi">${esc(x)}</span>`).join('');
+}
+/* 那一天已經記滿設定的次數：先問一次，避免重複給藥 */
+async function askDrug(at) {
+  if (!isMed(cur)) return true;
+  const t = tasks.find(x => x.id === cur.id) || cur, day = dayKey(at), word = day === dayKey(Date.now()) ? '今天' : dayTxt(day);
+  const full = opts(t).filter(n => sel.has(n)).map(n => ({ n, d: drugOf(t, n), a: drugLogs(t, n, day) })).filter(x => x.d.times > 0 && !drugStop(x.d) && x.a.length >= x.d.times);
+  if (!full.length) return true;
+  const ask = askConfirm('還要再記一次嗎？', full.map(x => `<b>${esc(x.n)}${esc(word)}已經記 ${x.a.length} 次了</b><div class="sub">設定是一天 ${x.d.times} 次・記過的時間：${esc(x.a.map(l => hm(l.at)).join('、'))}</div>`).join(''),
+    '如果還沒給藥，請先確認是不是別人已經給過了。' + (sel.size > full.length ? `按「先不要記」可以回去取消勾選${full.map(x => x.n).join('、')}，只記其他的藥。` : ''), '先不要記', true, '還是要記這一次');
+  $('#cfNo').hidden = true; $('#cfOk').focus();
+  return await ask === 'alt';
+}
+const drugSum = d => [d.use, timesTxt(d), d.when, d.watch.length ? '要留意：' + d.watch.join('、') : '', d.start ? dayTxt(d.start) + '開始' : '', drugStop(d) ? dayTxt(drugStop(d)) + '停藥' : ''].filter(Boolean).join('・') || '還沒填';
 /* 目前在吃的藥要留意的症狀：症狀 → 藥名 */
 const dueSyms = () => { const m = new Map(); tasks.filter(isMed).forEach(t => opts(t).forEach(n => drugWatch(t, n).forEach(x => m.set(x, [...(m.get(x) || []), n])))); return m; };
 let dr = null, drBusy = false;
 function openDrug(t, name) {
   if (!isAdmin() || !name) return;
   const d = drugOf(t, name);
-  dr = { id: t.id, name, watch: new Set(d.watch), ch: d.ch, kind: 'stop' };
+  dr = { id: t.id, name, times: d.times === 'prn' || d.times <= 4 ? d.times : 'num', watch: new Set(d.watch), ch: d.ch, kind: 'stop' };
   $('#drTitle').textContent = name; $('#drStart').value = d.start; $('#drStart').max = dayKey(Date.now());
+  $('#drUse').value = d.use; $('#drWhen').value = d.when; $('#drNum').value = d.times > 4 ? d.times : '';
   $('#drNew').value = $('#drDay').value = $('#drText').value = $('#drHint').textContent = '';
   $('#drForm').hidden = true; $('#drMore').hidden = false;
   renderDrug(); openSheet('drSheet'); $('#drSheet .card').scrollTop = 0;
@@ -1893,6 +1923,8 @@ function openDrug(t, name) {
 function renderDrug() {
   $('#drOpts').innerHTML = [...new Set([...symList(), ...dr.watch])].map(x => `<button class="opt" type="button" data-dsym="${esc(x)}" aria-pressed="${dr.watch.has(x)}"><b>${esc(x)}</b></button>`).join('');
   $('#drList').innerHTML = dr.ch.map(c => `<div class="drow"><span>${esc(dayTxt(c.day))}　${esc(chTxt(c))}</span><button data-dch="${esc(c.id)}">移除</button></div>`).join('');
+  $('#drTimes').innerHTML = [[1, '1 次'], [2, '2 次'], [3, '3 次'], [4, '4 次'], ['num', '其他'], ['prn', '需要時才吃']].map(([k, n]) => `<button type="button" data-dt="${k}" aria-pressed="${dr.times === k}">${n}</button>`).join('');
+  $('#drNumBox').hidden = dr.times !== 'num';
   $('#drKind').innerHTML = [['stop', '停藥'], ['dose', '改量']].map(([k, n]) => `<button type="button" data-dk="${k}" aria-pressed="${dr.kind === k}">${n}</button>`).join('');
   $('#drTextBox').hidden = dr.kind !== 'dose';
 }
@@ -1918,7 +1950,8 @@ $('#drNew').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isCom
 $('#drMore').addEventListener('click', () => { $('#drForm').hidden = false; $('#drMore').hidden = true; });
 $('#drPut').addEventListener('click', putChange);
 $('#drSheet').addEventListener('click', e => {
-  const y = e.target.closest('[data-dsym]'), k = e.target.closest('[data-dk]'), x = e.target.closest('[data-dch]');
+  const y = e.target.closest('[data-dsym]'), k = e.target.closest('[data-dk]'), x = e.target.closest('[data-dch]'), n = e.target.closest('[data-dt]');
+  if (n) { const v = +n.dataset.dt || n.dataset.dt; dr.times = dr.times === v ? 0 : v; $('#drHint').textContent = ''; renderDrug(); if (dr.times === 'num') $('#drNum').focus(); } /* 再點一次取消 */
   if (y) { const n = y.dataset.dsym; dr.watch.has(n) ? dr.watch.delete(n) : dr.watch.add(n); renderDrug(); }
   if (k) { dr.kind = k.dataset.dk; $('#drHint').textContent = ''; renderDrug(); }
   if (x) { dr.ch = dr.ch.filter(c => c.id !== x.dataset.dch); renderDrug(); }
@@ -1930,9 +1963,11 @@ $('#drSave').addEventListener('click', async () => {
   if (!$('#drForm').hidden && ($('#drDay').value || $('#drText').value.trim()) && !putChange()) return;
   if (start && start > dayKey(Date.now())) { hint.textContent = '開始吃的日期還沒到，請確認一下'; return; }
   if (start && dr.ch.some(c => c.day < start)) { hint.textContent = '停藥或改量的日期比開始吃還早，請確認一下'; return; }
+  const num = $('#drNum').value.trim(), times = dr.times === 'num' ? +num : dr.times;
+  if (dr.times === 'num' && !(/^\d+$/.test(num) && times >= 1 && times <= 24)) { hint.textContent = '請填一天幾次，1 到 24 的數字'; return; }
   drBusy = true; $('#drSave').disabled = true;
   try {
-    await settle(setDoc(doc(fs, 'tasks', dr.id), { drug: { [dr.name]: { watch: [...dr.watch], start, ch: dr.ch } } }, { merge: true }));
+    await settle(setDoc(doc(fs, 'tasks', dr.id), { drug: { [dr.name]: { use: $('#drUse').value.trim(), times, when: $('#drWhen').value.trim(), watch: [...dr.watch], start, ch: dr.ch } } }, { merge: true }));
     closeSheet(); tMsg('已儲存「' + dr.name + '」的資料'); renderTaskList();
   } catch (err) { hint.textContent = '沒有存成功，請再按一次。'; failMsg('儲存', err); }
   drBusy = false; $('#drSave').disabled = false;
@@ -1961,7 +1996,7 @@ function renderTaskList() {
   $('#tList').innerHTML = tasks.map((t, i) => {
     const o = opts(t), ps = presets(t);
     let h = `<div class="tr"><i style="--c:${esc(t.color)}"></i><span>${esc(t.name)}${o.length ? '<br><small class="sub">' + o.length + ' 個選項・' + (isOne(t) ? '單選' : '多選' + (ps.length ? '・' + ps.length + ' 個組合' : '')) + '</small>' : ''}</span><button class="mv" data-mv="-1" data-id="${esc(t.id)}" aria-label="把 ${esc(t.name)} 往上移"${i === 0 ? ' disabled' : ''}>↑</button><button class="mv" data-mv="1" data-id="${esc(t.id)}" aria-label="把 ${esc(t.name)} 往下移"${i === tasks.length - 1 ? ' disabled' : ''}>↓</button><button class="ob" data-oed="${esc(t.id)}">${editing === t.id ? '收起' : '選項'}</button><button class="del" data-tdel="${esc(t.id)}" aria-label="刪除項目 ${esc(t.name)}">×</button></div>`;
-    if (editing === t.id) h += `<div class="oed"><h4>可選擇的選項（例如藥名、份量）</h4><div>${o.map((x, i) => isMed(t) ? `<div class="drow"><span>${esc(x)}<small class="sub">${esc(drugSum(drugOf(t, x)))}</small></span><button data-dr="${i}" aria-label="${esc(x)} 的副作用和日期">副作用・日期</button><button class="drx" data-orm="${i}" aria-label="移除 ${esc(x)}">×</button></div>` : `<span class="tag">${esc(x)}<button data-orm="${i}" aria-label="移除 ${esc(x)}">×</button></span>`).join('') || '<span class="sub">尚無選項，沒有選項時按下就直接記錄</span>'}</div>
+    if (editing === t.id) h += `<div class="oed"><h4>可選擇的選項（例如藥名、份量）</h4><div>${o.map((x, i) => isMed(t) ? `<div class="drow"><span>${esc(x)}<small class="sub">${esc(drugSum(drugOf(t, x)))}</small></span><button data-dr="${i}" aria-label="${esc(x)} 的藥物資料">藥物資料</button><button class="drx" data-orm="${i}" aria-label="移除 ${esc(x)}">×</button></div>` : `<span class="tag">${esc(x)}<button data-orm="${i}" aria-label="移除 ${esc(x)}">×</button></span>`).join('') || '<span class="sub">尚無選項，沒有選項時按下就直接記錄</span>'}</div>
       <div class="inl"><input id="oNew" maxlength="12" placeholder="新增選項，例如：胃藥"><button id="oAdd">加入</button></div>
       ${isTemp(t) || isBP(t) ? '' : `<h4 style="margin-top:12px">記錄時可以選幾個？</h4>${fixedOne(t) ? '<div class="sub">這個項目固定只能選一個</div>' : `<div class="picks"><button data-one="1" aria-pressed="${isOne(t)}">只能選一個</button><button data-one="0" aria-pressed="${!isOne(t)}">可以選好幾個</button></div>`}`}
       ${isOne(t) ? '</div>' : `<h4 style="margin-top:12px">常用組合</h4><div>${ps.map((p, i) => `<span class="tag">${esc(p.name)}：${esc(p.items.join('、'))}<button data-prm="${i}" aria-label="刪除組合 ${esc(p.name)}">×</button></span>`).join('') || '<span class="sub">記錄時勾選後，可「存成常用組合」</span>'}</div></div>`}`;
