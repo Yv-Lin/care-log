@@ -70,7 +70,7 @@ h2{font-size:19px;margin:28px 0 10px;font-weight:700}
 .rembar b{display:block;font-size:19px;line-height:1.4;overflow-wrap:anywhere}.rembar .sub{display:block;margin:0}
 .fudock{position:fixed;z-index:5;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom))}
 .fudock>div{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.fudock button{min-height:56px;padding:4px 6px;border-radius:14px;border:1px solid var(--ink);background:var(--bg);font-size:17px;font-weight:700}.fudock button:first-child{border-color:#d4532f;background:#d4532f;color:#fff}
+.fudock button{min-height:56px;padding:4px 6px;border-radius:14px;border:1px solid var(--ink);background:var(--bg);font-size:min(17px,4.6vw);font-weight:700}.fudock button:first-child{border-color:#d4532f;background:#d4532f;color:#fff}
 body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .fugrp .fuh4{font-size:18px}
 .adv{border:1px solid var(--line);border-radius:16px;padding:12px 16px 4px;margin-top:10px;scroll-margin-top:84px}
@@ -199,21 +199,15 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 <div class="fupane" id="fuSheet">
   <div class="card">
     <h3 id="fuTitle">回診交接</h3>
-    <details class="guide" id="fuGuide" hidden><summary><span class="gic" aria-hidden="true">💡</span>第一次用？看這裡</summary>
-      <ul>
-        <li><span class="gic" aria-hidden="true">📝</span><div><b>有人來過，或看完醫生</b>按「＋ 記錄來訪／回診」</div></li>
-        <li><span class="gic" aria-hidden="true">❓</span><div><b>想到要問的事</b>按「＋ 我想問…」</div></li>
-        <li><span class="gic" aria-hidden="true">📅</span><div><b>約好下次看診</b>按「＋ 新增回診日期」</div></li>
-        <li><span class="gic" aria-hidden="true">📋</span><div><b>要去看醫生前</b>按「產生回診摘要」</div></li>
-      </ul>
-      <div class="sub">按錯沒關係，8 秒內按「復原」就好。</div>
-    </details>
     <div class="rule nxcard" id="fuNext"></div>
-    <div class="fugrp"><h4 class="fuh4">現在照這樣做</h4><div id="fuNow"></div></div>
-    <div id="fuLists"></div>
+    <details class="fcg" id="gNow"><summary><span class="gic" aria-hidden="true">✅</span><span class="fct"><b>醫護交代的事<span class="advnew" id="gNowNew" hidden>新</span></b><span class="sub" id="gNowPv"></span></span><span class="fcn" id="gNowN"></span></summary><div id="fuNow"></div></details>
+    <div class="fuwarn" id="fuWarn" hidden></div>
+    <details class="fcg" id="gAsk"><summary><span class="gic" aria-hidden="true">❓</span><span class="fct"><b>還沒問的事</b><span class="sub" id="gAskPv"></span></span><span class="fcn" id="gAskN"></span></summary><div id="fuLists"></div></details>
     <div class="hint" id="fuHint" role="status"></div>
+    <details class="fcg" id="gPast"><summary><span class="gic" aria-hidden="true">📁</span><span class="fct"><b>以前的紀錄<span class="advnew" id="gPastNew" hidden>新</span></b><span class="sub" id="gPastPv"></span></span><span class="fcn" id="gPastN"></span></summary>
     <div class="fugrp" id="fuVisGrp"><h4 class="fuh4" id="fuVisTitle">以前的來訪與看診</h4><div id="fuWhoBox" hidden><div class="sub">點名字，只看那一位的建議</div><div class="whochips" id="fuWho"></div></div><div id="fuVisits"></div></div>
     <details class="fuhist" id="fuHist"></details>
+    </details>
     <details class="staffbox" id="staffBox" hidden>
       <summary>醫師名單（管理者）</summary>
       <div class="sub">楊政達、護理師、營養師、復健師、長庚安寧照護為固定選項。要新增醫師，請在這裡輸入名字。</div>
@@ -221,9 +215,18 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
       <div class="sub" id="staffList"></div>
       <div class="hint" id="staffHint" role="status"></div>
     </details>
+    <details class="guide" id="fuGuide" hidden><summary><span class="gic" aria-hidden="true">💡</span>第一次用？看這裡</summary>
+      <ul>
+        <li><span class="gic" aria-hidden="true">📝</span><div><b>有人來訪，或看完醫生</b>按「＋ 記下醫護說的話」，存好會放在「醫護交代的事」</div></li>
+        <li><span class="gic" aria-hidden="true">❓</span><div><b>想到要問的事</b>按「＋ 我想問…」，存好會放在「還沒問的事」</div></li>
+        <li><span class="gic" aria-hidden="true">📅</span><div><b>約好下次看診</b>在「下次回診」按「＋ 新增回診日期」。沒看到的話，先點「改日期」那一行</div></li>
+        <li><span class="gic" aria-hidden="true">📋</span><div><b>要去看醫生前</b>按「產生回診摘要」</div></li>
+      </ul>
+      <div class="sub">每一列點一下會打開，再點一下就收起來。存錯了沒關係，8 秒內按「復原」就好。</div>
+    </details>
   </div>
 </div>
-<div class="fudock" id="fuDock" hidden><div><button id="fuNv">＋ 記錄來訪／回診<small>有人來過、看完醫生</small></button><button id="fuAsk">＋ 我想問…<small>想到要問的事</small></button></div></div>
+<div class="fudock" id="fuDock" hidden><div><button id="fuNv">＋ 記下醫護說的話<small>來訪或看診後</small></button><button id="fuAsk">＋ 我想問…<small>想到要問的事</small></button></div></div>
 <div class="sheet" id="nxSheet" role="dialog" aria-modal="true" aria-labelledby="nxTitle"><div class="card">
   <h3 id="nxTitle">新增回診日期</h3>
   <label class="fld">哪一天回診？<input type="date" id="nxDate"></label>
@@ -733,6 +736,18 @@ details.vcard[open] .vprev{display:none}
 .vbody{padding:0 14px 12px}
 .nxday{font-size:24px;font-weight:700;line-height:1.35}.nxcard .big,.nxcard .alt{margin-top:10px;height:50px;font-size:17px}.nxrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.nxcard .sub{margin-top:6px}.nxcard .nxrow .alt{height:44px;margin-top:8px;font-size:15px;border-color:var(--line)}.nxp+.nxp{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.guide{margin:0 0 12px;border:1px solid var(--line);border-radius:14px;padding:0 14px;background:var(--panel)}.guide summary,.nvmore summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--deep)}.guide ul{list-style:none;margin:0;padding:0}.guide li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.guide li b{display:block}.guide summary{gap:10px;min-height:56px;list-style:none}.guide summary::-webkit-details-marker{display:none}.guide summary::after{content:'▸';margin-left:auto;color:var(--mute)}.guide[open] summary::after{content:'▾'}.gic{flex:none;width:36px;height:36px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:20px}.guide .sub{padding:8px 0 14px}.guide[hidden]{display:none}.nvmore{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:0 12px}.nvmore[open]{padding-bottom:12px}.nvmore summary{font-weight:500}.fudock small{display:block;font-size:13px;font-weight:400}
 #fuVisGrp{scroll-margin-top:84px}
+.fcg{margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:0 14px;scroll-margin-top:84px}.fcg[open]{padding-bottom:14px}
+.fcg>summary{display:flex;align-items:center;gap:10px;min-height:64px;padding:8px 0;cursor:pointer;list-style:none}.fcg>summary::-webkit-details-marker{display:none}
+.fcg>summary::after{content:'▸';color:var(--mute)}.fcg[open]>summary::after{content:'▾'}.fcg>summary .gic{background:var(--panel)}
+.fct{flex:1;min-width:0}.fct b{display:block;font-size:18px;line-height:1.35}.fct .sub{display:block;margin:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fcg[open]>summary .sub{display:none}
+.fct .advnew{margin-left:6px}.advnew[hidden]{display:none}.fcn{flex:none;font-weight:700;color:var(--mute)}.fcn.hot{color:var(--acc)}
+.fcg .fugrp{margin-top:0}.fcg .fugrp .fuh4{font-size:16px}.fcg .adv:first-child{margin-top:0}
+.fuwarn{margin-top:10px;border:2px solid var(--acc);border-radius:14px;padding:10px 14px;overflow-wrap:anywhere}.fuwarn[hidden]{display:none}.fuwarn h4{margin:0;font-size:16px;color:var(--acc)}.fuwarn p{margin:4px 0 0;font-size:18px;font-weight:700;line-height:1.4}.fuwarn .sub{margin:0}
+.nxhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}.nxhead>div:last-child{font-size:16px;overflow-wrap:anywhere}#fuTitle{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}/* 頁籤已經寫了「回診交接」 */
+#fuNext:has(.nxmore:not([open])){padding-bottom:0}#fuNext{margin-top:0}#fuHint:empty{display:none}
+.nxmore{margin-top:12px;border-top:1px solid var(--line)}.nxmore>summary{display:flex;align-items:center;min-height:46px;cursor:pointer;list-style:none;font-size:16px}.nxmore>summary::-webkit-details-marker{display:none}.nxmore>summary::after{content:'▸';margin-left:auto;color:var(--mute)}.nxmore[open]>summary::after{content:'▾'}
+.adv .vhead{margin-top:8px}.adv .vhead b{font-weight:500}.adv li{font-weight:500}
+#staffBox{margin-top:10px}#fuGuide{margin:10px 0 0}
 .docnote span{font-size:13px;font-weight:700;color:#c0392b}
 .docnote p{margin:4px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
@@ -767,7 +782,7 @@ details.vcard[open] .vprev{display:none}
 </div>
 <div class="sheet" id="nvSheet" role="dialog" aria-modal="true" aria-labelledby="nvTitle">
   <div class="card">
-    <h3 id="nvTitle">記錄來訪／回診</h3>
+    <h3 id="nvTitle">記下醫護說的話</h3>
     <div class="lab">是誰？</div>
     <div class="picks" id="nvWho"></div>
     <div class="sub" id="nvFirst" style="margin-top:12px">先選是誰，下面才會出現要填的欄位。</div>
@@ -2636,7 +2651,7 @@ function natSummaryHtml(days) {
 }
 
 /* ---------- 回診交接 ----------
-   記錄來訪（只有「誰」和「全文」必填）→ 現在照這樣做（重點＋全文）→ 首頁每天提醒一條。
+   記下醫護說的話（只有「誰」和「全文」必填）→ 醫護交代的事（重點＋全文）→ 首頁每天提醒一條。
    待問事項 followups 用 to 分辨要問誰；沒有 to 的舊資料都是問醫生。
    資料：visits（來訪、回診）、followups（待問事項與舊的建議）、config/clinic（回診日期，可以好幾個） */
 const FU_CATS = [
@@ -2668,7 +2683,7 @@ const FIXED_STAFF = [
   { name: '長庚安寧照護', role: 'palliative' },
   { name: '護理師', role: 'nurse' }
 ];
-/* 「記錄來訪／回診」的選項；name 會存成 visits.who，醫生和其他另外選或填 */
+/* 「記下醫護說的話」的選項；name 會存成 visits.who，醫生和其他另外選或填 */
 const NV_WHO = [
   { id: 'nurse', label: '護理師', role: 'nurse', name: '護理師', ask: 'nurse' },
   { id: 'nutri', label: '營養師', role: 'nutri', name: '營養師', ask: 'nutri' },
@@ -2726,28 +2741,36 @@ function planPatch(ch, who) {
 }
 /* 醫生選單：醫師名單＋已經約好的醫生 */
 const docNames = extra => [...new Set([...staffOptions().filter(s => s.role === 'doctor').map(s => s.name), ...plans().map(p => p.doc), extra || ''])].filter(Boolean);
-/* 「新增回診日期」和「記錄來訪／回診」共用；first 是最上面那個還沒選的選項 */
+/* 「新增回診日期」和「記下醫護說的話」共用；first 是最上面那個還沒選的選項 */
 const docOpts = (sel, first) => (first ? `<option value="">${first}</option>` : '') + docNames().map(n => `<option value="${esc(n)}"${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('') + `<option value="__other"${sel === '__other' ? ' selected' : ''}>其他（自己輸入）</option>`;
 /* 上次回診是哪天；有指定醫生就只看那一位。找不到就從 30 天前開始 */
 const wentVis = d => visits.filter(v => (v.kind === 'clinic' || v.kind === 'doctor') && (!d || v.who === d));
 const lastWent = d => Math.min(Date.now(), Math.max(0, ...wentVis(d).map(v => v.at || 0), clinic && clinic.last && (!d || clinic.doctor === d) ? clinic.last : 0));
 const fuSince = d => lastWent(d) || Date.now() - 30 * 864e5;
 /* 下次回診卡片：每個日期一筆；到了或過了會多一個「看完了」 */
+let nxOpen = false; /* 「改日期、其他回診」有沒有展開，重畫後保持原樣 */
 function nextHtml() {
   const list = plans(), can = canFu();
   const btn = (k, t, c, id) => `<button class="${c || 'alt'}" data-nx="${k}" data-pid="${esc(id || '')}">${t}</button>`;
   const sm = '<button class="alt smgo" id="smOpen">📋 產生回診摘要（給醫生看）</button>'; /* 只放一個，在最近的那一筆 */
-  return `<b>下次回診${list.length > 1 ? '（' + list.length + ' 個）' : ''}</b>`
-    + (list.map((p, i) => { const n = daysTo(p.at), left = n === 0 ? '就是今天' : n === 1 ? '明天' : n > 0 ? '還有 ' + n + ' 天' : '已經過了 ' + -n + ' 天';
-      return `<div class="nxp"><div class="nxday">${esc(md(p.at))}</div><div>${esc([p.doc, left].filter(Boolean).join('・'))}</div>`
-        + (i ? '' : sm) + (can ? (n <= 0 ? btn('note', '看完了', 'big', p.id) : '') + `<div class="nxrow">${btn('set', '改日期', '', p.id)}${btn('cancel', '取消這次回診', '', p.id)}</div>` : '') + '</div>'; }).join('') || '<div>還沒設定日期</div>' + sm)
-    + (can ? btn('add', '＋ 新增回診日期') : '');
+  const head = p => { const n = daysTo(p.at), left = n === 0 ? '就是今天' : n === 1 ? '明天' : n > 0 ? '還有 ' + n + ' 天' : '已經過了 ' + -n + ' 天';
+    return `<div class="nxhead"><div class="nxday">${esc(md(p.at))}</div><div>${esc([p.doc, left].filter(Boolean).join('・'))}</div></div>`; };
+  const act = p => can ? `<div class="nxrow">${btn('set', '改日期', '', p.id)}${btn('cancel', '取消這次回診', '', p.id)}</div>` : '';
+  const done = p => can && daysTo(p.at) <= 0 ? btn('note', '看完了', 'big', p.id) : '', add = can ? btn('add', '＋ 新增回診日期') : '';
+  if (!list.length) return '<b>📅 下次回診</b><div>還沒設定日期</div>' + sm + add;
+  /* 最近的一筆和已經到期的一直看得到；其他日期和改日期收起來 */
+  const top = list.filter((p, i) => !i || daysTo(p.at) <= 0), rest = list.filter(p => !top.includes(p));
+  const label = [can ? '改日期' : '', rest.length ? `其他回診（${rest.length} 個）` : can ? '新增回診' : ''].filter(Boolean).join('、');
+  return '<b>📅 下次回診</b>' + top.map((p, i) => `<div class="nxp">${head(p)}${i ? '' : sm}${done(p)}</div>`).join('')
+    + (can || rest.length ? `<details class="nxmore" id="nxMore"${nxOpen ? ' open' : ''}><summary>${label}</summary>`
+      + (can ? top : []).map(p => (top.length > 1 ? `<div class="sub">${esc([md(p.at), p.doc].filter(Boolean).join('・'))}</div>` : '') + act(p)).join('')
+      + rest.map(p => `<div class="nxp">${head(p)}${act(p)}</div>`).join('') + add + '</details>' : '');
 }
 const fuTag = f => `<span class="fcat" style="--fc:${catOf(f.category).color}">${esc(catName(f))}</span>`;
 const sinceTxt = f => f.since ? md(f.since) + ' 開始' : '';
 const fuFrom = f => f.from === 'family' ? (f.since ? sinceTxt(f) + '・' : '') + (f.source || '家人') + ' ' + md(f.at || f.created) + ' 寫下' : (f.from === 'nurse' ? (f.source || '護理師') : f.source || '家人') + ' ' + md(f.at || f.created) + ' 建議';
 
-/* ---------- 現在照這樣做 ----------
+/* ---------- 醫護交代的事 ----------
    visits.note 是全文；pts 是家人挑的重點 [{ k: 'do'|'no', t, src }]；live 是還要不要照做。
    沒有 live 的舊紀錄：每個人只有最近一筆算還在照做。 */
 const vText = v => (v.kind === 'clinic' ? [v.note, v.doctorNote && '藥物或劑量變化：' + v.doctorNote] : [v.doctorNote, v.note]).filter(Boolean).join('\n');
@@ -2767,9 +2790,10 @@ const advOpen = new Set(); let advHit = '';
 function advHtml(v, cur) {
   const r = visTag(v), all = vLines(vText(v)), rest = restOf(v), pts = ptsOf(v), open = advOpen.has(v.id), old = isOlder(v, cur);
   const ul = (h, k, l) => l.length ? (h ? `<h5${k === 'no' ? ' class="no"' : ''}>${h}</h5>` : '') + `<ul>${l.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
-  return `<div class="adv${advHit === v.id ? ' hit' : ''}" id="adv-${esc(v.id)}"><div class="vhead"><span class="fcat" style="--fc:${r.color}">${esc(r.name)}</span><b>${esc(md(v.at))}</b>${v.who && v.who !== r.name ? `<span class="sub">${esc(v.who)}</span>` : ''}${freshVis.has(v.id) ? '<span class="advnew">新</span>' : ''}${old ? '<span class="sub">較早的建議</span>' : ''}</div>`
+  return `<div class="adv${advHit === v.id ? ' hit' : ''}" id="adv-${esc(v.id)}">`
     + ul('要注意', 'no', pts.filter(p => p.k === 'no').map(p => p.t)) + ul('每天要做', 'do', pts.filter(p => p.k !== 'no').map(p => p.t))
     + (open ? `<div class="advfull">${esc(vText(v))}</div>` : ul(pts.length ? '其他建議' : '', '', rest.slice(0, 2).map(t => cutTxt(t, 80))))
+    + `<div class="vhead"><span class="fcat" style="--fc:${r.color}">${esc(r.name)}</span><b>${esc(md(v.at))}</b>${v.who && v.who !== r.name ? `<span class="sub">${esc(v.who)}</span>` : ''}${freshVis.has(v.id) ? '<span class="advnew">新</span>' : ''}${old ? '<span class="sub">較早的建議</span>' : ''}</div>` /* 先看要做什麼，再看是誰哪天說的 */
     + `<div class="advlnk"><button data-advfull="${esc(v.id)}" aria-expanded="${open}">${open ? '收起全文' : '看全文' + (all.length > 1 ? `（${all.length} 項）` : '')}</button>${canEditVis() ? `<button data-advpick="${esc(v.id)}">${pts.length ? '修改重點' : '挑重點'}</button>` : ''}</div></div>`;
 }
 /* 首頁「今天記得」：一天一條，要注意的排前面；有新建議的那天從頭開始輪 */
@@ -2785,8 +2809,8 @@ function renderRem() {
   const x = list[Math.max(0, dayNo(Date.now()) - dayNo(start)) % list.length];
   el.dataset.go = x.id; el.innerHTML = `<span class="sub">今天記得</span><b>${esc(x.t)}</b><span class="sub">${esc(x.from)}</span>`;
 }
-$('#remBar').addEventListener('click', () => { const id = $('#remBar').dataset.go; advHit = id.replace(/^(adv|fu)-/, ''); showTab('fu'); const el = document.getElementById(id); if (el) el.scrollIntoView({ block: 'start' }); });
-/* 分頁上的「新」：每支手機各自記住看過哪些，切到回診交接就算看過 */
+$('#remBar').addEventListener('click', () => { const id = $('#remBar').dataset.go; advHit = id.replace(/^(adv|fu)-/, ''); showTab('fu'); const el = document.getElementById(id); if (el) { el.closest('.fcg').open = true; el.scrollIntoView({ block: 'start' }); } }); /* 自動打開那一類 */
+/* 分頁和分類上的「新」：每支手機各自記住看過哪些，點開那一類才算看過 */
 let seenVis = null, visLoaded = false; const freshVis = new Set();
 const seenKey = () => 'care-fu-seen-' + (me ? me.uid : '');
 const newVis = () => seenVis ? visits.filter(v => v.kind !== 'doctor' && !seenVis.has(v.id) && (v.created || v.at) > Date.now() - 14 * 864e5) : [];
@@ -2797,8 +2821,8 @@ function checkSeen() {
     let a = null; try { a = JSON.parse(localStorage.getItem(seenKey())); } catch (e) {}
     seenVis = new Set(Array.isArray(a) ? a : visits.map(v => v.id)); if (!Array.isArray(a)) saveSeen(); /* 第一次使用：原有的都算看過 */
   }
-  if (!$('#paneFu').hidden && !document.hidden) { const n = newVis(); if (n.length) { n.forEach(v => { freshVis.add(v.id); seenVis.add(v.id); }); saveSeen(); } }
-  $('#fuNew').hidden = !newVis().length;
+  if (!$('#paneFu').hidden && !document.hidden) { const n = newVis().filter(v => $(isCur(v) ? '#gNow' : '#gPast').open); if (n.length) { n.forEach(v => { freshVis.add(v.id); seenVis.add(v.id); }); saveSeen(); } }
+  const nw = newVis(); $('#fuNew').hidden = !nw.length; $('#gNowNew').hidden = !nw.some(isCur); $('#gPastNew').hidden = !nw.some(v => !isCur(v));
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) renderFu(); });
 
@@ -2835,11 +2859,21 @@ function renderFuSheet() {
   const cur = curVis(), care = fuOpen().filter(isCare), asks = fuAsks();
   $('#fuNext').innerHTML = nextHtml(); $('#fuGuide').hidden = !canFu(); /* 使用說明平常收合，訪客不顯示 */
   $('#fuNow').innerHTML = cur.map(v => advHtml(v, cur)).join('') + care.map(fuItem).join('')
-    || `<div class="sub">還沒有建議${canEditVis() ? '。按下面的「記錄來訪／回診」加入' : ''}</div>`;
-  $('#fuLists').innerHTML = `<div class="fugrp"><h4 class="fuh4">還沒問的事${asks.length ? '（' + asks.length + '）' : ''}</h4>${asks.map(fuItem).join('') || '<div class="sub">目前沒有要問的事</div>'}</div>`;
+    || `<div class="sub">還沒有建議${canEditVis() ? '。按下面的「記下醫護說的話」加入' : ''}</div>`;
+  $('#fuLists').innerHTML = asks.map(fuItem).join('') || '<div class="sub">目前沒有要問的事</div>';
+  const num = (id, n, u) => { $(id).textContent = n ? n + ' ' + u : ''; };
+  /* 收合時的預覽：最新的一件；「要注意」的一直寫在紅框裡，不收起來 */
+  const dOnly = t => md(t).replace(/（.*/, ''), doing = v => { const l = ptsOf(v).filter(p => p.k !== 'no').map(p => p.t); return l.length ? l : restOf(v); };
+  const newest = [...cur].sort(byNew), top = newest.find(v => !isOlder(v, cur) && doing(v).length), nos = newest.flatMap(v => ptsOf(v).filter(p => p.k === 'no').map(p => ({ t: p.t, from: visName(v) + ' ' + md(v.at) })));
+  num('#gNowN', cur.reduce((n, v) => n + doing(v).length, 0) + care.length, '項');
+  $('#gNowPv').textContent = top ? doing(top)[0] + '（' + visName(top) + ' ' + dOnly(top.at) + '）' : care.length ? care[0].text : cur.length ? '只有要注意的事，寫在下面' : '還沒有建議';
+  $('#fuWarn').hidden = !nos.length; $('#fuWarn').innerHTML = '<h4>⚠ 不能做、要注意的事</h4>' + nos.map(x => `<p>${esc(x.t)}</p><div class="sub">${esc(x.from)}</div>`).join('');
+  num('#gAskN', asks.length, '件'); $('#gAskN').classList.add('hot');
+  $('#gAskPv').textContent = asks.length ? (asks[0].category === 'ask' ? '問' + askName(asks[0]) + '：' : '') + asks[0].text : '目前沒有要問的事';
   const done = fus.filter(f => f.status !== 'open').sort((a, b) => (b.resolvedAt || 0) - (a.resolvedAt || 0));
-  $('#fuHist').innerHTML = `<summary>已處理的紀錄（${done.length}）</summary>` + done.slice(0, 60).map(f => `<div class="fuit">${fuTag(f)} <p style="display:inline">${esc(f.text)}</p><div class="last">${esc(f.result || '')}${f.resultNote ? '・' + esc(f.resultNote) : ''}（${esc(md(f.resolvedAt || f.created))}）</div><div class="sub">${esc(fuFrom(f))}</div>${canFu() ? `<div class="act"><button data-hedit="${esc(f.id)}">編輯</button></div>` : ''}</div>`).join('');
+  $('#fuHist').innerHTML = `<summary>已處理的問題（${done.length}）</summary>` + done.slice(0, 60).map(f => `<div class="fuit">${fuTag(f)} <p style="display:inline">${esc(f.text)}</p><div class="last">${esc(f.result || '')}${f.resultNote ? '・' + esc(f.resultNote) : ''}（${esc(md(f.resolvedAt || f.created))}）</div><div class="sub">${esc(fuFrom(f))}</div>${canFu() ? `<div class="act"><button data-hedit="${esc(f.id)}">編輯</button></div>` : ''}</div>`).join('');
   const vis = visits.filter(v => v.kind !== 'doctor').sort(byNew);
+  num('#gPastN', vis.length + done.length, '筆'); $('#gPastPv').textContent = vis.length ? '最近：' + visName(vis[0]) + ' ' + md(vis[0].at) : done.length ? '已處理的問題' : '還沒有紀錄';
   const headHtml = v => { const r = visTag(v);
     return `<div class="vhead"><span class="fcat" style="--fc:${r.color}">${esc(r.name)}</span><b>${esc(md(v.at))}</b>${v.who && v.who !== r.name ? `<span class="sub">${esc(v.who)}</span>` : ''}${v.live === false ? '<span class="sub">已不用照做</span>' : ''}</div>`; };
   const bodyHtml = v => (v.note ? `<p class="vnote">${esc(v.note)}</p>` : '')
@@ -2854,7 +2888,7 @@ function renderFuSheet() {
   $('#fuWhoBox').hidden = people.length < 2 && !visWho; /* 只有一位就不用分類 */
   $('#fuWho').innerHTML = people.length ? `<button class="chip" data-who="" aria-pressed="${!visWho}">全部</button>`
     + people.map(g => `<button class="chip" style="--fc:${g.role.color}" data-who="${esc(g.name)}" aria-pressed="${g.name === visWho}"><i></i><span>${esc(g.name)}</span><small>${g.n} 筆</small></button>`).join('') : '';
-  $('#fuVisTitle').textContent = visWho ? visWho + '的建議' : '以前的來訪與看診' + (vis.length ? '（' + vis.length + '）' : '');
+  $('#fuVisTitle').textContent = visWho ? visWho + '的建議' : '來訪與看診' + (vis.length ? '（' + vis.length + '）' : '');
   /* 全部：收合成一行，點了才展開；選了某一位：直接展開，方便一次看完 */
   const rows = visWho ? vis.filter(v => hasAdvice(v) && whoOf(v) === visWho) : vis;
   $('#fuVisits').innerHTML = (rows.slice(0, visMax).map(v => `<details class="vcard" data-vid="${esc(v.id)}"${visWho || visOpen.has(v.id) ? ' open' : ''}><summary>${headHtml(v)}${prevHtml(v)}</summary><div class="vbody">${bodyHtml(v)}${actions(v)}</div></details>`).join('')
@@ -2869,7 +2903,7 @@ function showTab(name) {
   $('#paneCare').hidden = fu || ana; $('#paneFu').hidden = !fu; $('#paneAna').hidden = !ana;
   document.querySelectorAll('#tabs .tab').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   document.body.classList.toggle('fuon', fu);
-  if (fu) { $('#fuHint').textContent = ''; if (fuReady) renderFu(); else renderFuSheet(); } else { freshVis.clear(); advHit = ''; }
+  if (fu) { $('#fuHint').textContent = ''; if (fuReady) renderFu(); else renderFuSheet(); } else { freshVis.clear(); advHit = ''; nxOpen = false; document.querySelectorAll('#fuSheet details').forEach(d => { d.open = false; }); } /* 離開再回來就恢復成收合 */
   if (ana) { $('#anaHint').textContent = ''; renderAna(); }
   window.scrollTo(0, 0);
 }
@@ -2989,6 +3023,8 @@ $('#fuVisits').addEventListener('click', onVisClick);
 /* 記住展開狀態（toggle 不會往上傳，所以用 capture） */
 $('#fuSheet').addEventListener('toggle', e => {
   const d = e.target; if (!d.isConnected) return;
+  if (d.id === 'nxMore') nxOpen = d.open;
+  if (d.classList.contains('fcg') && d.open) renderFu(); /* 點開才算看過 */
   if (d.dataset.vid && !visWho) d.open ? visOpen.add(d.dataset.vid) : visOpen.delete(d.dataset.vid);
 }, true);
 $('#veSave').addEventListener('click', async () => {
@@ -3006,7 +3042,7 @@ $('#veDel').addEventListener('click', async () => {
 async function setLive(id, on) {
   const v = visits.find(x => x.id === id); if (!v || !canEditVis()) return false;
   const ref = doc(fs, 'visits', id);
-  try { await settle(setDoc(ref, { live: on }, { merge: true })); undoId = null; undoRestore = () => setDoc(ref, { live: !on }, { merge: true }); showToast(on ? '已放回「現在照這樣做」' : '已移到以前的紀錄'); return true; }
+  try { await settle(setDoc(ref, { live: on }, { merge: true })); undoId = null; undoRestore = () => setDoc(ref, { live: !on }, { merge: true }); showToast(on ? '已放回「醫護交代的事」' : '已移到以前的紀錄'); return true; }
   catch (er) { showToast(denied(er) ? '沒有權限修改這筆紀錄' : '儲存失敗，請稍後再試', true); return false; }
 }
 /* 挑重點：把全文拆成一行一行，點要照做的；沒點的留在全文 */
@@ -3108,7 +3144,7 @@ $('#log').addEventListener('click', e => { const b = e.target.closest('[data-nde
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) showTab(b.dataset.tab); });
 
 
-/* ---------- 記錄來訪／回診 ---------- */
+/* ---------- 記下醫護說的話 ---------- */
 const nvW = () => NV_WHO.find(w => w.id === nv.who);
 const nvName = () => { const w = nvW(); return w.role === 'doctor' ? ($('#nvDoc').value === '__other' ? $('#nvDocOther').value.trim() : $('#nvDoc').value) : w.id === 'other' ? $('#nvOther').value.trim() || '其他' : w.name; };
 const nvSame = () => curVis().filter(v => whoOf(v) === nvName());
@@ -3202,7 +3238,8 @@ $('#nvSave').addEventListener('click', async () => {
       await u.commit();
     };
     showToast(bare ? '已記錄回診看完了' : '已儲存' + who + (text ? '的建議' : '的回答'));
-    const el = document.getElementById('adv-' + vid); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (text) $('#gNow').open = true; /* 剛存好的建議直接看得到 */
+    const el = document.getElementById('adv-' + vid); if (el) { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
   } catch (e) { console.error('nvSave', e); hint.textContent = denied(e) ? '沒有權限儲存，請確認你在家人名單中。' : '儲存失敗（' + (e && (e.code || e.message) || '未知') + '），請把這行文字告訴我。'; }
   nvBusy = false; $('#nvSave').disabled = false;
 });
