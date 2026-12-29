@@ -111,14 +111,19 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 @keyframes flash{0%,40%{background:color-mix(in srgb,#2f6fa8 22%,transparent)}100%{background:transparent}}
 </style>
 <div id="waitBars"></div>
-<button type="button" class="rembar" id="remBar" hidden></button>
+<div class="caregrid">
+<aside class="careside" aria-label="要注意的事">
+  <details class="fuwarn" id="warnBar" hidden><summary><span id="warnTitle"></span></summary><div id="warnList"></div></details>
+  <button type="button" class="rembar" id="remBar" hidden></button>
+</aside>
+<div class="caremain">
 
 <style>
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .key{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:96px;padding:14px 14px 12px;border:0;border-radius:16px;background:var(--c);color:#fff;text-align:left;box-shadow:0 2px 0 rgba(0,0,0,.12) inset,0 1px 2px rgba(0,0,0,.1);transition:transform .12s}
 .key:active{transform:scale(.97)}
 .key b{font-size:20px;line-height:1.2}
-.key span{font-size:13px;opacity:.92}
+.key span{font-size:14px;opacity:.95}
 .key em{margin-top:4px;font-style:normal;font-size:13px;background:rgba(255,255,255,.25);border-radius:99px;padding:0 8px}
 .add{background:transparent;color:var(--mute);border:2px dashed var(--line);box-shadow:none;align-items:center;justify-content:center}
 .add b{font-size:16px;font-weight:500}
@@ -151,10 +156,10 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .more{display:block;margin:16px auto;height:44px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
 </style>
 <style>
-.symrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.symrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .fld[hidden]{display:none}
 .symbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:72px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel);text-align:left}
-.symbtn b{font-size:17px}.symbtn span{font-size:13px;color:var(--mute)}
+.symbtn b{font-size:17px}.symbtn span{font-size:14px;color:var(--mute)}
 .visday{border-bottom:1px solid var(--line);padding:10px 0}
 .visd{font-weight:700;font-size:16px}
 .visday ul{margin:4px 0;padding-left:18px;font-size:15px}
@@ -175,9 +180,11 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
     <button class="symbtn" id="saltOpen"><b>🧂 今日加鹽</b><span id="saltToday">今天尚未加鹽</span></button>
     <button class="symbtn" id="symOpen"><b>🩺 今日狀況</b><span id="symToday">今天尚未記錄</span></button>
     <button class="symbtn" id="noteOpen"><b>📝 照護紀錄</b><span id="noteToday">今天尚未寫</span></button>
-    <button class="symbtn" id="visitOpen"><b>📋 回診摘要</b><span>查看、列印或存成 PDF</span></button>
+    <button class="symbtn wide" id="visitOpen"><b>🖨️ 每日總表／列印 PDF</b><span>查看或列印每天的明細</span></button>
   </div>
 </section>
+</div>
+</div>
 <section aria-label="紀錄">
   <div class="lhead"><h2>完整紀錄</h2><button id="xlOpen">轉出 Excel</button></div>
   <div class="bar" id="filters"></div>
@@ -199,11 +206,14 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 <div class="fupane" id="fuSheet">
   <div class="card">
     <h3 id="fuTitle">回診交接</h3>
+    <div class="fucols"><div class="fucol">
     <div class="rule nxcard" id="fuNext"></div>
-    <details class="fcg" id="gNow"><summary><span class="gic" aria-hidden="true">✅</span><span class="fct"><b>醫護交代的事<span class="advnew" id="gNowNew" hidden>新</span></b><span class="sub" id="gNowPv"></span></span><span class="fcn" id="gNowN"></span></summary><div id="fuNow"></div></details>
-    <div class="fuwarn" id="fuWarn" hidden></div>
     <details class="fcg" id="gAsk"><summary><span class="gic" aria-hidden="true">❓</span><span class="fct"><b>還沒問的事</b><span class="sub" id="gAskPv"></span></span><span class="fcn" id="gAskN"></span></summary><div id="fuLists"></div></details>
     <div class="hint" id="fuHint" role="status"></div>
+    </div><div class="fucol">
+    <div class="fuwarn" id="fuWarn" hidden></div>
+    <details class="fcg" id="gNow"><summary><span class="gic" aria-hidden="true">✅</span><span class="fct"><b>醫護交代的事<span class="advnew" id="gNowNew" hidden>新</span></b><span class="sub" id="gNowPv"></span></span><span class="fcn" id="gNowN"></span></summary><div id="fuNow"></div></details>
+    </div></div>
     <details class="fcg" id="gPast"><summary><span class="gic" aria-hidden="true">📁</span><span class="fct"><b>以前的紀錄<span class="advnew" id="gPastNew" hidden>新</span></b><span class="sub" id="gPastPv"></span></span><span class="fcn" id="gPastN"></span></summary>
     <div class="fugrp" id="fuVisGrp"><h4 class="fuh4" id="fuVisTitle">以前的來訪與看診</h4><div id="fuWhoBox" hidden><div class="sub">點名字，只看那一位的建議</div><div class="whochips" id="fuWho"></div></div><div id="fuVisits"></div></div>
     <details class="fuhist" id="fuHist"></details>
@@ -467,12 +477,20 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 </div>
 
 <style>
-.bpr{display:grid;grid-template-columns:5.2em 52px minmax(0,1fr) 52px;align-items:center;gap:8px;margin-top:10px}
-.bpr label{font-size:15px;font-weight:700;line-height:1.2}.bpr label small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
-.bpr button{height:56px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-size:26px}
-.bpr input{height:64px;width:100%;text-align:center;font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
-.bpr input::placeholder{font-size:16px;font-weight:400;color:var(--mute)}
-.bpr input:focus{border-color:var(--deep);outline:none}
+.bpgrid{display:grid;gap:12px;margin-top:10px}.bpfs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bpr{display:grid;grid-template-columns:3.4em minmax(0,1fr);align-items:center;gap:4px;min-height:58px;padding:2px 10px;border:2px solid var(--line);border-radius:14px;cursor:pointer}
+.bpr.cur{border-color:var(--deep);box-shadow:0 0 0 2px var(--deep)}
+.bpr label{font-size:15px;font-weight:700;line-height:1.2;cursor:pointer}.bpr label small{display:none}
+.bpr input{width:100%;height:50px;padding:0;border:0;background:none;text-align:right;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);cursor:pointer;outline:none}
+.bpr input::placeholder{font-size:14px;font-weight:400;color:var(--mute);opacity:1}
+.bparm{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px}.bparm .qty{margin:0}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pad button{height:52px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-size:26px;font-weight:700;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.pad button:active{background:var(--line)}.pad .t{font-size:16px}
+.bpgo{display:grid;gap:10px;margin-top:10px}.bpgo button{margin:0}
+@media(min-width:600px){#bpSheet .card{width:min(760px,calc(100% - 32px))}.bpgrid{grid-template-columns:1fr 1fr;gap:18px;align-items:start}.bpfs{grid-template-columns:1fr}
+  .bpr{grid-template-columns:7em minmax(0,1fr);min-height:66px;padding:2px 14px}.bpr label{font-size:17px}.bpr label small{display:block;font-weight:400;font-size:13px;color:var(--mute)}.bpr input{font-size:36px}.bpr input::placeholder{font-size:16px}
+  .pad button{height:68px;font-size:30px}.pad .t{font-size:17px}.bpgo{grid-template-columns:1fr 1fr}}
 .bpsum{text-align:center;margin-top:12px;font-size:17px;font-weight:700;color:var(--lv)}
 .bpsum small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
 .row.bphi{background:color-mix(in srgb,#c62828 8%,transparent);border-radius:10px;padding-inline:8px;margin-inline:-8px}
@@ -481,21 +499,23 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
   <div class="card">
     <h3 id="bpTitle"><i></i><span></span></h3>
     <div class="sub" id="bpLast"></div>
-    <div class="bpr"><label for="bpSys">收縮壓<small>上面的數字</small></label><button data-b="sys" data-s="-1" aria-label="收縮壓減 1">−</button><input id="bpSys" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"><button data-b="sys" data-s="1" aria-label="收縮壓加 1">＋</button></div>
-    <div class="bpr"><label for="bpDia">舒張壓<small>下面的數字</small></label><button data-b="dia" data-s="-1" aria-label="舒張壓減 1">−</button><input id="bpDia" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"><button data-b="dia" data-s="1" aria-label="舒張壓加 1">＋</button></div>
-    <div class="bpr"><label for="bpSpo">血氧<small>SpO₂ %，可不填</small></label><button data-b="spo" data-s="-1" aria-label="血氧減 1">−</button><input id="bpSpo" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"><button data-b="spo" data-s="1" aria-label="血氧加 1">＋</button></div>
-    <div class="bpr"><label for="bpPul">脈搏<small>心跳，可不填</small></label><button data-b="pul" data-s="-1" aria-label="脈搏減 1">−</button><input id="bpPul" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"><button data-b="pul" data-s="1" aria-label="脈搏加 1">＋</button></div>
-    <div class="bpsum" id="bpSum"></div>
-    <div class="lab">量測位置</div>
-    <div class="qty" id="bpArm"></div>
+    <div class="bpgrid"><div>
+      <div class="bpfs">
+      <div class="bpr" data-bf="bpSys"><label for="bpSys">收縮壓<small>上面的數字</small></label><input id="bpSys" readonly inputmode="none" autocomplete="off"></div>
+      <div class="bpr" data-bf="bpDia"><label for="bpDia">舒張壓<small>下面的數字</small></label><input id="bpDia" readonly inputmode="none" autocomplete="off"></div>
+      <div class="bpr" data-bf="bpSpo"><label for="bpSpo">血氧<small>SpO₂ %，可不填</small></label><input id="bpSpo" readonly inputmode="none" autocomplete="off"></div>
+      <div class="bpr" data-bf="bpPul"><label for="bpPul">脈搏<small>心跳，可不填</small></label><input id="bpPul" readonly inputmode="none" autocomplete="off"></div>
+      </div>
+      <div class="bparm">量測位置<div class="qty" id="bpArm"></div></div>
+    </div>
+    <div class="pad" id="bpPad" role="group" aria-label="數字鍵"><button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button><button type="button" data-n="5">5</button><button type="button" data-n="6">6</button><button type="button" data-n="7">7</button><button type="button" data-n="8">8</button><button type="button" data-n="9">9</button><button type="button" class="t" data-x="del">⌫ 刪除</button><button type="button" data-n="0">0</button><button type="button" class="t" data-x="next">下一格</button></div></div>
+    <div class="bpsum" id="bpSum" role="status"></div>
+    <div class="hint" id="bpHint" role="status"></div>
+    <div class="bpgo"><button class="big" id="bpSend">以現在時間送出</button><button class="alt" id="bpAtBtn" aria-haspopup="dialog">以指定時間送出（補登）</button></div>
+    <label class="fld">備註（可不填，送出前填）<input id="bpNote" maxlength="120" placeholder="例如：剛吃完降壓藥、有戴氧氣"></label>
     <div class="lab" id="bpRecLab">最近紀錄</div>
     <div class="spark" id="bpSparkBox"><svg id="bpSpark" aria-label="最近血壓變化"></svg></div>
     <div class="trec" id="bpRecent"></div>
-    <label class="fld">備註（可不填）<input id="bpNote" maxlength="120" placeholder="例如：剛吃完降壓藥、有戴氧氣"></label>
-    <div class="hint" id="bpHint"></div>
-    <div class="halfnote" id="bpWill" role="status"></div>
-    <button class="big" id="bpSend">以現在時間送出</button>
-    <button class="alt" id="bpAtBtn" aria-haspopup="dialog">以指定時間送出（補登）</button>
     <button class="ghost" data-close>取消</button>
   </div>
 </div>
@@ -561,7 +581,7 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 </div>
 <div class="sheet" id="visitSheet" role="dialog" aria-modal="true" aria-labelledby="visTitle">
   <div class="card">
-    <h3 id="visTitle">回診摘要</h3>
+    <h3 id="visTitle">每日總表</h3>
     <div class="sub" id="visSub"></div>
     <div class="qty noprint" id="visRange"></div>
     <div id="visSummary"></div>
@@ -710,6 +730,9 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .fuhist{margin-top:16px;font-size:14px}.fuhist summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--mute)}
 .sm{font-size:18px;line-height:1.6}.sm h4{font-size:19px;margin:16px 0 4px;border-bottom:2px solid var(--ink);padding-bottom:2px}
 .sm ol,.sm ul{margin:4px 0;padding-left:1.4em}.sm li{margin:4px 0}
+.sm.xl{font-size:23px}.sm.xl h4{font-size:24px}.sm.xl .meta,.sm.xl .smdet div,.sm.xl .smdet i{font-size:20px}
+#smBig{margin-left:auto;height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--deep);background:var(--bg);color:var(--deep);font-size:15px;font-weight:700}#smBig[aria-pressed=true]{background:var(--deep);color:var(--bg)}
+.smdet summary{display:flex;gap:10px;align-items:baseline;min-height:40px;cursor:pointer;list-style:none}.smdet summary::-webkit-details-marker{display:none}.smdet summary i{margin-left:auto;flex:none;font-style:normal;font-size:15px;color:var(--deep);font-weight:700}.smdet summary i::after{content:' ▸'}.smdet[open] summary i::after{content:' ▾'}.smdet div{font-size:16px;color:var(--mute)}
 .sm .meta{font-size:15px;color:var(--mute)}
 .smwarn{margin-top:12px;border:2px solid var(--acc);border-radius:14px;padding:10px 14px}.sm .smwarn h4{margin:0 0 4px;border:0;color:var(--acc)}
 .nxt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -748,6 +771,20 @@ details.vcard[open] .vprev{display:none}
 .nxmore{margin-top:12px;border-top:1px solid var(--line)}.nxmore>summary{display:flex;align-items:center;min-height:46px;cursor:pointer;list-style:none;font-size:16px}.nxmore>summary::-webkit-details-marker{display:none}.nxmore>summary::after{content:'▸';margin-left:auto;color:var(--mute)}.nxmore[open]>summary::after{content:'▾'}
 .adv .vhead{margin-top:8px}.adv .vhead b{font-weight:500}.adv li{font-weight:500}
 #staffBox{margin-top:10px}#fuGuide{margin:10px 0 0}
+/* ---- 版面：手機和 iPad 直放是單欄；900px 以上（iPad 橫放）左右兩欄，和 WIDE 要一致 ---- */
+.symbtn.wide{grid-column:1/-1;min-height:52px;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between}
+#warnBar{margin:0 0 12px;padding:0 14px}#warnBar>summary{display:flex;align-items:center;gap:10px;min-height:52px;cursor:pointer;list-style:none;color:var(--acc);font-weight:700;font-size:17px;overflow-wrap:anywhere}#warnBar>summary::-webkit-details-marker{display:none}
+#warnBar>summary::after{content:'▸';margin-left:auto}#warnBar[open]>summary::after{content:'▾'}#warnBar[open]{padding-bottom:12px}#warnList>div{padding:8px 0;border-top:1px solid var(--line)}#warnList p{margin:0}.wmeta{display:flex;align-items:center;justify-content:space-between;gap:12px}.wmeta button{flex:none;min-height:44px;padding:0 0 0 16px;border:0;background:none;color:var(--deep);font-size:15px;font-weight:700}.wfull{margin:2px 0 4px;padding:8px 12px;border-radius:10px;background:var(--panel);color:var(--ink);font-size:16px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.fucols{display:flex;flex-direction:column}.fucol{display:contents}#fuNext{order:1}#gNow{order:2}#fuWarn{order:3}#gAsk{order:4}#fuHint{order:5}
+.wprog{width:100%;height:8px;border-radius:99px;background:color-mix(in srgb,#2f6fa8 20%,transparent);overflow:hidden}.wprog i{display:block;height:100%;background:#2f6fa8}
+@media(min-width:600px){.key span{font-size:15px}.key em{font-size:14px}.bar{flex-wrap:wrap}}
+@media(min-width:900px){
+  .wrap{max-width:1120px}.fudock>div{max-width:calc(1120px - 8vw)}#paneAna{max-width:820px;margin-inline:auto}
+  .caregrid,.fucols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:16px;align-items:start}
+  .careside{grid-column:2;grid-row:1}.caremain{grid-column:1;grid-row:1}.symrow{margin-bottom:0}
+  #warnBar>summary{cursor:default}#warnBar>summary::after{display:none}
+  .fucol{display:flex;flex-direction:column;gap:10px}.fucols .fucol>*{margin-top:0}#fuWarn{order:1}
+}
 .docnote span{font-size:13px;font-weight:700;color:#c0392b}
 .docnote p{margin:4px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
@@ -795,7 +832,7 @@ details.vcard[open] .vprev{display:none}
       <div class="lab">哪一天？</div>
       <div class="picks" id="nvDay"></div>
       <label class="fld" id="nvDateBox">日期<input type="date" id="nvDate"></label>
-      <label class="fld"><span id="nvSay"></span><textarea id="nvFull" rows="5" maxlength="2000" placeholder="直接寫，或把 LINE 訊息整段貼上，不用整理"></textarea></label>
+      <label class="fld"><span id="nvSay"></span><textarea id="nvFull" rows="5" maxlength="2000" placeholder="直接寫、貼上 LINE 訊息，或按鍵盤上的麥克風用講的"></textarea></label>
       <div id="nvAsks"></div>
       <label class="fld" id="nvNextBox"><span id="nvNextLab"></span><input type="date" id="nvNext"></label>
       <details class="nvmore" id="nvMore"><summary id="nvMoreT"></summary>
@@ -848,7 +885,7 @@ details.vcard[open] .vprev{display:none}
 
 <div class="sheet" id="smSheet" role="dialog" aria-modal="true" aria-labelledby="smTitle">
   <div class="card">
-    <h3 id="smTitle">回診摘要</h3>
+    <h3 id="smTitle">回診摘要<button type="button" id="smBig" aria-pressed="false">大字模式</button></h3>
     <div id="smPick"></div>
     <div class="sm" id="smBody"></div>
     <div class="hint" id="smHint" role="status"></div>
@@ -1021,7 +1058,7 @@ function renderWaitBars() {
       : `<div class="wbar due"><div><b>${esc(t.name)}：已到時間</b><div class="sub">${esc(hm(s.due))} 起可以再反抽確認</div></div><button data-tube="${esc(t.id)}">現在反抽確認</button></div>`;
   }).join('') + (() => {
     const r = restAt(Date.now()); if (!r) return '';
-    return `<div class="wbar rest"><div><b>灌食後休息中・已鎖定翻身、換尿布、灌食</b><div class="sub">${esc(hm(r.log.at))} 灌食，${esc(hm(r.end))} 自動解除。記錯了？刪除那筆灌食紀錄即可解除</div></div><span class="tnum">剩 ${r.left} 分</span><div class="wbtns"><button data-golog="${esc(r.log.id)}">查看這筆紀錄</button></div></div>`;
+    return `<div class="wbar rest"><div><b>灌食後休息中・已鎖定翻身、換尿布、灌食</b><div class="sub">${esc(hm(r.log.at))} 灌食，${esc(hm(r.end))} 自動解除。記錯了？刪除那筆灌食紀錄即可解除</div></div><span class="tnum">剩 ${r.left} 分</span><div class="wbtns"><button data-golog="${esc(r.log.id)}">查看這筆紀錄</button></div><div class="wprog"><i style="width:${Math.max(0, Math.min(100, Math.round((1 - r.left / FEED_REST.minutes) * 100)))}%"></i></div></div>`;
   })();
 }
 $('#waitBars').addEventListener('click', e => { const g = e.target.closest('[data-golog]'); if (g) return goToLog(g.dataset.golog);
@@ -1452,10 +1489,10 @@ function openBP(id) {
   $('#bpSheet .card').style.setProperty('--c', cur.color || COLORS[0]);
   $('#bpTitle span').textContent = cur.name;
   const r0 = recs[0];
-  $('#bpLast').textContent = r0 ? '上次：' + [isFinite(r0.sys) ? r0.sys + '/' + r0.dia : '', r0.pulse ? '脈搏 ' + r0.pulse : '', isFinite(r0.spo2) ? '血氧 ' + r0.spo2 + '%' : ''].filter(Boolean).join('，') + '（' + shortWhen(r0.at) + '，' + ago(r0.at) + '）・數字先帶入上次的值' : '尚無紀錄，點數字欄位直接輸入';
-  $('#bpSys').value = last ? last.sys : ''; $('#bpDia').value = last ? last.dia : ''; const lastP = recs.find(l => l.pulse);
-  $('#bpPul').value = ''; $('#bpPul').placeholder = lastP ? '上次' + lastP.pulse : '';
-  $('#bpSpo').value = ''; $('#bpSpo').placeholder = lastS ? '上次' + lastS.spo2 : '';
+  $('#bpLast').textContent = r0 ? '上次：' + [isFinite(r0.sys) ? r0.sys + '/' + r0.dia : '', r0.pulse ? '脈搏 ' + r0.pulse : '', isFinite(r0.spo2) ? '血氧 ' + r0.spo2 + '%' : ''].filter(Boolean).join('，') + '（' + shortWhen(r0.at) + '，' + ago(r0.at) + '）' : '尚無紀錄，直接按數字輸入';
+  /* 不帶入上次的數字：只量血氧時，舊的血壓會被當成今天的存進去。上次的數字只用淡字提示 */
+  const lastP = recs.find(l => l.pulse), put = (id, v) => { $('#' + id).value = ''; $('#' + id).placeholder = v ? '上次 ' + v : ''; };
+  put('bpSys', last && last.sys); put('bpDia', last && last.dia); put('bpSpo', lastS && lastS.spo2); put('bpPul', lastP && lastP.pulse); bpGo(0);
   $('#bpNote').value = ''; $('#bpHint').textContent = '';
   renderBP(); openSheet('bpSheet'); requestAnimationFrame(drawBPSpark);
 }
@@ -1464,12 +1501,11 @@ const bpText = () => { const s = bpNum('bpSys'), d = bpNum('bpDia'), p = bpNum('
 function renderBP() {
   const s = bpNum('bpSys'), d = bpNum('bpDia'), p = bpNum('bpPul'), o = bpNum('bpSpo'), card = $('#bpSheet .card');
   const so = o ? spo2Level(o) : null, parts = [];
-  if (s && d) { const lv = bpLevel(s, d); card.style.setProperty('--lv', so && so.alert && !lv.alert ? so.color : lv.color); parts.push(`${esc(s)}/${esc(d)} mmHg・${esc(lv.label)}`); }
+  if (s && d) { const lv = bpLevel(s, d); card.style.setProperty('--lv', so && so.alert && !lv.alert ? so.color : lv.color); parts.push(`血壓・${esc(lv.label)}`); }
   else if (so) card.style.setProperty('--lv', so.color);
   else card.style.setProperty('--lv', 'var(--mute)');
-  const small = [p ? `脈搏 ${esc(p)} 次/分・${esc(pulseLabel(p))}` : '', so ? `血氧 ${esc(o)}%・${esc(so.label.replace('血氧', ''))}` : ''].filter(Boolean).join('　');
-  $('#bpSum').innerHTML = (parts[0] || (so ? '' : '請輸入血壓或血氧')) + (small ? `<small>${small}</small>` : '');
-  $('#bpWill').textContent = (s && d) || o ? '會記錄：' + bpText() : '請先輸入血壓或血氧';
+  const small = [parts[0], so ? `血氧・${esc(so.label.replace('血氧', ''))}` : '', p ? `脈搏・${esc(pulseLabel(p))}` : ''].filter(Boolean).join('　');
+  $('#bpSum').innerHTML = (!!s !== !!d ? '血壓要同時填收縮壓和舒張壓' : s || o ? '會記錄：' + esc(bpText()) : '請輸入血壓或血氧') + (small ? `<small>${small}</small>` : '');
   $('#bpArm').innerHTML = BP_ARMS.map(x => `<button data-arm="${esc(x)}" aria-pressed="${x === bp.arm}">${esc(x)}</button>`).join('');
   const rec = bpLogs(cur.id).slice(0, 5);
   $('#bpRecLab').hidden = !rec.length; $('#bpSparkBox').hidden = !rec.some(l => isFinite(l.sys));
@@ -1491,26 +1527,37 @@ function drawBPSpark() {
     + line('sys', 'var(--ink)') + line('dia', 'var(--mute)')
     + `<text x="${W - 4}" y="12" text-anchor="end" font-size="11" fill="var(--mute)">上線收縮壓・下線舒張壓</text>`;
 }
+/* 九宮格：iPad 沒有九宮格鍵盤，所以自己做。打完一格自動跳下一格，順序照畫面 */
+const BP_F = ['bpSys', 'bpDia', 'bpSpo', 'bpPul']; let bpAt = 0, bpFresh = true; /* bpFresh：剛點到這一格，下一個數字會重新開始 */
+function bpGo(i) { bpAt = i; bpFresh = true; document.querySelectorAll('#bpSheet .bpr').forEach(x => x.classList.toggle('cur', x.dataset.bf === BP_F[i])); }
+const bpFull = v => v.length === 3 || (v.length === 2 && +v[0] >= 3); /* 3～9 開頭的兩位數就完整，1、2 開頭要三位 */
+function bpKey(k) {
+  const el = $('#' + BP_F[bpAt]);
+  if (k === 'next') return bpGo((bpAt + 1) % BP_F.length);
+  $('#bpHint').textContent = '';
+  if (k === 'del') { let t = el; if (!el.value && bpAt) { bpGo(bpAt - 1); t = $('#' + BP_F[bpAt]); } t.value = t.value.slice(0, -1); bpFresh = false; return renderBP(); }
+  if (!bpFresh && bpFull(el.value)) return;
+  const v = (bpFresh ? '' : el.value) + k; if (v === '0') return;
+  el.value = v; bpFresh = false; renderBP();
+  if (bpFull(v) && bpAt < BP_F.length - 1) bpGo(bpAt + 1);
+}
 $('#bpSheet').addEventListener('click', e => {
-  const b = e.target.closest('[data-b]'); if (b) {
-    const id = { sys: 'bpSys', dia: 'bpDia', pul: 'bpPul', spo: 'bpSpo' }[b.dataset.b], base = { sys: 120, dia: 80, pul: 75, spo: 97 }[b.dataset.b];
-    const v = bpNum(id); $('#' + id).value = Math.min(b.dataset.b === 'spo' ? 100 : 300, Math.max(0, (v == null ? base : v) + +b.dataset.s)); $('#bpHint').textContent = ''; return renderBP(); }
+  const k = e.target.closest('#bpPad button'); if (k) return bpKey(k.dataset.n || k.dataset.x);
+  const f = e.target.closest('[data-bf]'); if (f) return bpGo(BP_F.indexOf(f.dataset.bf));
   const a = e.target.closest('[data-arm]'); if (a) { bp.arm = a.dataset.arm; try { localStorage.setItem('care-bp-arm', bp.arm); } catch (er) {} return renderBP(); }
 });
-['bpSys', 'bpDia', 'bpPul', 'bpSpo'].forEach((id, i, arr) => {
-  const el = $('#' + id);
-  el.addEventListener('focus', () => el.select());
-  el.addEventListener('input', () => { el.value = el.value.replace(/[^0-9]/g, '').slice(0, 3); $('#bpHint').textContent = '';
-    renderBP(); if (el.value.length === 3 || (id !== 'bpSys' && el.value.length === 2 && +el.value >= 40)) { const nx = arr[i + 1]; if (nx) $('#' + nx).focus(); } });
-  el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const nx = arr[i + 1]; nx ? $('#' + nx).focus() : el.blur(); } });
+/* 接實體鍵盤或用電腦時，也可以直接打數字 */
+document.addEventListener('keydown', e => {
+  if (!$('#bpSheet').classList.contains('on') || document.querySelectorAll('.sheet.on').length > 1 || e.target.id === 'bpNote' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[0-9]$/.test(e.key)) { e.preventDefault(); bpKey(e.key); } else if (e.key === 'Backspace') { e.preventDefault(); bpKey('del'); }
 });
 /* 數字有問題就顯示提醒，回傳 false */
 function bpOk() {
   const s = bpNum('bpSys'), d = bpNum('bpDia'), p = bpNum('bpPul'), o = bpNum('bpSpo');
   const hasBP = s != null || d != null;
-  const err = !hasBP && o == null ? '請輸入血壓或血氧' : o != null && (o < 50 || o > 100) ? '血氧數字看起來不對（50～100）' : !hasBP ? ''
+  const err = !hasBP && o == null ? '請輸入血壓或血氧' : o != null && (o < 50 || o > 100) ? '血氧數字看起來不對（50～100）' : p != null && (p < 30 || p > 220) ? '脈搏數字看起來不對（30～220）' : !hasBP ? ''
     : !s || !d ? '血壓要同時填收縮壓和舒張壓' : s < 50 || s > 260 ? '收縮壓數字看起來不對（50～260）' : d < 30 || d > 160 ? '舒張壓數字看起來不對（30～160）'
-    : s <= d ? '收縮壓（上）應該比舒張壓（下）大，請確認有沒有填反' : p != null && (p < 30 || p > 220) ? '脈搏數字看起來不對（30～220）' : '';
+    : s <= d ? '收縮壓（上）應該比舒張壓（下）大，請確認有沒有填反' : '';
   $('#bpHint').textContent = err;
   return !err;
 }
@@ -2796,19 +2843,29 @@ function advHtml(v, cur) {
     + `<div class="vhead"><span class="fcat" style="--fc:${r.color}">${esc(r.name)}</span><b>${esc(md(v.at))}</b>${v.who && v.who !== r.name ? `<span class="sub">${esc(v.who)}</span>` : ''}${freshVis.has(v.id) ? '<span class="advnew">新</span>' : ''}${old ? '<span class="sub">較早的建議</span>' : ''}</div>` /* 先看要做什麼，再看是誰哪天說的 */
     + `<div class="advlnk"><button data-advfull="${esc(v.id)}" aria-expanded="${open}">${open ? '收起全文' : '看全文' + (all.length > 1 ? `（${all.length} 項）` : '')}</button>${canEditVis() ? `<button data-advpick="${esc(v.id)}">${pts.length ? '修改重點' : '挑重點'}</button>` : ''}</div></div>`;
 }
-/* 首頁「今天記得」：一天一條，要注意的排前面；有新建議的那天從頭開始輪 */
+/* 首頁：要注意的事全部列在 #warnBar；「今天記得」一天一條要做的事，有新建議的那天從頭開始輪 */
 const dayNo = t => Math.round(Date.parse(dayKey(t) + 'T00:00Z') / 864e5);
+const warnOpen = new Set();
 function renderRem() {
   const cur = curVis().sort(byNew), no = [], yes = [];
   cur.forEach(v => { const old = isOlder(v, cur), from = visName(v) + ' ' + md(v.at);
-    ptsOf(v).forEach(p => { if (p.k === 'no') no.push({ id: 'adv-' + v.id, t: p.t, from }); else if (!old) yes.push({ id: 'adv-' + v.id, t: p.t, from }); });
+    ptsOf(v).forEach(p => { if (p.k === 'no') no.push({ k: v.id + '|' + p.t, t: p.t, from, full: vText(v).trim() }); else if (!old) yes.push({ id: 'adv-' + v.id, t: p.t, from }); });
     if (!old) restOf(v).slice(0, 1).forEach(t => yes.push({ id: 'adv-' + v.id, t: cutTxt(t, 60), from })); });
   fuOpen().filter(isCare).forEach(f => yes.push({ id: 'fu-' + f.id, t: cutTxt(f.text, 60), from: (f.source || '護理師') + ' ' + md(f.at || f.created) }));
-  const list = [...no, ...yes], el = $('#remBar'); el.hidden = !list.length; if (!list.length) return;
+  $('#warnBar').hidden = !no.length;
+  $('#warnTitle').textContent = '⚠ ' + (WIDE.matches ? '不能做、要注意的事' : no.length === 1 ? no[0].t : no.length + ' 件不能做、要注意的事');
+  $('#warnList').innerHTML = no.map(x => { const more = x.full && x.full !== x.t.trim(), on = more && warnOpen.has(x.k); /* 每 30 秒會重畫，展開的要記住 */
+    return `<div><p>${esc(x.t)}</p><div class="wmeta"><span class="sub">${esc(x.from)}</span>${more ? `<button type="button" data-warnfull="${esc(x.k)}" aria-expanded="${on}" aria-label="${on ? '收起全文' : '看全文'}：${esc(x.t)}">${on ? '收起全文' : '看全文'}</button>` : ''}</div>${on ? `<div class="wfull">${esc(x.full)}</div>` : ''}</div>`; }).join('');
+  const list = yes, el = $('#remBar'); el.hidden = !list.length; if (!list.length) return;
   const start = cur.length ? Math.max(...cur.map(v => v.created || v.at || 0)) : 0;
   const x = list[Math.max(0, dayNo(Date.now()) - dayNo(start)) % list.length];
   el.dataset.go = x.id; el.innerHTML = `<span class="sub">今天記得</span><b>${esc(x.t)}</b><span class="sub">${esc(x.from)}</span>`;
 }
+$('#warnList').addEventListener('click', e => {
+  const b = e.target.closest('[data-warnfull]'); if (!b) return;
+  const k = b.dataset.warnfull; warnOpen.has(k) ? warnOpen.delete(k) : warnOpen.add(k); renderRem();
+  const n = [...document.querySelectorAll('[data-warnfull]')].find(x => x.dataset.warnfull === k); if (n) n.focus({ preventScroll: true });
+});
 $('#remBar').addEventListener('click', () => { const id = $('#remBar').dataset.go; advHit = id.replace(/^(adv|fu)-/, ''); showTab('fu'); const el = document.getElementById(id); if (el) { el.closest('.fcg').open = true; el.scrollIntoView({ block: 'start' }); } }); /* 自動打開那一類 */
 /* 分頁和分類上的「新」：每支手機各自記住看過哪些，點開那一類才算看過 */
 let seenVis = null, visLoaded = false; const freshVis = new Set();
@@ -2897,13 +2954,18 @@ function renderFuSheet() {
   $('#fuDock').hidden = !canEditVis();
   renderStaff();
 }
+/* iPad 橫放空間夠，要注意的事、醫護交代的事、還沒問的事直接打開；直放和手機收合 */
+const WIDE = matchMedia('(min-width:900px)');
+function syncWide(all) { $('#gNow').open = $('#gAsk').open = WIDE.matches; if (all !== false) $('#warnBar').open = WIDE.matches; }
+WIDE.addEventListener('change', () => { syncWide(); renderFu(); }); syncWide();
+$('#warnBar').firstElementChild.addEventListener('click', e => { if (WIDE.matches) e.preventDefault(); });
 function showTab(name) {
   if (name === 'ana' && !canFu()) name = 'care';
   const fu = name === 'fu', ana = name === 'ana';
   $('#paneCare').hidden = fu || ana; $('#paneFu').hidden = !fu; $('#paneAna').hidden = !ana;
   document.querySelectorAll('#tabs .tab').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   document.body.classList.toggle('fuon', fu);
-  if (fu) { $('#fuHint').textContent = ''; if (fuReady) renderFu(); else renderFuSheet(); } else { freshVis.clear(); advHit = ''; nxOpen = false; document.querySelectorAll('#fuSheet details').forEach(d => { d.open = false; }); } /* 離開再回來就恢復成收合 */
+  if (fu) { $('#fuHint').textContent = ''; if (fuReady) renderFu(); else renderFuSheet(); } else { freshVis.clear(); advHit = ''; nxOpen = false; document.querySelectorAll('#fuSheet details').forEach(d => { d.open = false; }); syncWide(false); } /* 離開再回來就恢復成收合 */
   if (ana) { $('#anaHint').textContent = ''; renderAna(); }
   window.scrollTo(0, 0);
 }
@@ -3382,32 +3444,34 @@ function buildSummary() {
   const days = Math.max(1, Math.round((now - from) / 864e5)), dayList = Array.from({ length: days }, (_, i) => daysAgo(i));
   const parts = [], add = (h, arr, x = {}) => { if (arr.length) parts.push({ h, arr, ...x }); };
   const warn = [], stat = [], fine = [], when = l => `${md(l.at).split('（')[0]} ${hm(l.at)}`, top = (a, f) => a.reduce((x, y) => f(y) > f(x) ? y : x);
+  /* 異常的項目可以點開看每一次；複製的文字只有第一行 */
+  const dets = new Map(), bad1 = (t, a, f) => { warn.push(t); dets.set(t, a.map(l => `${when(l)}　${f(l)}${l.note ? '・' + l.note : ''}`)); };
   const tp = L.filter(l => l.kind === 'temp' && isFinite(l.value)), fv = tp.filter(isFever);
   if (tp.length) {
     const mx = top(tp, l => l.value), mild = tp.filter(l => tempLevel(l.value).label === '微燒').length;
-    if (fv.length) warn.push(`發燒 ${fv.length} 次，最高 ${fmtT(mx.value)}°C（${when(mx)}）`); else fine.push('沒有發燒');
+    if (fv.length) bad1(`發燒 ${fv.length} 次，最高 ${fmtT(mx.value)}°C（${when(mx)}）`, fv, l => fmtT(l.value) + '°C'); else fine.push('沒有發燒');
     stat.push(`體溫：量 ${tp.length} 次` + (fv.length ? '' : `，最高 ${fmtT(mx.value)}°C`) + (mild ? `，微燒 ${mild} 次` : ''));
   } else { fine.push('體溫沒有量'); stat.push('體溫：沒有量'); }
   const bpL = L.filter(l => l.kind === 'bp' && isFinite(l.sys));
   if (bpL.length) {
     const bad = bpL.filter(l => bpLevel(l.sys, l.dia).alert), low = bad.filter(l => bpLevel(l.sys, l.dia).label === '偏低'), high = bad.filter(l => !low.includes(l));
     const sy = bpL.map(l => l.sys), di = bpL.map(l => l.dia), show = l => `${l.sys}/${l.dia}（${when(l)}）`;
-    if (high.length) warn.push(`血壓高於標準 ${high.length} 次，最高 ${show(top(high, l => l.sys))}`);
-    if (low.length) warn.push(`血壓低於標準 ${low.length} 次，最低 ${show(top(low, l => -l.sys))}`);
+    if (high.length) bad1(`血壓高於標準 ${high.length} 次，最高 ${show(top(high, l => l.sys))}`, high, l => l.sys + '/' + l.dia);
+    if (low.length) bad1(`血壓低於標準 ${low.length} 次，最低 ${show(top(low, l => -l.sys))}`, low, l => l.sys + '/' + l.dia);
     if (!bad.length) fine.push('血壓沒有異常');
     stat.push(`血壓：量 ${bpL.length} 次，收縮壓 ${Math.min(...sy)}～${Math.max(...sy)}，舒張壓 ${Math.min(...di)}～${Math.max(...di)}`);
   } else { fine.push('血壓沒有量'); stat.push('血壓：沒有量'); }
   const sp = L.filter(l => l.kind === 'bp' && isFinite(l.spo2)), spBad = sp.filter(l => spo2Level(l.spo2).alert);
   if (sp.length) {
     const mn = top(sp, l => -l.spo2);
-    if (spBad.length) warn.push(`血氧偏低 ${spBad.length} 次，最低 ${mn.spo2}%（${when(mn)}）`); else fine.push('血氧沒有異常');
+    if (spBad.length) bad1(`血氧偏低 ${spBad.length} 次，最低 ${mn.spo2}%（${when(mn)}）`, spBad, l => l.spo2 + '%'); else fine.push('血氧沒有異常');
     stat.push(`血氧：量 ${sp.length} 次` + (spBad.length ? '' : `，最低 ${mn.spo2}%`));
   } else { fine.push('血氧沒有量'); stat.push('血氧：沒有量'); }
   const countItems = re => { const m = {}, ds = {}; tasks.filter(t => re.test(t.name || '')).forEach(t => L.filter(l => l.taskId === t.id && Array.isArray(l.items)).forEach(l => l.items.forEach(x => { m[x] = (m[x] || 0) + 1; (ds[x] = ds[x] || new Set()).add(dayKey(l.at)); }))); return [m, ds]; };
   const [st, sd] = countItems(/大便|便便|排便/);
   if (Object.keys(st).length) stat.push('排便：' + Object.entries(st).map(([k, v]) => `${k} ${v} 次（${sd[k].size} 天）`).join('、'));
   const fd = tasks.filter(isTube).flatMap(t => L.filter(l => l.taskId === t.id));
-  if (fd.length) { const w = fd.filter(l => l.kind === 'check').length; if (w) warn.push(`灌食前反抽有殘留 ${w} 次`); stat.push(`管灌：灌食 ${fd.filter(l => l.kind === 'feed').length} 次` + (w ? '' : '，反抽都正常')); }
+  if (fd.length) { const ck = fd.filter(l => l.kind === 'check').sort((a, b) => b.at - a.at), w = ck.length; if (w) bad1(`灌食前反抽有殘留 ${w} 次`, ck, l => (l.residual != null ? '抽出 ' + l.residual + ' ml' : '沒有記抽出量') + (l.curd ? '，豆花狀' : '')); stat.push(`管灌：灌食 ${fd.filter(l => l.kind === 'feed').length} 次` + (w ? '' : '，反抽都正常')); }
   const sym = {}; /* 今日狀況勾選的症狀，算天數 */
   symLogs().filter(l => l.at >= from && l.at <= now).forEach(l => l.items.forEach(x => { (sym[x] = sym[x] || new Set()).add(dayKey(l.at)); }));
   const symA = Object.entries(sym).sort((a, b) => b[1].size - a[1].size).map(([k, v]) => `${k} ${v.size} 天`);
@@ -3427,13 +3491,13 @@ function buildSummary() {
   add('目前的照護方式', [...cur.filter(v => !isOlder(v, cur) || ptsOf(v).some(p => p.k === 'no')).flatMap(v => [...ptsOf(v).filter(p => p.k === 'no' || !isOlder(v, cur)).map(p => p.t), ...(isOlder(v, cur) ? [] : restOf(v).slice(0, 2).map(t => cutTxt(t, 80)))].map(t => `${t}（${visName(v)} ${md(v.at)}）`)),
     ...fuOpen().filter(isCare).map(f => f.text + (f.result ? `（${f.result}）` : ''))]);
   const head = (smWho ? smWho + '　' : '') + `${md(from)} ～ ${md(now)}（${days} 天）`;
-  const html = `<div class="meta">${esc(head)}</div>` + parts.map(p => { const t = p.ol ? 'ol' : 'ul'; return `<section${p.warn ? ' class="smwarn"' : ''}><h4>${esc(p.h)}</h4><${t}>${p.arr.map(x => `<li>${esc(x)}</li>`).join('')}</${t}></section>`; }).join('');
+  const html = `<div class="meta">${esc(head)}</div>` + parts.map(p => { const t = p.ol ? 'ol' : 'ul'; return `<section${p.warn ? ' class="smwarn"' : ''}><h4>${esc(p.h)}</h4><${t}>${p.arr.map(x => p.warn && dets.has(x) ? `<li><details class="smdet"><summary><span>${esc(x)}</span><i>明細</i></summary>${dets.get(x).map(y => `<div>${esc(y)}</div>`).join('')}</details></li>` : `<li>${esc(x)}</li>`).join('')}</${t}></section>`; }).join('');
   const text = '回診摘要　' + head + '\n' + parts.map(p => '\n■ ' + p.h + '\n' + p.arr.map((x, i) => (p.ol ? (i + 1) + '. ' : '・') + x).join('\n')).join('\n');
   return { html, text };
 }
 let smText = '';
 const smDocs = () => [...new Set([...plans().map(p => p.doc), ...wentVis().map(v => v.who), ...fuTell().map(f => f.doc)])].filter(Boolean);
-function renderSm() { const x = buildSummary(), ds = smDocs(), l = lastWent(smWho); smText = x.text; $('#smBody').innerHTML = x.html; $('#smHint').textContent = '';
+function renderSm() { const x = buildSummary(), ds = smDocs(), l = lastWent(smWho); smText = x.text; $('#smBody').innerHTML = x.html; $('#smHint').textContent = ''; $('#smBack').textContent = canFu() && fuTell().some(f => forDoc(f, smWho)) ? '記錄醫生回覆' : '回到交接清單';
   $('#smPick').innerHTML = (ds.length > 1 ? `<div class="lab">這次給哪位醫生看？</div><div class="picks">${[...ds, ''].map(n => `<button data-sw="${esc(n)}" aria-pressed="${n === smWho}">${esc(n || '不分醫生')}</button>`).join('')}</div>` : '')
     + `<div class="sub" style="margin-top:8px">${l ? `從上次${smWho ? '看' + esc(smWho) : '回診'}（${esc(md(l))}）開始整理` : `沒有${smWho ? '看' + esc(smWho) : '回診'}的紀錄，先整理最近 30 天`}</div>`; }
 $('#smPick').addEventListener('click', e => { const b = e.target.closest('[data-sw]'); if (b) { smWho = b.dataset.sw; renderSm(); } });
@@ -3442,12 +3506,13 @@ $('#smCopy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(smText); $('#smHint').textContent = '已複製，可以貼到 LINE 或記事本'; $('#smHint').style.color = 'var(--deep)'; }
   catch (e) { $('#smHint').textContent = '這個瀏覽器不能自動複製，請長按上面的文字手動選取'; $('#smHint').style.color = 'var(--acc)'; }
 });
-$('#smBack').addEventListener('click', () => { closeSheet(); openFu(); });
+$('#smBack').addEventListener('click', () => { closeSheet(); openFu(); if (fuAsks().length) { $('#gAsk').open = true; $('#gAsk').scrollIntoView({ block: 'start' }); } });
+$('#smBig').addEventListener('click', e => { const on = $('#smBody').classList.toggle('xl'); e.currentTarget.setAttribute('aria-pressed', String(on)); });
 
 onAuthStateChanged(auth, u => {
   unsubs.forEach(f => f()); unsubs = []; tasks = []; logs = []; logsAll = false; mailAuth = null; adminEmails = []; family = false; symDays = []; symCustom = []; saltDays = []; natDays = []; natItems = NUT_DEFAULT;
   me = u;
-  visits = []; fus = []; clinic = null; fuReady = false; handoverEmails = []; seenVis = null; visLoaded = false; freshVis.clear(); $('#remBar').hidden = true; $('#fuNew').hidden = true;
+  visits = []; fus = []; clinic = null; fuReady = false; handoverEmails = []; seenVis = null; visLoaded = false; freshVis.clear(); $('#remBar').hidden = true; $('#warnBar').hidden = true; warnOpen.clear(); $('#fuNew').hidden = true;
   showRoleParts();
   $('#gate').hidden = !!u; $('#main').hidden = !u;
   $('#me').innerHTML = u ? `<b>${esc(u.displayName || u.email)}</b><button id="logout">登出</button>` : '';
