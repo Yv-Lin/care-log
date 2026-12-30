@@ -160,10 +160,14 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 .fld[hidden]{display:none}
 .symbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:72px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel);text-align:left}
 .symbtn b{font-size:17px}.symbtn span{font-size:14px;color:var(--mute)}
-.visday{border-bottom:1px solid var(--line);padding:10px 0}
-.visd{font-weight:700;font-size:16px}
-.visday ul{margin:4px 0;padding-left:18px;font-size:15px}
-.visv{font-size:14px;color:var(--deep);font-weight:500}
+.visday{border-bottom:1px solid var(--line)}
+.visday>summary{display:grid;grid-template-columns:minmax(0,1fr) 16px;gap:2px 10px;align-items:center;min-height:56px;padding:9px 0;cursor:pointer;list-style:none}.visday>summary::-webkit-details-marker{display:none}
+.visday>summary::after{content:'▸';grid-column:2;grid-row:1;color:var(--mute)}.visday[open]>summary::after{content:'▾'}
+.visd{font-weight:700;font-size:17px}.vist{grid-column:1;font-size:16px;line-height:1.5;overflow-wrap:anywhere}.vist>b{display:block;color:var(--acc)}.vist .sub{display:block;margin:0}
+.visin{padding:2px 0 12px;font-size:16px}.visin>div{display:grid;grid-template-columns:3em minmax(0,1fr);gap:12px;padding:5px 0;overflow-wrap:anywhere}.visin>div>span:first-child{color:var(--mute)}.visin ul{margin:0;padding:0;list-style:none}.visin button{min-height:44px;padding:0 10px;border:0;background:none;color:var(--acc);font-size:15px}
+#visXl{margin:12px 0}#visXl .two button{margin:0;padding:0 8px;height:52px;font-size:min(17px,4.4vw)}#visXlInfo{margin-top:8px;overflow-wrap:anywhere}
+#visBad{width:100%;min-height:48px;margin:12px 0 4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;font-weight:700}#visBad[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(min-width:600px){.visday>summary{grid-template-columns:7em minmax(0,1fr) 16px}.vist{grid-column:2;grid-row:1}.visday>summary::after{grid-column:3}.visin{padding-left:calc(7em + 6px)}}
 .visum{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .optx{margin-left:8px;padding:2px 8px;border-radius:99px;background:var(--panel);color:var(--acc);font-size:13px;font-weight:500;display:inline-block}
 @media print{
@@ -180,7 +184,7 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
     <button class="symbtn" id="saltOpen"><b>🧂 今日加鹽</b><span id="saltToday">今天尚未加鹽</span></button>
     <button class="symbtn" id="symOpen"><b>🩺 今日狀況</b><span id="symToday">今天尚未記錄</span></button>
     <button class="symbtn" id="noteOpen"><b>📝 照護紀錄</b><span id="noteToday">今天尚未寫</span></button>
-    <button class="symbtn wide" id="visitOpen"><b>🖨️ 每日總表／列印 PDF</b><span>查看或列印每天的明細</span></button>
+    <button class="symbtn wide" id="visitOpen"><b id="visitName">📊 每日總表</b><span id="visitTip">查看每天的明細</span></button>
   </div>
 </section>
 </div>
@@ -584,9 +588,15 @@ body.fuon .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
     <h3 id="visTitle">每日總表</h3>
     <div class="sub" id="visSub"></div>
     <div class="qty noprint" id="visRange"></div>
-    <div id="visSummary"></div>
+    <div class="noprint" id="visXl" hidden>
+      <div class="two"><button class="big" id="visMail">寄 Excel 給管理者</button><button class="alt" id="visDown">只下載 Excel</button></div>
+      <div class="sub" id="visXlInfo"></div>
+      <div class="hint" id="visHint" role="status"></div>
+    </div>
+    <button type="button" class="noprint" id="visBad" aria-pressed="false" hidden></button>
     <div id="visBody"></div>
-    <button class="alt noprint" id="visPrint">列印 / 存成 PDF</button>
+    <div class="lab">這段期間統計</div>
+    <div id="visSummary"></div>
     <button class="ghost noprint" data-close>關閉</button>
   </div>
 </div>
@@ -997,7 +1007,7 @@ let family = false;   /* 只有家人讀得到 config/admin，讀不到就當作
 const todayStart = () => { const n = Date.now(); return n - (n + 8 * 36e5) % 864e5; };
 const canDelete = l => l.kind === 'note' ? isAdmin() || (!!me && l.by === me.uid) /* 文字紀錄：自己的不限日期，和規則一致 */ : isAdmin() || ((family || (!!me && l.by === me.uid)) && l.created >= todayStart());
 const isAdmin = () => !!(me && me.email && adminEmails.includes(me.email.toLowerCase()));
-const showRoleParts = () => { document.querySelectorAll('.savep').forEach(d => { d.hidden = !isAdmin(); }); $('#xlOpen').hidden = !isAdmin(); $('#anaTab').hidden = !canFu(); if (!canFu() && !$('#paneAna').hidden) showTab('care'); };
+const showRoleParts = () => { document.querySelectorAll('.savep').forEach(d => { d.hidden = !isAdmin(); }); $('#xlOpen').hidden = !isAdmin(); $('#visXl').hidden = !isAdmin(); $('#visitName').textContent = isAdmin() ? '📊 每日總表／轉出 Excel' : '📊 每日總表'; $('#visitTip').textContent = isAdmin() ? '查看每天的明細，或寄給管理者' : '查看每天的明細'; $('#anaTab').hidden = !canFu(); if (!canFu() && !$('#paneAna').hidden) showTab('care'); };
 const opts = t => Array.isArray(t && t.options) ? t.options : [];
 const presets = t => Array.isArray(t && t.presets) ? t.presets : [];
 const lastOf = id => logs.find(l => l.taskId === id && l.kind !== 'check');
@@ -2113,10 +2123,10 @@ $('#tAdd').addEventListener('click', async () => {
 const EXCEL_LIB = { src: 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js', integrity: 'sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz' };
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const XL_RANGES = [['today', '今天', 1], ['week', '近 7 天', 7], ['month', '近 30 天', 30], ['all', '全部', 0]];
-let mailAuth = null, xlBusy = false, xlQuick = 'week', excelLib = null;
+let mailAuth = null, xlBusy = false, xlVis = false, /* xlVis：這次是從「每日總表」轉出 */ xlQuick = 'week', excelLib = null;
 
-const xlMsg = (m, ok) => { const h = $('#xlHint'); h.textContent = m; h.style.color = ok ? 'var(--deep)' : 'var(--acc)';
-  if (m && !xlBusy && !$('#xlSheet').classList.contains('on')) status(m, !ok); };
+const xlMsg = (m, ok) => { const h = $(xlVis ? '#visHint' : '#xlHint'); h.textContent = m; h.style.color = ok ? 'var(--deep)' : 'var(--acc)';
+  if (m && !xlBusy && !$(xlVis ? '#visitSheet' : '#xlSheet').classList.contains('on')) status(m, !ok); };
 const userMsg = m => Object.assign(new Error(m), { shown: true });
 
 function setRange(id) {
@@ -2145,6 +2155,14 @@ function renderExport() {
   $('#xlMail').disabled = none || !adminEmails.length; $('#xlDown').disabled = none;
 }
 
+/* 每日總表的期間，和畫面上選的一樣（包含今天） */
+const visXlRange = () => ({ from: visRange ? new Date(dayKey(Date.now() - (visRange - 1) * 864e5) + 'T00:00').getTime() : 0, to: new Date(dayKey(Date.now()) + 'T23:59:59.999').getTime() });
+function renderVisXl() {
+  if (!isAdmin()) return;
+  $('#visXlInfo').textContent = '轉出上面選的期間。會用 ' + (me ? me.email : '') + ' 寄給：' + adminEmails.join('、');
+  $('#visMail').disabled = xlBusy || !adminEmails.length; $('#visDown').disabled = xlBusy;
+}
+
 function loadExcel() {
   return excelLib || (excelLib = new Promise((ok, no) => {
     const s = Object.assign(document.createElement('script'), { src: EXCEL_LIB.src, integrity: EXCEL_LIB.integrity, crossOrigin: 'anonymous' });
@@ -2154,8 +2172,7 @@ function loadExcel() {
   }));
 }
 
-async function exportLogs() {
-  const r = xlRange();
+async function exportLogs(r) {
   let list = loadedRange(r);
   if (!rangeLoaded(r)) {
     const s = await getDocs(query(collection(fs, 'logs'), where('at', '>=', r.from), where('at', '<=', r.to), orderBy('at', 'desc')));
@@ -2181,9 +2198,51 @@ function logLevel(l) {
 }
 const num = v => v != null && isFinite(v) ? +v : null;
 
-async function buildExcel(list) {
+/* 每日總表：一天一列。沒有量、沒有記錄要寫出來，不能留白讓人以為正常 */
+function addDaySheet(wb, list, r) {
+  const ws = wb.addWorksheet('每日總表', { views: [{ state: 'frozen', ySplit: 1 }] });
+  ws.columns = [
+    { header: '日期', key: 'day', width: 12, style: { numFmt: 'yyyy/mm/dd' } },
+    { header: '星期', key: 'wk', width: 6 },
+    { header: '異常', key: 'bad', width: 44 },
+    { header: '飲品攝取 ml', key: 'ml', width: 13 },
+    { header: '攝取達標', key: 'met', width: 30 },
+    { header: '加鹽', key: 'salt', width: 9 },
+    { header: '最高體溫 °C', key: 'temp', width: 13, style: { numFmt: '0.0' } },
+    { header: '血壓（當天最後一次）', key: 'bp', width: 22 },
+    { header: '最低血氧 %', key: 'spo2', width: 12 },
+    { header: '脈搏（當天最後一次）', key: 'pulse', width: 22 },
+    { header: '症狀', key: 'sym', width: 40 }
+  ];
+  const by = {}; list.forEach(l => (by[dayKey(l.at)] = by[dayKey(l.at)] || []).push(l)); /* list 是舊到新 */
+  const end = dayKey(r.to), d = new Date((r.from ? dayKey(r.from) : dayKey(list[0].at)) + 'T12:00');
+  for (; dayKey(d) <= end; d.setDate(d.getDate() + 1)) {
+    const k = dayKey(d), ls = by[k] || [], nd = natDay(k), tot = natTotal(nd), probs = natCheck(nd).probs, no = '沒有量';
+    const temps = ls.filter(l => l.kind === 'temp' && isFinite(l.value)), bps = ls.filter(l => l.kind === 'bp' && isFinite(l.sys)), sps = ls.filter(l => l.kind === 'bp' && isFinite(l.spo2)), pul = ls.filter(l => l.pulse);
+    const hot = temps.length ? temps.reduce((a, b) => (b.value > a.value ? b : a)) : null, low = sps.length ? sps.reduce((a, b) => (b.spo2 < a.spo2 ? b : a)) : null, bp = bps[bps.length - 1];
+    const f = dayFacts(k, ls), salt = ls.some(logSalted) || saltEvents(k).length > 0;
+    const row = ws.addRow({
+      day: new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), wk: WK[d.getDay()], bad: f.flags.join('\n') || f.calm,
+      ml: nd && nd.entries.length ? tot : '沒有記錄', met: !nd || !nd.entries.length ? '沒有記錄' : probs.length ? '未達：' + probs.join('；') : '達標', salt: salt ? '有加鹽' : '未加鹽',
+      temp: hot ? +hot.value : no, bp: bp ? bp.sys + '/' + bp.dia : no, spo2: low ? +low.spo2 : no, pulse: pul.length ? +pul[pul.length - 1].pulse : no,
+      sym: ls.filter(l => l.kind === 'sym').map(l => hm(l.at) + ' ' + l.items.join('、') + (l.note ? '（' + l.note + '）' : '')).join('\n') || '沒有記錄'
+    });
+    row.alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+    [['bad', f.flags.length], ['temp', hot && isFever(hot)], ['bp', bp && bpLevel(bp.sys, bp.dia).alert], ['spo2', low && spo2Level(low.spo2).alert]].forEach(([c, bad]) => { if (bad) row.getCell(c).font = { bold: true, color: { argb: 'FFC62828' } }; });
+  }
+  xlHead(ws);
+  return ws.rowCount - 1;
+}
+function xlHead(ws) {
+  const head = ws.getRow(1);
+  head.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  head.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F4E79' } };
+  ws.autoFilter = { from: 'A1', to: { row: 1, column: ws.columnCount } };
+  Object.assign(ws.pageSetup, { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '1:1' });
+}
+async function buildExcel(list, r, daily) {
   const ExcelJS = await loadExcel();
-  const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('照護紀錄', { views: [{ state: 'frozen', ySplit: 1 }] });
+  const wb = new ExcelJS.Workbook(), days = daily ? addDaySheet(wb, list, r) : 0, ws = wb.addWorksheet('照護紀錄', { views: [{ state: 'frozen', ySplit: 1 }] });
   ws.columns = [
     { header: '日期', key: 'day', width: 12, style: { numFmt: 'yyyy/mm/dd' } },
     { header: '時間', key: 'time', width: 8, style: { numFmt: 'hh:mm' } },
@@ -2212,13 +2271,10 @@ async function buildExcel(list) {
     row.alignment = { vertical: 'top', wrapText: true };
     if (isFever(l) || isBPAlert(l)) row.getCell('level').font = { bold: true, color: { argb: 'FFC62828' } };
   }
-  const head = ws.getRow(1);
-  head.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-  head.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F4E79' } };
-  ws.autoFilter = { from: 'A1', to: { row: 1, column: ws.columnCount } };
-  Object.assign(ws.pageSetup, { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '1:1' });
-  const span = [$('#xlFrom').value || dayKey(list[0].at), $('#xlTo').value || dayKey(list[list.length - 1].at)];
-  return { bytes: new Uint8Array(await wb.xlsx.writeBuffer()), count: list.length, span, name: `照護紀錄_${span.join('_')}.xlsx` };
+  xlHead(ws);
+  const name = daily ? '每日總表' : '照護紀錄', first = dayKey(list[0].at), last = dayKey(list[list.length - 1].at);
+  const span = daily ? [r.from ? dayKey(r.from) : first, dayKey(r.to)] : [$('#xlFrom').value || first, $('#xlTo').value || last];
+  return { bytes: new Uint8Array(await wb.xlsx.writeBuffer()), count: list.length, span, title: daily ? '家人照護每日總表' : '家人照護紀錄', size: daily ? days + ' 天、' + list.length + ' 筆紀錄' : list.length + ' 筆', name: `${name}_${span.join('_')}.xlsx` };
 }
 
 /* 必須直接在按鈕點擊時呼叫，否則瀏覽器會擋授權視窗 */
@@ -2239,10 +2295,10 @@ const mimeWord = s => s.match(/.{1,14}/gu).map(x => '=?UTF-8?B?' + b64Text(x) + 
 const lines76 = s => s.replace(/.{76}/g, '$&\r\n');
 function buildMail(x) {
   const cut = 'care_' + uid(), span = x.span[0] === x.span[1] ? x.span[0] : x.span.join(' ～ ');
-  const text = `您好，\r\n\r\n附件是家人照護紀錄（${span}），共 ${x.count} 筆。\r\n\r\n由 ${me.displayName || me.email} 從「家人照護紀錄」轉出。\r\n`;
+  const text = `您好，\r\n\r\n附件是${x.title}（${span}），共 ${x.size}。\r\n\r\n由 ${me.displayName || me.email} 從「家人照護紀錄」轉出。\r\n`;
   return [
     'To: ' + adminEmails.join(', '),
-    'Subject: ' + mimeWord(`家人照護紀錄 ${span}（${x.count} 筆）`),
+    'Subject: ' + mimeWord(`${x.title} ${span}（${x.size}）`),
     'MIME-Version: 1.0',
     `Content-Type: multipart/mixed; boundary="${cut}"`, '',
     '--' + cut, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', lines76(b64Text(text)),
@@ -2276,30 +2332,31 @@ function exportError(e) {
     : denied(e) ? '沒有權限讀取紀錄，這個 Google 帳號不在家人名單內。'
     : '轉出失敗，請檢查網路後再試' + (c ? '（' + c + '）' : '') + '。';
 }
-async function runExport(mail) {
+async function runExport(mail, vis = false) {
   if (!isAdmin() || xlBusy) return;
-  xlBusy = true; renderExport();
+  const r = vis ? visXlRange() : xlRange();
+  xlVis = vis; xlBusy = true; renderExport(); renderVisXl();
   let msg, ok = false;
   try {
     let token; if (mail) { xlMsg('請在 Google 視窗允許寄信…', true); token = await authorizeMail(); }
     xlMsg('正在製作 Excel…', true);
-    const x = await buildExcel(await exportLogs());
-    if (mail) { xlMsg('正在寄送…', true); await sendMail(token, x); msg = `已寄出 ${x.count} 筆紀錄給 ${adminEmails.join('、')}`; }
+    const x = await buildExcel(await exportLogs(r), r, vis);
+    if (mail) { xlMsg('正在寄送…', true); await sendMail(token, x); msg = `已寄出${vis ? '每日總表（' + x.size + '）' : ' ' + x.count + ' 筆紀錄'}給 ${adminEmails.join('、')}`; }
     else {
       const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([x.bytes], { type: XLSX_TYPE })), download: x.name });
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
-      msg = `已下載 ${x.count} 筆紀錄`;
+      msg = vis ? `已下載每日總表（${x.size}）` : `已下載 ${x.count} 筆紀錄`;
     }
     ok = true;
   } catch (e) { msg = exportError(e); }
-  xlBusy = false; xlMsg(msg, ok); renderExport();
+  xlBusy = false; xlMsg(msg, ok); renderExport(); renderVisXl();
 }
 $('#xlOpen').addEventListener('click', () => {
-  if (!xlBusy) { setRange('week'); xlMsg(''); }
+  if (!xlBusy) { xlVis = false; setRange('week'); xlMsg(''); }
   renderExport(); openSheet('xlSheet'); loadExcel().catch(() => {});
 });
-$('#xlQuick').addEventListener('click', e => { const b = e.target.closest('[data-xr]'); if (b) { setRange(b.dataset.xr); xlMsg(''); renderExport(); } });
-['xlFrom', 'xlTo'].forEach(id => $('#' + id).addEventListener('change', () => { xlQuick = ''; xlMsg(''); renderExport(); }));
+$('#xlQuick').addEventListener('click', e => { const b = e.target.closest('[data-xr]'); if (b && !xlBusy) { setRange(b.dataset.xr); xlVis = false; xlMsg(''); renderExport(); } });
+['xlFrom', 'xlTo'].forEach(id => $('#' + id).addEventListener('change', () => { xlQuick = ''; if (!xlBusy) { xlVis = false; xlMsg(''); } renderExport(); }));
 $('#xlMail').addEventListener('click', () => runExport(true));
 $('#xlDown').addEventListener('click', () => runExport(false));
 
@@ -2410,32 +2467,45 @@ const VIS_RANGES = [[7, '近 7 天'], [30, '近 30 天'], [0, '全部']];
 function renderVisRange() {
   $('#visRange').innerHTML = VIS_RANGES.map(([n, l]) => `<button class="chip" data-vr="${n}" aria-pressed="${visRange === n}">${l}</button>`).join('');
 }
-/* 回診摘要：每個日曆日都列出加鹽狀況（沒加也會標示），再附上症狀與生命徵象 */
-function visDay(k) {
-  const sd = symDays.find(x => x.day === k);
-  const ls = logs.filter(l => dayKey(l.at) === k); // logs 是新到舊排序
-  const temps = ls.filter(l => l.kind === 'temp' && isFinite(l.value)).map(l => l.value);
-  const bp = ls.find(l => l.kind === 'bp' && isFinite(l.sys));
-  const spo = ls.filter(l => isFinite(l.spo2)).map(l => l.spo2);
-  const pul = ls.find(l => isFinite(l.pulse));
-  const vit = [
-    temps.length ? '體溫最高 ' + fmtT(Math.max(...temps)) + '°C' : '',
-    bp ? '血壓 ' + bp.sys + '/' + bp.dia : '',
-    spo.length ? '血氧最低 ' + Math.min(...spo) + '%' : '',
-    pul ? '脈搏 ' + pul.pulse : ''
-  ].filter(Boolean);
-  const [y, m, dd] = k.split('-');
-  const evs = saltEvents(k);
-  const salt = `<div class="visv">${evs.length ? '🧂 有加鹽 ✓（' + evs.map(e => hm(e.at)).join('、') + '）' : '<span style="color:var(--acc)">🧂 未加鹽</span>'}</div>`;
-  const saltList = evs.length ? `<ul>${evs.map(e => `<li><span class="tnum">${hm(e.at)}</span> ${esc(e.label)}${e.note ? '（' + esc(e.note) + '）' : ''}${isAdmin() && e.id ? ` <button class="noprint" type="button" data-intake-day="${esc(k)}" data-intake-del="${esc(e.id)}" aria-label="刪除這筆加鹽" style="border:0;background:none;color:var(--acc);font-size:14px">刪除</button>` : ''}</li>`).join('')}</ul>` : '';
-  const symList = sd && sd.entries.length ? `<ul>${[...sd.entries].sort((a, b) => a.at - b.at).map(e => `<li><span class="tnum">${hm(e.at)}</span> ${esc(e.items.join('、'))}${e.note ? '（' + esc(e.note) + '）' : ''}${isAdmin() ? ` <button class="noprint" type="button" data-sym-day="${esc(k)}" data-sym-del="${esc(e.id)}" aria-label="刪除這筆紀錄" style="border:0;background:none;color:var(--acc);font-size:14px">刪除</button>` : ''}</li>`).join('')}</ul>` : '';
-  return `<div class="visday"><div class="visd">${+m}/${+dd}（${WK[new Date(+y, +m - 1, +dd).getDay()]}）</div>`
-    + salt + natLine(k) + saltList + natList(k) + symList
-    + (vit.length ? `<div class="visv">${vit.map(esc).join(' · ')}</div>` : '') + '</div>';
+/* 一天的重點：畫面和 Excel 共用。看當天每一次的數字，標準照 TEMP_LEVELS、bpLevel、spo2Level、pulseLabel；
+   症狀也算（使用者 2026-12-30 同意），攝取不足和沒加鹽不算。沒量的要寫出來，不能寫成正常 */
+function dayFacts(k, list) {
+  const ls = [...list].sort((a, b) => a.at - b.at), flags = [], top = (a, f) => a.reduce((x, y) => (f(y) > f(x) ? y : x));
+  const temps = ls.filter(l => l.kind === 'temp' && isFinite(l.value)), bps = ls.filter(l => l.kind === 'bp' && isFinite(l.sys)), sps = ls.filter(l => l.kind === 'bp' && isFinite(l.spo2)), pul = ls.filter(l => l.kind === 'bp' && l.pulse);
+  const sym = [...((symDays.find(x => x.day === k) || {}).entries || [])].sort((a, b) => a.at - b.at);
+  const hot = temps.filter(isFever), bad = bps.filter(l => bpLevel(l.sys, l.dia).alert), low = bad.filter(l => bpLevel(l.sys, l.dia).label === '偏低'), high = bad.filter(l => !low.includes(l)), ox = sps.filter(l => spo2Level(l.spo2).alert);
+  if (hot.length) flags.push(`發燒 ${hot.length} 次，最高 ${fmtT(top(hot, l => l.value).value)}°C`);
+  if (high.length) { const x = top(high, l => l.sys); flags.push(`血壓高於標準 ${high.length} 次，最高 ${x.sys}/${x.dia}`); }
+  if (low.length) { const x = top(low, l => -l.sys); flags.push(`血壓低於標準 ${low.length} 次，最低 ${x.sys}/${x.dia}`); }
+  if (ox.length) flags.push(`血氧偏低 ${ox.length} 次，最低 ${top(ox, l => -l.spo2).spo2}%`);
+  [['偏快', 1, '最高'], ['偏慢', -1, '最低']].forEach(([n, d, w]) => { const a = pul.filter(l => pulseLabel(l.pulse) === n); if (a.length) flags.push(`脈搏${n} ${a.length} 次，${w} ${top(a, l => d * l.pulse).pulse}`); });
+  if (sym.length) flags.push('症狀：' + [...new Set(sym.flatMap(e => e.items || []))].join('、'));
+  const mild = ['微燒', '偏低'].map(n => [n, temps.filter(l => tempLevel(l.value).label === n)]).filter(x => x[1].length).map(([n, a]) => (n === '微燒' ? '微燒 ' : '體溫偏低 ') + a.length + ' 次（' + a.map(l => fmtT(l.value)).join('、') + '°C）');
+  const miss = [['體溫', temps], ['血壓', bps], ['血氧', sps]].filter(x => !x[1].length).map(x => x[0]), no = k === dayKey(Date.now()) ? '還沒量' : '沒有量';
+  const missT = miss.length === 3 ? '體溫、血壓、血氧都' + no : miss.length ? miss.join('、') + no : '';
+  const calm = [...mild, miss.length === 3 ? '' : mild.length ? '其他量到的沒有異常' : '量到的都沒有異常', missT].filter(Boolean).join('・');
+  return { temps, bps, sps, pul, sym, flags, calm, more: [...mild, missT].filter(Boolean), no };
+}
+/* 超過 LOG_MAX 筆時，較早的紀錄沒有載入，不能寫成沒有量 */
+const dayLoaded = k => logsAll || (logs.length > 0 && k > dayKey(logs[logs.length - 1].at));
+let visBad = false; const visDayOpen = new Set();
+function visDay(k, f) {
+  const [y, m, dd] = k.split('-'), nd = natDay(k), evs = saltEvents(k), has = nd && nd.entries.length, ld = dayLoaded(k), chk = natCheck(nd).probs;
+  const del = (attr, id, what) => isAdmin() && id ? ` <button class="noprint" type="button" data-${attr}-day="${esc(k)}" data-${attr}-del="${esc(id)}" aria-label="刪除這筆${what}">刪除</button>` : '';
+  const vals = (a, txt, bad) => !ld ? '沒有載入' : a.length ? a.map(l => `<span${bad(l) ? ' style="color:var(--acc);font-weight:700"' : ''}>${esc(txt(l))}（${hm(l.at)}）</span>`).join('、') : f.no;
+  const lines = a => `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>`, note = n => n ? '（' + esc(n) + '）' : '';
+  const rows = [
+    ['體溫', vals(f.temps, l => fmtT(l.value) + '°C', isFever)], ['血壓', vals(f.bps, l => l.sys + '/' + l.dia, l => bpLevel(l.sys, l.dia).alert)],
+    ['血氧', vals(f.sps, l => l.spo2 + '%', l => spo2Level(l.spo2).alert)], ['脈搏', vals(f.pul, l => l.pulse, l => pulseLabel(l.pulse) !== '正常')],
+    ['攝取', has ? lines([...nd.entries].sort((a, b) => a.at - b.at).map(e => `${hm(e.at)} ${esc(e.item)} ${esc(e.ml)} ml${e.salt ? '・有加鹽' : ''}${note(e.note)}${del('nat', e.id, '攝取')}`)) + (chk.length ? `<div class="sub">${esc(chk.join('；'))}</div>` : '') : '沒有記錄'],
+    ['加鹽', evs.length ? lines(evs.map(e => `${hm(e.at)} ${esc(e.label)}${note(e.note)}${del('intake', e.id, '加鹽')}`)) : '未加鹽'],
+    ['症狀', f.sym.length ? lines(f.sym.map(e => `${hm(e.at)} ${esc((e.items || []).join('、'))}${note(e.note)}${del('sym', e.id, '症狀')}`)) : '沒有記錄']];
+  const sub = [has ? `攝取 ${natTotal(nd)} / ${NUT_GOAL_ML} ml` : '攝取沒有記錄', evs.length ? '有加鹽' : '未加鹽', ...(f.flags.length && ld ? f.more : [])];
+  return `<details class="visday" data-vday="${k}"${visDayOpen.has(k) ? ' open' : ''}><summary><span class="visd">${+m}/${+dd}（${WK[new Date(+y, +m - 1, +dd).getDay()]}）</span><span class="vist">${f.flags.length ? `<b>⚠ ${esc(f.flags.join('・'))}</b>` : ''}${!ld ? '體溫、血壓、血氧的紀錄較早，沒有載入' : f.flags.length ? '' : esc(f.calm)}<span class="sub">${esc(sub.join('・'))}</span></span></summary><div class="visin">${rows.map(([n, h]) => `<div><span>${n}</span><div>${h}</div></div>`).join('')}</div></details>`;
 }
 function renderVisit() {
   renderVisRange();
-  const recDays = [...symDays.map(d => d.day), ...saltDays.map(d => d.day), ...natDays.map(d => d.day)];
+  const recDays = [...symDays.map(d => d.day), ...saltDays.map(d => d.day), ...natDays.map(d => d.day), ...(logs.length ? [dayKey(logs[logs.length - 1].at)] : [])];
   const earliest = recDays.length ? recDays.reduce((a, b) => (a < b ? a : b)) : dayKey(Date.now());
   const days = [];
   for (let i = 0; ; i++) {
@@ -2447,14 +2517,22 @@ function renderVisit() {
   const count = {};
   days.forEach(k => { const sd = symDays.find(d => d.day === k); if (sd) new Set(sd.entries.flatMap(e => e.items)).forEach(s => { count[s] = (count[s] || 0) + 1; }); });
   const top = Object.entries(count).sort((a, b) => b[1] - a[1]);
-  $('#visSub').textContent = (visRange ? '近 ' + visRange + ' 天' : '全部紀錄') + ' · 列印日期 ' + todayLabel();
+  $('#visSub').textContent = (visRange ? '近 ' + visRange + ' 天' : '全部紀錄') + ' · 整理日期 ' + todayLabel();
   $('#visSummary').innerHTML = natSummaryHtml(days) + `<div class="visum"><span class="tag">🧂 有加鹽 <b>${met} / ${days.length} 天</b></span><span class="tag">未加鹽 <b>${days.length - met} 天</b></span></div>`
     + (top.length ? '<div class="visum">' + top.map(([s, n]) => `<span class="tag">${esc(s)} <b>${n} 天</b></span>`).join('') + '</div>' : '<div class="sub">這段期間沒有症狀記錄</div>');
-  $('#visBody').innerHTML = days.map(visDay).join('');
+  const by = {}; logs.forEach(l => (by[dayKey(l.at)] = by[dayKey(l.at)] || []).push(l));
+  const all = days.map(k => [k, dayFacts(k, by[k] || [])]), bad = all.filter(x => x[1].flags.length), bb = $('#visBad');
+  if (!bad.length) visBad = false;
+  bb.hidden = !bad.length; bb.setAttribute('aria-pressed', String(visBad)); bb.textContent = visBad ? '看全部的日子' : `只看有異常的日子（${bad.length} 天）`;
+  $('#visBody').innerHTML = (visBad ? bad : all).map(x => visDay(...x)).join('');
+  renderVisXl();
 }
-$('#visitOpen').addEventListener('click', () => { renderVisit(); openSheet('visitSheet'); });
-$('#visRange').addEventListener('click', e => { const b = e.target.closest('[data-vr]'); if (!b) return; visRange = +b.dataset.vr; renderVisit(); });
-$('#visPrint').addEventListener('click', () => window.print());
+$('#visBad').addEventListener('click', () => { visBad = !visBad; renderVisit(); });
+$('#visBody').addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.vday; if (k) e.target.open ? visDayOpen.add(k) : visDayOpen.delete(k); }, true); /* 重畫後保持展開 */
+$('#visitOpen').addEventListener('click', () => { visBad = false; visDayOpen.clear(); if (!xlBusy) $('#visHint').textContent = ''; renderVisit(); openSheet('visitSheet'); if (isAdmin()) loadExcel().catch(() => {}); });
+$('#visRange').addEventListener('click', e => { const b = e.target.closest('[data-vr]'); if (!b) return; visRange = +b.dataset.vr; if (!xlBusy) $('#visHint').textContent = ''; renderVisit(); });
+$('#visMail').addEventListener('click', () => runExport(true, true));
+$('#visDown').addEventListener('click', () => runExport(false, true));
 /* 管理者可以刪除任何一天的今日狀況（回診摘要中） */
 $('#visBody').addEventListener('click', e => { const b = e.target.closest('[data-sym-del]'); if (b && isAdmin()) deleteSym(b.dataset.symDay, b.dataset.symDel); });
 
@@ -2683,15 +2761,6 @@ $('#log').addEventListener('click', e => {
 $('#visBody').addEventListener('click', e => { const b = e.target.closest('[data-nat-del]'); if (b && isAdmin()) deleteNat(b.dataset.natDay, b.dataset.natDel); });
 
 /* 回診摘要用：每天的攝取量（有目標的項目標示達標與否）與加鹽 */
-function natLine(k) {
-  const d = natDay(k), tot = natTotal(d), chk = natCheck(d), ok = !chk.probs.length && tot > 0;
-  const parts = natItems.filter(i => natSum(d, i.name) > 0).map(i => i.name + ' ' + natSum(d, i.name) + ' ml');
-  return `<div class="visv" style="color:${ok ? 'var(--deep)' : 'var(--acc)'}">💧 飲品 ${tot} / ${NUT_GOAL_ML} ml（${ok ? '達標' : '未達：' + chk.probs.join('；')}）${parts.length ? '　' + parts.map(esc).join(' · ') : ''}</div>`;
-}
-function natList(k) {
-  const d = natDay(k); if (!d || !d.entries.length) return '';
-  return `<ul>${[...d.entries].sort((a, b) => a.at - b.at).map(e => `<li><span class="tnum">${hm(e.at)}</span> ${esc(e.item)} ${e.ml} ml${e.salt ? ' · 有加鹽' : ''}${e.note ? '（' + esc(e.note) + '）' : ''}${isAdmin() ? ` <button class="noprint" type="button" data-nat-day="${esc(k)}" data-nat-del="${esc(e.id)}" aria-label="刪除這筆攝取" style="border:0;background:none;color:var(--acc);font-size:14px">刪除</button>` : ''}</li>`).join('')}</ul>`;
-}
 function natSummaryHtml(days) {
   const met = days.filter(k => natCheck(natDay(k)).probs.length === 0 && natTotal(natDay(k)) > 0).length;
   return `<div class="visum"><span class="tag">💧 飲品達標 <b>${met} / ${days.length} 天</b>（每天 ${NUT_MIN_ML}–${NUT_GOAL_ML} ml）</span></div>`;
@@ -3542,7 +3611,7 @@ onAuthStateChanged(auth, u => {
   }, e => failMsg('讀取項目', e)));
   unsubs.push(onSnapshot(query(collection(fs, 'logs'), orderBy('at', 'desc'), qLimit(LOG_MAX)), s => {
     logsAll = s.size < LOG_MAX;
-    logs = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(l => isFinite(l.at)).sort((a, b) => b.at - a.at); ready(); renderAll(); renderSaltToday();
+    logs = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(l => isFinite(l.at)).sort((a, b) => b.at - a.at); ready(); renderAll(); renderSaltToday(); if ($('#visitSheet').classList.contains('on')) renderVisit();
   }, e => failMsg('讀取紀錄', e)));
   unsubs.push(onSnapshot(doc(fs, 'config', 'symptoms'), s => {
     const a = s.exists() ? s.data().items : null;
